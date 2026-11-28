@@ -433,6 +433,17 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
         </div>
         <div id="pwr-gain-pill"></div>
         <div id="pwr-hw-warn">⚠ Approaching hardware limit — risk of turbo/rod damage</div>
+        <!-- Target BHP checker -->
+        <div id="target-bhp-wrap" style="display:none;margin-top:8px;padding:8px 10px;background:var(--surface2);border-radius:6px;border:1px solid var(--border);">
+          <div style="font-family:var(--mono);font-size:9px;color:var(--dim);margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em;">Target BHP checker</div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <input id="target-bhp-input" type="number" min="50" max="600" placeholder="e.g. 180"
+              style="width:72px;background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--fg);font-family:var(--mono);font-size:12px;padding:4px 6px;outline:none;"
+              oninput="checkTargetBhp()">
+            <span style="font-family:var(--mono);font-size:10px;color:var(--dim)">bhp</span>
+          </div>
+          <div id="target-bhp-result" style="margin-top:6px;font-family:var(--mono);font-size:10px;line-height:1.5;"></div>
+        </div>
       </div>
 
       <!-- Natural language input -->
@@ -1186,6 +1197,7 @@ function updatePwr(){
     document.getElementById('gn-tnm').textContent='—';
     document.getElementById('pwr-gain-pill').style.display='none';
     document.getElementById('pwr-hw-warn').style.display='none';
+    document.getElementById('target-bhp-wrap').style.display='none';
     updateGauge(0,0,0);
     // Show placeholder dyno
     const ph=document.getElementById('dyno-placeholder');
@@ -1263,6 +1275,70 @@ function updatePwr(){
 
   // Always update live dyno
   drawDyno(eng, tuBhp, tuNm);
+
+  // Show target BHP checker now that we have an engine loaded
+  document.getElementById('target-bhp-wrap').style.display = '';
+  checkTargetBhp();
+}
+
+function checkTargetBhp(){
+  if(!currentEngKey) return;
+  const eng = ENG_DB[currentEngKey];
+  if(!eng) return;
+  const inp = document.getElementById('target-bhp-input');
+  const res = document.getElementById('target-bhp-result');
+  const val = parseInt(inp.value);
+  if(!val || isNaN(val)){ res.innerHTML=''; return; }
+
+  const stock   = eng.bhp;
+  const hwLimit = eng.hwBhp;
+  const hwNmLim = eng.hwNm;
+  const diff    = val - stock;
+
+  // What % gain over stock is needed
+  const pctNeeded = diff / stock;
+
+  // Max achievable via Stage 1 remap alone (40% intensity = ~28% bhp gain, capped at hwBhp)
+  const maxS1Bhp = Math.min(Math.round(stock * 1.28), hwLimit);
+
+  let icon, color, lines=[];
+
+  if(val <= stock){
+    icon='ℹ'; color='var(--dim)';
+    lines=[`That's stock (${stock} bhp) or below — no remap needed.`];
+  } else if(val > hwLimit){
+    icon='❌'; color='#f87171';
+    lines=[
+      `Not achievable on this engine.`,
+      `Hardware limit for ${eng.code} is <b>${hwLimit} bhp</b> / ${hwNmLim} Nm.`,
+      `You'd need forged internals, hybrid turbo & fuelling upgrades to go further.`
+    ];
+  } else if(val > maxS1Bhp){
+    icon='⚠'; color='var(--amber)';
+    lines=[
+      `Unlikely on a Stage 1 remap alone.`,
+      `Stage 1 max on this engine ≈ <b>${maxS1Bhp} bhp</b>.`,
+      `${val} bhp would need injector uprate, hybrid turbo, or fuelling mods (Stage 2+).`,
+      `Hardware ceiling: ${hwLimit} bhp — so the number itself is physically possible.`
+    ];
+  } else if(val > hwLimit * 0.90){
+    icon='⚠'; color='var(--amber)';
+    lines=[
+      `Achievable but near the hardware limit.`,
+      `${val} bhp is ${hwLimit - val} bhp below the ${eng.code} ceiling (${hwLimit} bhp).`,
+      `A hot Stage 1 map can reach this — but turbo, rod, and clutch stress will be high.`
+    ];
+  } else {
+    icon='✅'; color='#4ade80';
+    lines=[
+      `Yes — doable on a Stage 1 remap.`,
+      `${eng.code} stock: <b>${stock} bhp</b> → target: <b>${val} bhp</b> (+${diff} bhp).`,
+      `Hardware ceiling is ${hwLimit} bhp — ${val} bhp leaves ${hwLimit-val} bhp headroom.`
+    ];
+  }
+
+  res.innerHTML=`<span style="color:${color}">${icon} ${lines[0]}</span>`
+    + (lines.slice(1).map(l=>`<br><span style="color:var(--dim)">${l}</span>`).join(''));
 }
 
 function updateGauge(pct,min,max){
