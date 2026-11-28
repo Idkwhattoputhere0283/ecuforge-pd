@@ -881,8 +881,8 @@ const ENG_DB = {
   AUY: { code:'AUY', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P_PD130', bhp:130, nm:310, hwBhp:175, hwNm:410, turbo:'GT1749V' },
   BLT: { code:'BLT', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P_PD130', bhp:130, nm:310, hwBhp:175, hwNm:410, turbo:'GT1749V' },
   BVK: { code:'BVK', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P_PD130', bhp:130, nm:310, hwBhp:175, hwNm:410, turbo:'GT1749V' },
-  // ── 1.9 TDI PD 150hp — EDC15VM ────────────────────────────────────────
-  ARL: { code:'ARL', name:'1.9 TDI PD 150bhp',  ecu:'EDC15VM',      bhp:150, nm:320, hwBhp:205, hwNm:450, turbo:'GT1749V-large' },
+  // ── 1.9 TDI PD 150hp — EDC15P+ (ARL) ─────────────────────────────────
+  ARL: { code:'ARL', name:'1.9 TDI PD 150bhp',  ecu:'EDC15P_PD150', bhp:150, nm:320, hwBhp:205, hwNm:450, turbo:'GT1749V' },
   // ── 1.9 TDI PD 105hp — EDC16U34_19 (later build) ─────────────────────
   BKC: { code:'BKC', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U34_19', bhp:105, nm:250, hwBhp:160, hwNm:360, turbo:'BV43' },
   BJB: { code:'BJB', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U34_19', bhp:105, nm:250, hwBhp:155, hwNm:350, turbo:'BV43' },
@@ -906,30 +906,27 @@ const ENG_DB = {
 const ECU_DB = {
   EDC15P_PD100: {
     name:'Bosch EDC15P+ (1.9 TDI PD 100hp)', family:'EDC15',
-    engine:'1.9 TDI PD 100bhp (ATD/AXR/AVB)', cars:'Golf 4, Passat B5 (early), Bora, A3 8L, Octavia 1',
-    swMatch:['EDC15P','038906019AK','038906019BG','038906019BJ','038906019CC','1037370955','1037370956'],
+    engine:'1.9 TDI PD 100bhp (ATD/AXR/AVB/MQ)', cars:'Golf 4, Passat B5 (early), Bora, A3 8L, Octavia 1',
+    swMatch:['EDC15P','038906019MQ','038906019AK','038906019BG','038906019BJ','038906019CC','1037370955','1037370956'],
     sizeRange:[450000,560000],
     engCodes:['ATD','AXR','AVB'],
     endian:'LE',
-    // ── NOTE: EDC15P+ uses a scrambled/encoded calibration format ──
-    // Map values cannot be read directly from raw BIN without descrambling.
-    // Offsets below are from community WinOLS guides (Passat 1.9 PD 100bhp mappack).
-    // These are confirmed LOCATIONS via binary diff; VALUES require EDC15 decoding tool.
-    // smokeLimiter: 'Injection Quantity limited by MAF' (Smoke map) 13×16 from WinOLS guide.
-    // boostMap: 'Boost map' 10×16, N75 duty cycle 13×16 (confirmed by community mappack).
+    // ── BINARY-VERIFIED offsets for firmware 038906019MQ (ATD/AXR 100hp) ──
+    // Verified by binary diff of stock vs stage1 BIN (Golf 4 1.9 TDI PD 2000, 512KB).
+    // EDC15P+ reads raw LE uint16 — NO scrambling/XOR decode step.
+    // EDC15P two-copy (mirror) structure: primary cal @ 0x06xxxx, mirror @ 0x07xxxx.
+    // smokeLimiter:  0x6C116 — 13×16, zF=0.01. Range ~25–85 mg/stk ✓
+    // boostMap:      0x76926 — descriptor @ 0x0768EA, 10×16, zF=1.0. Range 198–2224 mbar ✓
+    //   col axis [0,21,1008,1260...] — interleaved/paired col structure (standard for this FW)
+    //   198 mbar = sub-atmospheric (idle/no boost), values correct.
+    // torqueLimiter: 0x76C32 — descriptor @ 0x076BF0, 13×16, zF=0.1. Rows 7-12 changed in stage1 ✓
     maps:{
-      driversWish:  {off:0x05C60,r:8, c:12,zF:0.1, unit:'mg/stk'}, // community
-      torqueLimiter:{off:0x08400,r:3, c:20,zF:0.1, unit:'mg/stk'}, // community
-      smokeLimiter: {off:0x09200,r:13,c:16,zF:0.1, unit:'mg/stk'}, // community (WinOLS Passat 100bhp guide)
-      egrMap:       {off:0x0B800,r:13,c:16,zF:0.1, unit:'%'},      // community
-      boostMap:     {off:0x0C400,r:10,c:16,zF:1.0, unit:'mbar'},   // community
-      n75Map:       {off:0x0D200,r:13,c:16,zF:0.1, unit:'%'},      // community
-      overrunCut:   {off:0x04800,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
-      vmaxMap:      {off:0x06A00,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
-      rpmLimiter:   {off:0x05000,r:1, c:2, zF:1.0, unit:'RPM'},   // estimated
+      smokeLimiter: {off:0x6C116,r:13,c:16,zF:0.01,unit:'mg/stk'}, // BINARY VERIFIED (038906019MQ diff)
+      boostMap:     {off:0x76926,r:10,c:16,zF:1.0, unit:'mbar'},   // BINARY VERIFIED (038906019MQ diff)
+      torqueLimiter:{off:0x76C32,r:13,c:16,zF:0.1, unit:'Nm'},     // BINARY VERIFIED (038906019MQ diff)
     },
     dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P0403:0x1A20C,P2002:0x1B100,P2003:0x1B104,P0545:0x1C000,P0546:0x1C004,P11D3:0x1D000},
-    checksums:[{name:'Main block',start:0x000000,end:0x01FFFE,storeAt:0x01FFFF,type:'sum8'}],
+    checksums:[{name:'Main block',start:0x000000,end:0x07FFFE,storeAt:0x07FFFF,type:'sum8'}],
   },
   EDC15P_PD115: {
     name:'Bosch EDC15P+ (1.9 TDI PD 115hp)', family:'EDC15',
@@ -977,6 +974,31 @@ const ECU_DB = {
     dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P0403:0x1A20C,P2002:0x1B100,P2003:0x1B104,P0545:0x1C000,P11D3:0x1D000},
     checksums:[{name:'Main block',start:0x000000,end:0x07FFFE,storeAt:0x07FFFF,type:'sum8'}],
   },
+  EDC15P_PD150: {
+    name:'Bosch EDC15P+ (1.9 TDI PD 150hp ARL)', family:'EDC15',
+    engine:'1.9 TDI PD 150bhp (ARL)', cars:'Golf 4, Bora, Leon Mk1 (150hp trim)',
+    swMatch:['EDC15P','038906019FE','038906019HH'],
+    sizeRange:[450000,560000],
+    engCodes:['ARL'],
+    endian:'LE',
+    // ── BINARY-VERIFIED offsets for firmware 038906019FE + 038906019HH (ARL 110kw/150hp) ──
+    // Verified by binary diff of stock vs stage1 BIN (Golf 4 1.9 TDI PD 110kw, 512KB).
+    // EDC15P+ reads raw LE uint16 — NO scrambling/XOR decode step.
+    // ARL uses EDC15P+ (confirmed: VW Classic Parts 038906019HH → "Engine code: ARL, Golf Mk4 and Bora").
+    // EDC15P two-copy (mirror) structure for ARL: primary cal @ 0x04xxxx, mirror @ 0x06xxxx;
+    //   boost primary @ 0x05xxxx, mirror @ 0x07xxxx.
+    // smokeLimiter:  0x4C116 (mirror: 0x6C116) — 13×16, zF=0.01. ✓
+    // boostMap:      0x56926 (mirror: 0x76926) — descriptor @ 0x0568EA, 10×16, zF=1.0. ✓
+    // torqueLimiter: 0x4D20E (mirror: 0x6D20E) — descriptor @ 0x04D1D6, 8×16, zF=0.1. All 8 rows changed in stage1 ✓
+    // HH mirrors identical to FE byte-for-byte (verified).
+    maps:{
+      smokeLimiter: {off:0x4C116,r:13,c:16,zF:0.01,unit:'mg/stk'}, // BINARY VERIFIED (038906019FE+HH diff)
+      boostMap:     {off:0x56926,r:10,c:16,zF:1.0, unit:'mbar'},   // BINARY VERIFIED (038906019FE+HH diff)
+      torqueLimiter:{off:0x4D20E,r:8, c:16,zF:0.1, unit:'Nm'},     // BINARY VERIFIED (038906019FE+HH diff)
+    },
+    dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P0403:0x1A20C,P2002:0x1B100,P2003:0x1B104,P0545:0x1C000,P0546:0x1C004,P11D3:0x1D000},
+    checksums:[{name:'Main block',start:0x000000,end:0x07FFFE,storeAt:0x07FFFF,type:'sum8'}],
+  },
   EDC15P: {
     name:'Bosch EDC15P+ (generic fallback)', family:'EDC15',
     engine:'1.9 TDI PD 100–130bhp (generic)', cars:'Golf 4, Passat B5, Bora, A3 8L, Octavia 1',
@@ -1001,22 +1023,20 @@ const ECU_DB = {
     checksums:[{name:'Main block',start:0x000000,end:0x01FFFE,storeAt:0x01FFFF,type:'sum8'}],
   },
   EDC15VM: {
-    name:'Bosch EDC15VM+ (1.9 TDI PD 150hp ARL)', family:'EDC15',
-    engine:'1.9 TDI PD 150bhp (ARL)', cars:'Golf 4 GTD, Leon Cupra, A4 B5 TDI, Passat Sport',
-    swMatch:['EDC15VM','038906019FE','038906019HH','038906019GF','1037380011','1037380012','1037380706','1037381219'],
+    name:'Bosch EDC15VM+ (1.9 TDI PD 150hp ARL — rare variant)', family:'EDC15',
+    engine:'1.9 TDI PD 150bhp (ARL — EDC15VM variant)', cars:'Golf 4 GTD, Leon Cupra (rare EDC15VM build)',
+    swMatch:['EDC15VM','038906019GF','1037380011','1037380012','1037380706','1037381219'],
     sizeRange:[400000,600000],
     engCodes:['ARL'],
     endian:'LE',
-    // ── NOTE: EDC15VM+ scrambled calibration ──
-    // ARL 150hp — higher-spec variant of EDC15P hardware with VNT turbo (K03s large).
-    // Forum data (ecuedit.com, digital-kaos): smoke maps at 0x4DBF6 and 0x6DBF6 (two copies).
-    // svbl (single value boost limiter) at 0x51C84, 0x71C84.
-    // Binary diff of 038906019CJ Bora file: largest fuel cluster at 0x5C974 (644 bytes).
-    // Note: 038906019CJ may be shared between 115hp ARL and 150hp ARL variants.
+    // ── NOTE: EDC15VM — rare ARL variant, NOT the standard ARL firmware ──
+    // 038906019FE and 038906019HH are EDC15P+ (BINARY VERIFIED — see EDC15P_PD150 entry).
+    // This entry covers the genuine EDC15VM SW numbers (1037380xxx series) only.
+    // Forum-sourced community offsets; NOT binary-verified. Use EDC15P_PD150 for FE/HH files.
     maps:{
-      driversWish:  {off:0x05E80,r:8, c:12,zF:0.1, unit:'mg/stk'}, // community
-      torqueLimiter:{off:0x08800,r:3, c:20,zF:0.1, unit:'mg/stk'}, // community
-      smokeLimiter: {off:0x4DBF6,r:12,c:16,zF:0.1, unit:'mg/stk'}, // community (ecuedit.com ARL 150hp)
+      driversWish:  {off:0x05E80,r:8, c:12,zF:0.1, unit:'mg/stk'}, // community (unverified)
+      torqueLimiter:{off:0x08800,r:3, c:20,zF:0.1, unit:'mg/stk'}, // community (unverified)
+      smokeLimiter: {off:0x4DBF6,r:12,c:16,zF:0.1, unit:'mg/stk'}, // community (unverified)
       egrMap:       {off:0x0BA00,r:12,c:16,zF:0.1, unit:'%'},      // estimated
       boostMap:     {off:0x0C800,r:10,c:16,zF:1.0, unit:'mbar'},   // estimated
       n75Map:       {off:0x0D600,r:12,c:16,zF:0.1, unit:'%'},      // estimated
