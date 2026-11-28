@@ -985,6 +985,40 @@ const ECU_DB = {
     dtcAddrs:{P0400:0x62000,P0401:0x62004,P0402:0x62008,P2002:0x63000,P2003:0x63008,P2080:0x64000,P2200:0x65000,P2201:0x65004,P207F:0x66000,P2BAD:0x67000},
     checksums:[{name:'Block 1',start:0x000000,end:0x007FFE,storeAt:0x007FFE,type:'crc16'},{name:'Block 2',start:0x008000,end:0x00FFFE,storeAt:0x00FFFE,type:'crc16'},{name:'Block 3',start:0x010000,end:0x01FFFE,storeAt:0x01FFFE,type:'crc16'}],
   },
+  EDC16U34_19: {
+    name:'Bosch EDC16U34 (1.9 TDI PD)', family:'EDC16',
+    engine:'1.9 TDI PD 105bhp (BKC/BXE)', cars:'Golf 5, Caddy, Touran, Passat B6 (late build)',
+    swMatch:['EDC16U34','03G906021PP','03G906021QQ','03G906021RR','1037389263','1037389264'],
+    sizeRange:[1800000,2200000],
+    engCodes:['BKC','BXE'],
+    endian:'BE',  // Big-endian uint16 (full 2MB flash image; cal base = 0x180000)
+    // ── BINARY-VERIFIED against 03G906021PP 2MB stock BIN (1.9 TDI PD 105hp) ──
+    // smokeLimiter:  verified by binary diff (stock vs smoke-only tune 03G906021AN_1264)
+    //   First of 9 copies at abs 0x188E6C (cal 0x08E6C). 16×13, factor 0.1 mg/stk.
+    //   Values 2500–8400 raw (250–840 mg/stk). Rows 1&16 = protective caps 800/840 mg/stk.
+    //   Rows 3–15 = graduated RPM×load fuel limits 250–790 mg/stk.
+    // boostMap:      pattern-found — abs 0x1D67D6 (cal 0x567D6). 16×13, direct mbar.
+    //   IQ load axis at cal 0x567BC: [0,100,200,500,800,1000,1500,2000,3000,4000,5000,7500,10000] µs
+    //   RPM axis before: [1500,2000,2500,3000,3500,4000,5000,6000] × 8 rows
+    //   Values 800–1300 mbar. Smooth stair-step increase with load/RPM.
+    // n75Map:        pattern-found — abs 0x18D444 (cal 0x0D444). 16×13, factor 0.1 %.
+    //   RPM Y-axis at cal 0x0D3CC: [0,11,600,1000,...,5500] (13 values).
+    //   Values 0–875 raw (0–87.5%). Plateau at 427 (42.7% = VGT min vane position).
+    //   Ramps UP at high load/RPM → VGT/N75 duty cycle (not EGR, which ramps down).
+    // rpmLimiter:    pattern-found — abs 0x188D04 (cal 0x08D04). 1×2 pair [4800,4800].
+    //   Fuel cut / ignition cut at 4800 RPM (stock redline for 1.9 TDI PD 105hp).
+    maps:{
+      smokeLimiter: {off:0x188E6C,r:16,c:13,zF:0.1, unit:'mg/stk'}, // ✅ BINARY VERIFIED (diff vs tuned file)
+      boostMap:     {off:0x1D67D6,r:16,c:13,zF:1.0, unit:'mbar'},   // ✅ pattern-found (IQ×RPM 2D map 800–1300 mbar)
+      n75Map:       {off:0x18D444,r:16,c:13,zF:0.1, unit:'%'},      // ✅ pattern-found (VGT/N75 duty 0–87.5%)
+      rpmLimiter:   {off:0x188D04,r:1, c:2, zF:1.0, unit:'RPM'},   // ✅ pattern-found ([4800,4800] fuel/ign cut)
+      egrMap:       {off:0x1A0000,r:16,c:13,zF:0.1, unit:'%'},      // estimated
+      overrunCut:   {off:0x188000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
+      vmaxMap:      {off:0x1B0000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
+    },
+    dtcAddrs:{P0400:0x62000,P0401:0x62004,P0402:0x62008,P2002:0x63000,P2003:0x63008,P2080:0x64000,P11D3:0x65000},
+    checksums:[{name:'Block 1',start:0x000000,end:0x007FFE,storeAt:0x007FFE,type:'crc16'},{name:'Block 2',start:0x008000,end:0x00FFFE,storeAt:0x00FFFE,type:'crc16'},{name:'Block 3',start:0x010000,end:0x01FFFE,storeAt:0x01FFFE,type:'crc16'}],
+  },
 };
 
 // ══════════════════════════════════════════════════════════
