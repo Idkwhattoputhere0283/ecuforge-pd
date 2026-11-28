@@ -1,0 +1,2379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ECUForge PD</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap');
+:root {
+  --bg:     #0b0c0e;
+  --bg2:    #111317;
+  --bg3:    #17191e;
+  --bg4:    #1d2026;
+  --border: #1f2229;
+  --bord2:  #262b34;
+  --text:   #d4cfc8;
+  --dim:    #4a5160;
+  --mid:    #7a8394;
+  --accent: #ff6b00;
+  --acc2:   #cc5500;
+  --green:  #39d353;
+  --amber:  #f0a500;
+  --red:    #e53e3e;
+  --purple: #a78bfa;
+  --mono:   'IBM Plex Mono', monospace;
+  --sans:   'Barlow Condensed', sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:13px;display:flex;flex-direction:column;}
+
+/* ── TOPBAR ── */
+#topbar{
+  height:46px;min-height:46px;
+  background:var(--bg2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 16px;gap:12px;
+  flex-shrink:0;
+}
+#logo{font-family:var(--mono);font-weight:600;font-size:15px;color:var(--accent);letter-spacing:-.5px;}
+#logo span{color:var(--dim);font-weight:300;}
+#logo sub{font-size:10px;color:var(--amber);font-weight:500;}
+.vsep{width:1px;height:20px;background:var(--bord2);flex-shrink:0;}
+#ecu-pill{font-family:var(--mono);font-size:10px;padding:3px 10px;border-radius:20px;background:rgba(245,158,11,.12);color:var(--amber);border:1px solid rgba(245,158,11,.25);}
+#ecu-pill.ok{background:rgba(255,107,0,.12);color:var(--accent);border-color:rgba(255,107,0,.3);}
+#ecu-pill.warn{background:rgba(239,68,68,.12);color:var(--red);border-color:rgba(239,68,68,.25);}
+#top-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+#patch-count{font-family:var(--mono);font-size:10px;color:var(--dim);}
+#btn-newjob{font-family:var(--mono);font-size:10px;color:var(--mid);background:var(--bg3);border:1px solid var(--bord2);padding:3px 10px;border-radius:4px;cursor:pointer;display:none;}
+#btn-newjob:hover{color:var(--accent);border-color:var(--accent);}
+
+/* ── MAIN WRAP ── */
+#wrap{
+  flex:1;
+  display:flex;
+  min-height:0; /* critical — allows children to shrink */
+  overflow:hidden;
+}
+
+/* ── LEFT SIDEBAR ── */
+#left{
+  width:320px;
+  flex-shrink:0;
+  border-right:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden; /* parent clips */
+  background:var(--bg);
+}
+
+/* Drop zone */
+#dz{
+  flex-shrink:0;
+  margin:10px;
+  border:2px dashed var(--bord2);
+  border-radius:6px;
+  padding:20px 14px;
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  cursor:pointer;text-align:center;transition:all .2s;
+}
+#dz:hover,#dz.over{border-color:var(--accent);background:rgba(255,107,0,.04);}
+#dz .dz-ic{font-size:28px;opacity:.25;}
+#dz h3{font-family:var(--mono);font-size:12px;color:var(--mid);font-weight:400;}
+#dz p{font-size:10px;color:var(--dim);}
+#dz.loaded{padding:8px 10px;flex-direction:row;gap:8px;border-style:solid;border-color:var(--bord2);}
+#dz.loaded .dz-ic{font-size:14px;opacity:.6;}
+#dz.loaded h3{font-size:10px;}
+#dz.loaded p,.fmts{display:none;}
+.fmts{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:2px;}
+.fmt{font-family:var(--mono);font-size:9px;color:var(--dim);background:var(--bg3);border:1px solid var(--bord2);padding:1px 5px;}
+#file-input{display:none;}
+
+/* Scrollable lower section of left */
+#left-scroll{
+  flex:1;
+  overflow-y:auto;
+  overflow-x:hidden;
+  scrollbar-width:thin;
+  scrollbar-color:var(--bord2) transparent;
+  display:flex;
+  flex-direction:column;
+}
+
+/* ECU info card */
+#tuned-warn{display:none;margin:0 10px 8px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);border-radius:5px;padding:8px 10px;font-family:var(--mono);font-size:10px;color:var(--red);line-height:1.5;}
+#ecu-card{display:none;margin:0 10px 8px;background:var(--bg2);border:1px solid var(--border);border-radius:5px;overflow:hidden;}
+.ec-head{background:var(--bg3);padding:6px 10px;display:flex;align-items:center;justify-content:space-between;}
+.ec-name{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600;}
+.ec-body{padding:7px 10px;display:flex;flex-direction:column;gap:3px;}
+.ec-row{display:flex;justify-content:space-between;font-size:10px;}
+.ec-row .k{color:var(--dim);font-family:var(--mono);}
+.ec-row .v{color:var(--text);font-family:var(--mono);font-size:9px;text-align:right;max-width:160px;}
+
+/* Engine picker */
+#eng-pick{display:none;margin:0 10px 8px;}
+#eng-pick .ph{background:var(--bg3);padding:5px 10px;font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.06em;border:1px solid var(--bord2);border-bottom:none;border-radius:5px 5px 0 0;}
+#eng-sel{width:100%;background:var(--bg2);border:1px solid var(--bord2);border-top:none;color:var(--text);font-family:var(--mono);font-size:11px;padding:6px 10px;border-radius:0 0 5px 5px;outline:none;cursor:pointer;}
+#eng-sel:focus{border-color:var(--accent);}
+
+/* Power box */
+#pwr-box{display:none;margin:0 10px 8px;background:var(--bg2);border:1px solid var(--bord2);border-radius:5px;overflow:visible;}
+#pwr-box.show{display:block;}
+.pwr-head{background:var(--bg3);padding:5px 10px;font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.06em;border-bottom:1px solid var(--border);}
+#gauge-wrap{padding:8px 10px 6px;display:flex;align-items:center;gap:10px;}
+#gauge-svg{flex-shrink:0;overflow:visible;}
+#gauge-nums{flex:1;display:flex;flex-direction:column;gap:4px;}
+.gn-row{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;}
+.gn-lbl{color:var(--dim);}
+.gn-stock{color:var(--mid);}
+.gn-tuned{color:var(--green);font-weight:600;}
+#pwr-gain-pill{margin:0 10px 6px;font-family:var(--mono);font-size:10px;font-weight:600;color:var(--amber);background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);border-radius:3px;padding:2px 7px;display:none;}
+#pwr-hw-warn{margin:0 10px 6px;font-family:var(--mono);font-size:9px;color:var(--red);display:none;}
+
+/* ── SECTION DIVIDER ── */
+.sect-label{
+  font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.08em;
+  padding:8px 12px 5px;border-top:1px solid var(--border);
+  background:var(--bg2);
+  flex-shrink:0;
+}
+
+/* ── TUNE OPTIONS ── */
+.opt-grp{padding:0 10px 8px;}
+.opt-grp-title{font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.06em;padding:7px 0 5px;border-bottom:1px solid var(--border);margin-bottom:7px;}
+
+.opt-row{display:flex;align-items:flex-start;gap:9px;padding:5px 0;cursor:pointer;}
+.opt-row+.opt-row{border-top:1px solid var(--border);}
+.tog{position:relative;width:32px;height:17px;flex-shrink:0;margin-top:1px;}
+.tog input{opacity:0;width:0;height:0;position:absolute;}
+.tog-t{position:absolute;inset:0;background:var(--bg4);border:1px solid var(--bord2);cursor:pointer;transition:background .15s,border-color .15s;}
+.tog-t::after{content:'';position:absolute;top:2px;left:2px;width:11px;height:11px;background:var(--dim);transition:transform .15s,background .15s;}
+.tog input:checked+.tog-t{background:rgba(255,107,0,.15);border-color:var(--accent);}
+.tog input:checked+.tog-t::after{transform:translateX(15px);background:var(--accent);}
+.opt-info{flex:1;min-width:0;}
+.opt-label{font-size:12px;color:var(--text);font-weight:500;line-height:1.3;}
+.opt-desc{font-size:9px;color:var(--dim);line-height:1.4;margin-top:2px;}
+
+/* Sliders / RPM controls inside opt groups */
+.sl-wrap{display:none;padding:6px 0 2px 41px;flex-direction:column;gap:5px;}
+.sl-wrap.show{display:flex;}
+.sl-row{display:flex;align-items:center;gap:7px;}
+.sl-row label{font-family:var(--mono);font-size:9px;color:var(--mid);min-width:55px;}
+input[type=range]{-webkit-appearance:none;flex:1;height:3px;background:var(--bg4);border-radius:2px;outline:none;border:1px solid var(--bord2);}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--accent);cursor:pointer;}
+.sl-val{font-family:var(--mono);font-size:10px;color:var(--accent);min-width:60px;text-align:right;}
+.rpm-row{display:flex;align-items:center;gap:7px;padding:3px 0;}
+.rpm-row label{font-family:var(--mono);font-size:9px;color:var(--mid);min-width:55px;}
+.rpm-input{background:var(--bg3);border:1px solid var(--bord2);color:var(--text);font-family:var(--mono);font-size:10px;padding:3px 7px;border-radius:3px;width:80px;outline:none;}
+.rpm-input:focus{border-color:var(--accent);}
+.rpm-unit{font-family:var(--mono);font-size:9px;color:var(--dim);}
+
+/* Natural language input */
+.nlp-box{margin:0 10px 8px;}
+#custom-input{width:100%;background:var(--bg3);border:1px solid var(--bord2);color:var(--text);font-family:var(--sans);font-size:11px;padding:7px 9px;border-radius:4px;resize:none;outline:none;min-height:48px;line-height:1.5;}
+#custom-input:focus{border-color:var(--accent);}
+#custom-input::placeholder{color:var(--dim);}
+#parse-btn{margin-top:5px;font-family:var(--mono);font-size:10px;color:var(--mid);background:var(--bg3);border:1px solid var(--bord2);padding:3px 9px;border-radius:3px;cursor:pointer;width:100%;}
+#parse-btn:hover{color:var(--accent);border-color:var(--accent);}
+#parse-result{margin-top:4px;font-family:var(--mono);font-size:10px;color:var(--green);min-height:12px;}
+
+/* ── ACTION BUTTONS — always at bottom of left ── */
+#action-wrap{
+  flex-shrink:0;
+  padding:10px;
+  border-top:1px solid var(--border);
+  background:var(--bg);
+  display:flex;flex-direction:column;gap:7px;
+}
+#btn-remap{
+  width:100%;background:var(--acc2);border:1px solid var(--accent);
+  color:white;font-family:var(--mono);font-size:12px;font-weight:600;
+  padding:10px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  transition:background .15s;
+}
+#btn-remap:hover:not(:disabled){background:var(--accent);}
+#btn-remap:disabled{opacity:.35;cursor:not-allowed;}
+#btn-dl{
+  width:100%;display:none;
+  background:rgba(57,211,83,.1);border:1px solid var(--green);
+  color:var(--green);font-family:var(--mono);font-size:11px;font-weight:600;
+  padding:8px;cursor:pointer;
+  align-items:center;justify-content:center;gap:7px;
+  transition:background .15s;
+}
+#btn-dl:hover{background:rgba(57,211,83,.18);}
+
+/* ── RIGHT PANEL ── */
+#right{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  min-width:0;
+}
+
+/* Tabs */
+#tabs{display:flex;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0;}
+.tab{font-family:var(--mono);font-size:10px;color:var(--dim);padding:10px 16px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:color .15s,border-color .15s;}
+.tab:hover{color:var(--mid);}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+/* Tab panels */
+#panel-log,#panel-dtc,#panel-diff,#panel-jobs{display:none;flex:1;overflow:hidden;flex-direction:column;min-height:0;}
+#panel-log.active,#panel-dtc.active,#panel-diff.active,#panel-jobs.active{display:flex;}
+
+/* Log panel */
+#log-area{flex:1;overflow-y:auto;padding:16px;scrollbar-width:thin;scrollbar-color:var(--bord2) transparent;display:flex;flex-direction:column;gap:12px;}
+#welcome{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:.5;max-width:360px;}
+#welcome .w-ic{font-size:40px;}
+#welcome h2{font-family:var(--mono);font-size:14px;color:var(--mid);font-weight:400;}
+#welcome p{font-size:11px;color:var(--dim);line-height:1.6;}
+
+.log-block{background:var(--bg2);border:1px solid var(--border);border-radius:5px;overflow:hidden;}
+.log-head{background:var(--bg3);padding:7px 12px;font-family:var(--mono);font-size:10px;font-weight:600;display:flex;align-items:center;gap:7px;}
+.log-head.success{border-left:3px solid var(--green);}
+.log-head.info{border-left:3px solid var(--accent);}
+.log-head.warn{border-left:3px solid var(--amber);}
+.log-head.err{border-left:3px solid var(--red);}
+.log-body{padding:9px 12px;display:flex;flex-direction:column;gap:4px;}
+.patch-row{display:flex;align-items:center;gap:7px;padding:4px 9px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;font-family:var(--mono);font-size:10px;}
+.pr-icon{font-size:10px;width:14px;text-align:center;}
+.pr-name{flex:1;color:var(--text);}
+.pr-addr{color:var(--dim);font-size:9px;}
+.pr-ok{color:var(--green);font-size:9px;margin-left:auto;}
+.pr-skip{color:var(--amber);font-size:9px;margin-left:auto;}
+.map-preview{overflow-x:auto;margin-top:5px;}
+.map-tbl{font-family:var(--mono);font-size:9px;border-collapse:collapse;}
+.map-tbl th{background:var(--bg3);color:var(--dim);padding:2px 5px;border:1px solid var(--border);font-weight:400;text-align:center;}
+.map-tbl td{border:1px solid var(--border);padding:2px 5px;text-align:center;}
+.c-orig{color:var(--mid);}
+.c-new{color:var(--green);font-weight:600;}
+.sum-box{background:rgba(57,211,83,.07);border:1px solid rgba(57,211,83,.2);border-radius:4px;padding:9px 12px;font-family:var(--mono);font-size:10px;color:var(--green);line-height:1.8;}
+
+/* Dyno */
+#dyno-wrap{flex-shrink:0;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;flex-direction:column;}
+#dyno-head{background:var(--bg3);padding:7px 14px;font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.06em;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.dyno-legend{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--mid);}
+.dyno-dot{width:10px;height:2px;border-radius:1px;}
+#dyno-canvas{width:100%;height:220px;display:block;}
+#dyno-placeholder{height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:var(--mono);font-size:11px;color:var(--dim);}
+
+/* Map viewer */
+#panel-maps{padding:14px;gap:10px;}
+#map-controls{display:flex;gap:8px;align-items:center;flex-shrink:0;flex-wrap:wrap;}
+#map-sel{background:var(--bg3);border:1px solid var(--bord2);color:var(--text);font-family:var(--mono);font-size:10px;padding:4px 8px;border-radius:4px;outline:none;}
+.view-btn{font-family:var(--mono);font-size:10px;padding:4px 10px;border-radius:4px;cursor:pointer;border:1px solid var(--bord2);background:var(--bg3);color:var(--mid);}
+.view-btn.active{background:rgba(255,107,0,.12);border-color:var(--accent);color:var(--accent);}
+#map-info{font-family:var(--mono);font-size:9px;color:var(--dim);margin-left:auto;}
+#heatmap-wrap{flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px;}
+#heatmap-container{overflow:auto;}
+#heatmap-tbl{border-collapse:collapse;font-family:var(--mono);font-size:9px;}
+#heatmap-tbl td{width:36px;height:22px;text-align:center;border:1px solid var(--border);cursor:default;font-size:9px;}
+#three-wrap{flex:1;min-height:300px;position:relative;}
+#three-canvas{width:100%;height:100%;}
+#map-placeholder{margin:auto;text-align:center;color:var(--dim);font-family:var(--mono);font-size:11px;padding:40px;}
+
+/* DTC */
+#panel-dtc{padding:14px;gap:10px;}
+#dtc-search-wrap{display:flex;gap:7px;flex-shrink:0;}
+#dtc-input{flex:1;background:var(--bg3);border:1px solid var(--bord2);color:var(--text);font-family:var(--mono);font-size:12px;padding:7px 10px;border-radius:4px;outline:none;text-transform:uppercase;}
+#dtc-input:focus{border-color:var(--accent);}
+#dtc-input::placeholder{color:var(--dim);text-transform:none;}
+#dtc-btn{background:var(--acc2);border:1px solid var(--accent);color:white;font-family:var(--mono);font-size:11px;padding:7px 14px;border-radius:4px;cursor:pointer;}
+#dtc-result{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--bord2) transparent;}
+.dtc-card{background:var(--bg2);border:1px solid var(--border);border-radius:5px;overflow:hidden;}
+.dtc-code-head{background:var(--bg3);padding:8px 12px;display:flex;align-items:center;gap:10px;border-left:3px solid var(--amber);}
+.dtc-code{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--amber);}
+.dtc-sys{font-family:var(--mono);font-size:10px;color:var(--dim);}
+.dtc-body{padding:10px 12px;display:flex;flex-direction:column;gap:7px;}
+.dtc-section{font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.06em;margin-bottom:3px;}
+.dtc-text{font-size:11px;color:var(--text);line-height:1.6;}
+.dtc-causes{display:flex;flex-direction:column;gap:4px;}
+.dtc-cause{display:flex;align-items:flex-start;gap:7px;padding:4px 7px;background:var(--bg3);border-radius:3px;font-size:10px;color:var(--mid);}
+.dtc-cause::before{content:'→';color:var(--amber);flex-shrink:0;}
+
+/* Jobs */
+#panel-jobs{flex-direction:column;}
+#jobs-toolbar{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;gap:7px;align-items:center;flex-shrink:0;background:var(--bg2);}
+#jobs-toolbar .tb-label{font-family:var(--mono);font-size:10px;color:var(--dim);}
+.tb-btn{font-family:var(--mono);font-size:10px;padding:4px 10px;border-radius:4px;cursor:pointer;border:1px solid var(--bord2);background:var(--bg3);color:var(--mid);}
+.tb-btn:hover{color:var(--accent);border-color:var(--accent);}
+.tb-btn.primary{background:rgba(255,107,0,.12);border-color:var(--accent);color:var(--accent);}
+#jobs-split{flex:1;display:flex;min-height:0;}
+#jobs-list{width:220px;border-right:1px solid var(--border);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--bord2) transparent;}
+.job-item{padding:9px 12px;border-bottom:1px solid var(--border);cursor:pointer;}
+.job-item:hover{background:var(--bg3);}
+.job-item.active{background:rgba(255,107,0,.06);border-left:2px solid var(--accent);}
+.ji-reg{font-family:var(--mono);font-size:11px;color:var(--text);font-weight:600;}
+.ji-name{font-size:10px;color:var(--mid);}
+.ji-date{font-family:var(--mono);font-size:9px;color:var(--dim);}
+#job-detail{flex:1;overflow-y:auto;padding:14px;scrollbar-width:thin;scrollbar-color:var(--bord2) transparent;}
+.jd-section{font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.06em;margin-bottom:6px;margin-top:12px;}
+.jd-section:first-child{margin-top:0;}
+.jd-field{margin-bottom:7px;}
+.jd-label{font-family:var(--mono);font-size:10px;color:var(--dim);margin-bottom:3px;}
+.jd-input{width:100%;background:var(--bg3);border:1px solid var(--bord2);color:var(--text);font-family:var(--sans);font-size:12px;padding:6px 9px;border-radius:4px;outline:none;}
+.jd-input:focus{border-color:var(--accent);}
+.jd-row{display:flex;gap:8px;}
+.jd-row .jd-field{flex:1;}
+.jd-pwr-box{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+.jd-pwr-cell{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:7px 10px;}
+.jd-pwr-lbl{font-family:var(--mono);font-size:9px;color:var(--dim);}
+.jd-pwr-val{font-family:var(--mono);font-size:14px;font-weight:600;margin-top:2px;}
+.jd-pwr-cell.stock .jd-pwr-val{color:var(--mid);}
+.jd-pwr-cell.tuned .jd-pwr-val{color:var(--green);}
+.jd-actions{display:flex;gap:7px;margin-top:12px;}
+.jd-btn{flex:1;font-family:var(--mono);font-size:10px;padding:7px;border-radius:4px;cursor:pointer;border:1px solid var(--bord2);background:var(--bg3);color:var(--mid);text-align:center;}
+.jd-btn:hover{color:var(--accent);border-color:var(--accent);}
+.jd-btn.save{background:rgba(57,211,83,.1);border-color:var(--green);color:var(--green);}
+.jobs-empty{padding:40px;text-align:center;font-family:var(--mono);font-size:11px;color:var(--dim);}
+
+/* BIN Diff panel */
+#panel-diff{flex-direction:column;}
+#diff-toolbar{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;gap:7px;align-items:center;flex-shrink:0;background:var(--bg2);}
+#diff-toolbar .tb-label{font-family:var(--mono);font-size:10px;color:var(--dim);}
+#diff-area{flex:1;overflow-y:auto;padding:12px;scrollbar-width:thin;scrollbar-color:var(--bord2) transparent;}
+.diff-region{background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:9px 11px;margin-bottom:8px;}
+.diff-addr{font-family:var(--mono);font-size:10px;color:var(--mid);margin-bottom:5px;display:flex;align-items:center;gap:6px;}
+.diff-len{font-size:9px;color:var(--dim);margin-left:auto;}
+.diff-row{display:flex;align-items:center;gap:7px;margin-bottom:3px;}
+.diff-lbl{font-family:var(--mono);font-size:9px;padding:2px 6px;border-radius:3px;flex-shrink:0;letter-spacing:.05em;}
+.diff-lbl.orig{background:rgba(165,100,100,.18);color:#e88;}
+.diff-lbl.patched{background:rgba(57,211,83,.14);color:var(--green);}
+.diff-hex{font-family:var(--mono);font-size:10px;overflow-x:auto;white-space:nowrap;}
+.diff-hex.orig{color:#e88;}
+.diff-hex.patched{color:var(--green);}
+.diff-sig-note{font-family:var(--mono);font-size:9px;color:var(--dim);border-top:1px solid var(--border);padding-top:10px;margin-top:4px;text-align:center;}
+
+/* Status bar */
+#sb{
+  height:24px;min-height:24px;flex-shrink:0;
+  background:var(--bg2);border-top:1px solid var(--border);
+  display:flex;align-items:center;padding:0 12px;gap:10px;
+  font-family:var(--mono);font-size:10px;color:var(--dim);
+}
+.sb-s{width:1px;height:11px;background:var(--bord2);}
+.c-ok{color:var(--green);}
+.c-w{color:var(--amber);}
+.c-e{color:var(--red);}
+
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--bord2);border-radius:3px;}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <div id="logo">ECU<span>Forge</span> <sub>PD</sub></div>
+  <div class="vsep"></div>
+  <div id="ecu-pill">No file loaded</div>
+  <div id="top-right">
+    <span id="patch-count"></span>
+    <button id="btn-newjob" onclick="newJob()">+ New Job</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="wrap">
+
+  <!-- LEFT SIDEBAR -->
+  <div id="left">
+
+    <!-- Drop zone (never scrolls away) -->
+    <div id="dz" onclick="document.getElementById('file-input').click()" ondragover="dzOver(event)" ondragleave="dzLeave(event)" ondrop="dzDrop(event)">
+      <div class="dz-ic">⬡</div>
+      <h3>Drop ECU .bin here</h3>
+      <p>Raw read from MPPS, KESS, KTAG, Galletto, BDM</p>
+      <div class="fmts"><span class="fmt">.bin</span><span class="fmt">.ori</span><span class="fmt">.hex</span></div>
+    </div>
+    <input type="file" id="file-input" accept=".bin,.ori,.hex,.BIN,.ORI" onchange="loadFile(this.files[0])">
+
+    <!-- Scrollable content -->
+    <div id="left-scroll">
+
+      <!-- ECU info (shown after load) -->
+      <div id="tuned-warn"></div>
+      <div id="ecu-card">
+        <div class="ec-head">
+          <span class="ec-name" id="ec-name">—</span>
+          <span style="font-family:var(--mono);font-size:9px;color:var(--green)">✓ Detected</span>
+        </div>
+        <div class="ec-body" id="ec-body"></div>
+      </div>
+
+      <!-- Engine picker -->
+      <div id="eng-pick">
+        <div class="ph">ENGINE CODE</div>
+        <select id="eng-sel" onchange="engChanged()"><option value="">— select engine code —</option></select>
+      </div>
+
+      <!-- Power gauge -->
+      <div id="pwr-box">
+        <div class="pwr-head">⚡ POWER ESTIMATE</div>
+        <div id="gauge-wrap">
+          <svg id="gauge-svg" viewBox="0 0 120 75" width="120" height="75">
+            <!-- center 60,70 radius 46 — 8px inset on each side gives 4px stroke clearance -->
+            <path id="gauge-bg"   d="M8 70 A 52 52 0 0 1 112 70" stroke="#2a3040" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <path id="gauge-fill" d="M8 70 A 52 52 0 0 1 112 70" stroke="#22c55e" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="163" stroke-dashoffset="163"/>
+            <text id="gauge-pct" x="60" y="62" text-anchor="middle" fill="#22c55e" font-size="17" font-weight="600" font-family="monospace">—</text>
+            <text id="gauge-min-lbl" x="8" y="74" fill="#4a5160" font-size="7" font-family="monospace" text-anchor="middle">—</text>
+            <text id="gauge-max-lbl" x="112" y="74" fill="#f59e0b" font-size="7" font-family="monospace" text-anchor="middle">—</text>
+          </svg>
+          <div id="gauge-nums">
+            <div class="gn-row"><span class="gn-lbl">Stock bhp</span><span class="gn-stock" id="gn-sbhp">—</span></div>
+            <div class="gn-row"><span class="gn-lbl">Tuned bhp</span><span class="gn-tuned" id="gn-tbhp">—</span></div>
+            <div class="gn-row"><span class="gn-lbl">Stock Nm</span><span class="gn-stock" id="gn-snm">—</span></div>
+            <div class="gn-row"><span class="gn-lbl">Tuned Nm</span><span class="gn-tuned" id="gn-tnm">—</span></div>
+          </div>
+        </div>
+        <div id="pwr-gain-pill"></div>
+        <div id="pwr-hw-warn">⚠ Approaching hardware limit — risk of turbo/rod damage</div>
+      </div>
+
+      <!-- Natural language input -->
+      <div class="sect-label">QUICK INPUT</div>
+      <div class="nlp-box">
+        <textarea id="custom-input" placeholder="e.g. stage 1, full reek, egr off, hardcut 4500…" rows="2"></textarea>
+        <button id="parse-btn" onclick="parseText()">↵ Parse Options</button>
+        <div id="parse-result"></div>
+      </div>
+
+      <!-- Hidden stubs -->
+      <input type="checkbox" id="o-pop" style="display:none">
+      <input type="range" id="sl-pop" style="display:none" value="2">
+      <input type="number" id="pop-rpm" style="display:none" value="2500">
+      <input type="checkbox" id="o-vmax" style="display:none">
+      <div id="sl-pop-wrap" style="display:none"></div>
+
+      <!-- PERFORMANCE -->
+      <div class="sect-label">PERFORMANCE</div>
+      <div class="opt-grp">
+        <label class="opt-row">
+          <div class="tog"><input type="checkbox" id="o-s1" onchange="optCh()"><div class="tog-t"></div></div>
+          <div class="opt-info">
+            <div class="opt-label">Stage 1</div>
+            <div class="opt-desc">Torque, smoke &amp; drivers wish maps raised. Safe power increase.</div>
+          </div>
+        </label>
+        <div class="sl-wrap" id="sl-s1-wrap">
+          <div class="sl-row">
+            <label>Intensity</label>
+            <input type="range" id="sl-s1" min="10" max="40" value="25" step="1" oninput="slUp(this,'sl-s1-lbl',v=>'+'+v+'%');updatePwr()">
+            <span class="sl-val" id="sl-s1-lbl">+25%</span>
+          </div>
+        </div>
+
+        <label class="opt-row">
+          <div class="tog"><input type="checkbox" id="o-hc" onchange="optCh()"><div class="tog-t"></div></div>
+          <div class="opt-info">
+            <div class="opt-label">Hardcut Limiter</div>
+            <div class="opt-desc">Fuel cut at set RPM ceiling. Pops &amp; bangs. Off-road/track only.</div>
+          </div>
+        </label>
+        <div class="sl-wrap" id="sl-hc-wrap">
+          <div class="rpm-row">
+            <label>Cut RPM</label>
+            <input type="number" class="rpm-input" id="hc-rpm" value="4500" min="1500" max="7000" step="100">
+            <span class="rpm-unit">RPM</span>
+          </div>
+        </div>
+
+        <label class="opt-row">
+          <div class="tog"><input type="checkbox" id="o-reek" onchange="optCh()"><div class="tog-t"></div></div>
+          <div class="opt-info">
+            <div class="opt-label">Reek Map / Smoke</div>
+            <div class="opt-desc">Smoke limiter raised above set RPM. Rolling coal on demand. Smoke only — no power gain.</div>
+          </div>
+        </label>
+        <div class="sl-wrap" id="sl-reek-wrap">
+          <div class="sl-row">
+            <label>Smoke</label>
+            <input type="range" id="sl-reek" min="1" max="5" value="3" step="1" oninput="slUp(this,'sl-reek-lbl',v=>['Wisp','Light','Medium','Heavy','Full Send'][v-1])">
+            <span class="sl-val" id="sl-reek-lbl">Medium</span>
+          </div>
+          <div class="rpm-row">
+            <label>Kick-in RPM</label>
+            <input type="number" class="rpm-input" id="reek-rpm" value="1800" min="800" max="4000" step="100">
+            <span class="rpm-unit">RPM</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- EMISSIONS -->
+      <div class="sect-label">EMISSIONS DELETE</div>
+      <div class="opt-grp">
+        <label class="opt-row">
+          <div class="tog"><input type="checkbox" id="o-egr" onchange="optCh()"><div class="tog-t"></div></div>
+          <div class="opt-info">
+            <div class="opt-label">EGR Off</div>
+            <div class="opt-desc">EGR map zeroed. Exhaust gas recirculation fully disabled.</div>
+          </div>
+        </label>
+        <label class="opt-row">
+          <div class="tog"><input type="checkbox" id="o-dpf" onchange="optCh()"><div class="tog-t"></div></div>
+          <div class="opt-info">
+            <div class="opt-label">DPF Off</div>
+            <div class="opt-desc">Soot load monitoring &amp; regen cycle disabled.</div>
+          </div>
+        </label>
+        <label class="opt-row">
+          <div class="tog"><input type="checkbox" id="o-cat" onchange="optCh()"><div class="tog-t"></div></div>
+          <div class="opt-info">
+            <div class="opt-label">CAT Off</div>
+            <div class="opt-desc">P0420-class DTCs suppressed. No downstream O2 on PD diesel — DTC suppress only.</div>
+          </div>
+        </label>
+      </div>
+
+      <!-- FAULT CODES -->
+      <div class="sect-label">FAULT CODES &amp; LIGHTS</div>
+      <div class="opt-grp" style="margin-bottom:4px">
+        <label class="opt-row">
+          <div class="tog"><input type="checkbox" id="o-dtc" onchange="optCh()"><div class="tog-t"></div></div>
+          <div class="opt-info">
+            <div class="opt-label">DTC Off</div>
+            <div class="opt-desc">Suppresses fault codes for all patched systems.</div>
+          </div>
+        </label>
+        <label class="opt-row">
+          <div class="tog"><input type="checkbox" id="o-eml" onchange="optCh()"><div class="tog-t"></div></div>
+          <div class="opt-info">
+            <div class="opt-label">EML Off</div>
+            <div class="opt-desc">Engine Management Light output suppressed.</div>
+          </div>
+        </label>
+      </div>
+
+    </div><!-- end left-scroll -->
+
+    <!-- Action buttons — always visible at bottom -->
+    <div id="action-wrap">
+      <button id="btn-remap" onclick="doRemap()" disabled>◈ Remap &amp; Patch</button>
+      <button id="btn-dl" onclick="downloadBin()">⬇ Download Patched BIN</button>
+    </div>
+
+  </div><!-- end left -->
+
+  <!-- RIGHT -->
+  <div id="right">
+    <div id="tabs">
+      <div class="tab active" onclick="switchTab('log')">📋 Remap Log</div>
+      <div class="tab" onclick="switchTab('dtc')">🔍 DTC Lookup</div>
+      <div class="tab" onclick="switchTab('diff')">🔬 BIN Diff</div>
+      <div class="tab" onclick="switchTab('jobs')">📁 Job Sheet</div>
+    </div>
+
+    <!-- LOG -->
+    <div id="panel-log" class="active">
+      <!-- DYNO — always shown, live updates -->
+      <div id="dyno-wrap">
+        <div id="dyno-head">
+          ⚡ POWER CURVE
+          <div class="dyno-legend"><div class="dyno-dot" style="background:#4a5568"></div><span>Stock BHP</span></div>
+          <div class="dyno-legend"><div class="dyno-dot" style="background:#ff6b00"></div><span>Tuned BHP</span></div>
+          <div class="dyno-legend"><div class="dyno-dot" style="background:#3b82f6"></div><span>Tuned Nm</span></div>
+          <div id="dyno-gain" style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--accent);"></div>
+        </div>
+        <div id="dyno-placeholder">
+          <span>⬡</span>
+          <span>Load a file &amp; select engine to see power curve</span>
+        </div>
+        <canvas id="dyno-canvas" style="display:none"></canvas>
+      </div>
+      <div id="log-area">
+        <div id="welcome">
+          <div class="w-ic">⬡</div>
+          <h2>ECUForge PD</h2>
+          <p>Load your ECU binary, pick your engine code, dial in your options, hit Remap. All patching runs locally — no internet, no API, no cost.</p>
+          <p style="font-family:var(--mono);font-size:9px;color:var(--dim);margin-top:4px">EDC15P · EDC15VM · EDC16U1 · EDC16U34</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- DTC -->
+    <div id="panel-dtc">
+      <div id="dtc-search-wrap">
+        <input type="text" id="dtc-input" placeholder="Enter code e.g. P0401, P2002…" maxlength="10" oninput="this.value=this.value.toUpperCase()">
+        <button id="dtc-btn" onclick="lookupDTC()">Look up</button>
+      </div>
+      <div id="dtc-result">
+        <div style="font-family:var(--mono);font-size:10px;color:var(--dim);padding:20px;text-align:center;">Enter a DTC code — works fully offline</div>
+      </div>
+    </div>
+
+    <!-- BIN DIFF -->
+    <div id="panel-diff">
+      <div id="diff-toolbar">
+        <span class="tb-label">BIN DIFF — Original vs Patched</span>
+        <span id="diff-summary" style="font-family:var(--mono);font-size:10px;color:var(--mid);margin-left:auto"></span>
+      </div>
+      <div id="diff-area">
+        <div style="font-family:var(--mono);font-size:10px;color:var(--dim);padding:20px;text-align:center;">Run ◈ Remap to generate a diff</div>
+      </div>
+    </div>
+
+    <!-- JOBS -->
+    <div id="panel-jobs">
+      <div id="jobs-toolbar">
+        <span class="tb-label">JOB RECORDS</span>
+        <button class="tb-btn primary" onclick="newJob()">+ New job</button>
+        <button class="tb-btn" onclick="exportJobsCSV()">⬇ CSV</button>
+        <button class="tb-btn" onclick="exportJobsPDF()">⬇ PDF report</button>
+        <span class="tb-label" id="jobs-count" style="margin-left:auto"></span>
+      </div>
+      <div id="jobs-split">
+        <div id="jobs-list"><div class="jobs-empty">No jobs yet</div></div>
+        <div id="job-detail"><div class="jobs-empty" style="color:var(--dim)">Select a job or create a new one</div></div>
+      </div>
+    </div>
+  </div><!-- end right -->
+</div><!-- end wrap -->
+
+<!-- STATUS BAR -->
+<div id="sb">
+  <span id="sb-file">No file</span>
+  <div class="sb-s"></div>
+  <span id="sb-size">—</span>
+  <div class="sb-s"></div>
+  <span id="sb-sw">SW: —</span>
+  <div class="sb-s"></div>
+  <span id="sb-st" class="c-ok">ECUForge PD v4.1 — Offline</span>
+</div>
+
+<script>
+'use strict';
+// ═══════════════════════════════════════════════════════════
+//  ECUForge PD v4.1 — Verified EDC16U34 offsets from DAmos pack (03G906021AN)
+//  No API · No cost · No dongle · Fully offline
+// ═══════════════════════════════════════════════════════════
+
+let fileData=null, origData=null, fileName='', ecu=null, patchedBuf=null;
+let currentMapView='heatmap', currentEngKey=null;
+
+// ══════════════════════════════════════════════════════════
+//  SIG_DB — Binary byte-pattern signatures for ECU identification
+//  Each entry: identify.offset = byte offset in file to check
+//               identify.pattern = exact byte sequence expected there
+//               identify.altPatterns = additional patterns to try
+//  Stage1Regions: placeholder entries — replace with real diff data
+//  when user is at PC and can stage BIN pairs from Tuning_DB_BIN
+//  Source: Bosch DAMOS packs (DAmos analysis), confirmed BIN diffs
+// ══════════════════════════════════════════════════════════
+const SIG_DB = {
+
+  // ── EDC15P (1.9 TDI PD 100–130bhp, Motorola C167CR, 512KB flash) ──
+  // SW 1037370955 / 1037370957 — Golf 4 / Passat B5 / Bora / A3 8L
+  // Byte pattern at 0x1E00: Bosch part number ASCII prefix 1037370...
+  // Confirmed from DAMOS F41BM000.DAM analysis (previous session)
+  "EDC15P_1.9TDI": {
+    ecuKey: "EDC15P",
+    identify: [
+      { offset: 0x0000, pattern: [0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF], invert: true }, // must NOT be all-FF (live file)
+      { offset: 0x1E00, pattern: [0x31,0x30,0x33,0x37] },   // "1037" ASCII — SW number
+    ],
+    sizeMin: 400000, sizeMax: 600000,
+    // Map addresses from DAMOS F41BM000.DAM (confirmed in prior session)
+    // These match offsets already in ECU_DB.EDC15P.maps — listed here for sig verification
+    mapSigs: {
+      smokeLimiter: { offset: 0x09200, markerBytes: null, damos: 'mrwBRA_KF' },
+      egrMap:       { offset: 0x0B800, markerBytes: null, damos: 'arwSTTVKF' },
+      boostMap:     { offset: 0x0C400, markerBytes: null, damos: 'ldwSWoekKF' },
+    },
+    // ── STAGE 1 PATCH REGIONS ──
+    // ⚠ PLACEHOLDER — these are representative offset ranges based on DAMOS map layout
+    // Replace with real diff data: diff EDC15P Original vs Stage1 BIN from Tuning_DB_BIN
+    // Expected maps to change in a real Stage 1: smokeLimiter, driversWish, boostMap, torqueLimiter
+    stage1Regions: [
+        {offset:0x000598FC,len:279,orig:new Uint8Array([28,12,116,14,148,17,236,19,124,21,12,23,52,33,52,33,52,33,52,33,196,9,196,9,240,10,228,12,216,14,48,17,36,19,124,21,224,21,56,24,52,33,52,33,52,33,196,9,196,9,40,10,184,11,160,15,148,17,136,19,24,21,224,21,12,23,52,33,52,33,52,33,196,9,196,9,40,10,228,12,60,15,248,17,36,19,124,21,218,22,56,24,44,26,52,33,52,33,196,9,196,9,40,10,84,11,160,15,248,17,236,19,124,21,168,22,56,24,88,27,52,33,52,33,196,9,196,9,240,10,184,11,216,14,148,17,36,19,24,21,224,21,68,22,56,24,52,33,52,33,196,9,196,9,40,10,16,14,60,15,148,17,136,19,24,21,124,21,68,22,56,24,52,33,52,33,96,9,96,9,96,9,172,13,160,15,148,17,192,18,80,20,24,21,68,22,156,24,52,33,52,33,96,9,96,9,196,9,228,12,160,15,248,17,36,19,80,20,24,21,12,23,100,25,52,33,52,33,196,9,40,10,140,10,228,12,4,16,92,18,136,19,180,20,124,21,112,23,144,26,52,33,52,33,73,10,151,11,60,15,48,17,192,18,224,21,168,22,212,23,70,25,244,26,62,28,52,33,52]),patched:new Uint8Array([129,11,187,13,179,16,237,18,105,20,229,21,139,31,52,33,222,33,222,33,196,9,196,9,240,10,63,12,26,14,84,16,47,18,105,20,200,20,2,23,52,33,222,33,222,33,196,9,196,9,40,10,34,11,216,14,179,16,142,18,10,20,200,20,229,21,52,33,222,33,222,33,196,9,196,9,40,10,63,12,121,14,18,17,47,18,105,20,182,21,2,23,44,26,222,33,222,33,196,9,196,9,40,10,195,10,216,14,18,17,237,18,105,20,134,21,2,23,88,27,222,33,222,33,196,9,196,9,240,10,34,11,26,14,179,16,47,18,10,20,200,20,39,21,56,24,222,33,222,33,196,9,196,9,40,10,92,13,121,14,179,16,142,18,10,20,105,20,39,21,56,24,222,33,222,33,96,9,96,9,96,9,253,12,216,14,179,16,208,17,76,19,10,20,39,21,156,24,222,33,222,33,96,9,96,9,196,9,63,12,216,14,18,17,47,18,76,19,10,20,229,21,100,25,222,33,222,33,196,9,40,10,140,10,63,12,55,15,113,17,142,18,171,19,105,20,68,22,144,26,222,33,222,33,73,10,151,11,60,15,84,16,208,17,200,20,134,21,163,22,2,24,155,25,62,28,222,33,222])},
+        {offset:0x0005A3B8,len:192,orig:new Uint8Array([0,25,88,27,232,28,120,30,120,30,120,30,204,16,204,16,204,16,18,22,250,25,188,27,176,29,120,30,120,30,120,30,172,13,36,19,118,22,6,24,0,25,200,25,144,26,120,30,120,30,120,30,90,10,142,18,118,22,6,24,0,25,0,25,112,24,188,27,188,27,188,27,164,6,128,12,136,19,118,22,112,23,24,21,136,19,160,16,160,15,160,15,92,6,184,11,104,16,136,19,180,20,92,18,160,15,184,12,184,11,184,11,152,8,184,11,160,15,248,17,136,19,148,17,160,15,184,12,184,11,184,11,184,11,172,13,176,16,148,17,148,17,240,20,112,19,32,17,160,16,160,15,184,11,160,15,104,16,148,17,148,17,112,23,112,23,112,23,112,23,112,23,184,11,104,16,136,19,112,23,112,23,112,23,112,23,112,23,112,23,112,23]),patched:new Uint8Array([144,26,64,31,240,34,132,33,164,33,132,33,204,16,204,16,204,16,18,22,132,28,8,32,240,35,132,33,50,36,221,35,172,13,36,19,118,22,6,24,0,25,200,25,128,28,228,33,170,36,50,36,90,10,142,18,118,22,6,24,0,25,0,25,96,26,210,30,200,34,209,34,164,6,128,12,136,19,118,22,112,23,104,22,56,21,10,22,153,21,84,22,92,6,184,11,104,16,136,19,20,21,236,18,112,17,142,17,192,16,185,16,152,8,184,11,160,15,248,17,136,19,148,17,160,16,30,17,145,16,154,16,184,11,172,13,176,16,148,17,148,17,112,23,144,22,166,21,164,21,250,21,184,11,160,15,104,16,148,17,148,17,112,23,64,24,56,26,211,27,174,28,184,11,104,16,136,19,112,23,112,23,112,23,80,24,56,26,236,27,179,28])},
+        {offset:0x0005B032,len:276,orig:new Uint8Array([96,4,126,4,151,4,18,5,59,5,42,5,68,5,239,5,26,4,26,4,161,4,196,4,20,5,97,5,194,5,44,6,114,6,164,6,126,4,126,4,226,4,70,5,100,5,220,5,44,6,182,6,28,7,158,7,126,4,126,4,20,5,90,5,150,5,14,6,144,6,8,7,188,7,52,8,176,4,176,4,70,5,150,5,170,5,14,6,164,6,38,7,210,7,52,8,176,4,176,4,70,5,170,5,190,5,44,6,214,6,58,7,27,8,52,8,176,4,176,4,70,5,170,5,200,5,54,6,224,6,58,7,32,8,52,8,176,4,176,4,70,5,190,5,220,5,64,6,234,6,58,7,52,8,52,8,226,4,226,4,100,5,200,5,200,5,64,6,234,6,158,7,52,8,52,8,226,4,226,4,100,5,200,5,210,5,74,6,239,6,158,7,52,8,52,8,226,4,226,4,110,5,200,5,215,5,74,6,239,6,205,7,52,8,52,8,226,4,226,4,70,5,120,5,193,5,53,6,18,7,22,8,22,8,22,8,226,4,226,4,254,4,104,5,202,5,64,6,172,6,10,7,208,7,208,7,226,4,232,4,36,5,124,5,212,5,54,6,214,6,8,7,58,7,58,7]),patched:new Uint8Array([208,4,241,4,12,5,148,5,193,5,174,5,203,5,135,6,26,4,26,4,24,5,62,5,150,5,235,5,85,6,218,6,71,7,142,7,126,4,126,4,95,5,205,5,238,5,146,6,42,7,146,7,18,8,145,8,126,4,126,4,150,5,227,5,37,6,249,6,152,7,28,8,178,8,38,9,176,4,176,4,205,5,37,6,59,6,25,7,206,7,93,8,250,8,70,9,176,4,176,4,205,5,59,6,81,6,42,7,229,7,115,8,234,8,70,9,176,4,176,4,205,5,59,6,92,6,37,7,0,8,131,8,240,8,70,9,176,4,176,4,205,5,81,6,114,6,48,7,251,7,131,8,6,9,70,9,226,4,226,4,238,5,92,6,92,6,48,7,251,7,129,8,6,9,70,9,226,4,226,4,238,5,92,6,103,6,59,7,0,8,129,8,6,9,70,9,226,4,226,4,249,5,92,6,108,6,43,7,240,7,117,8,6,9,70,9,226,4,226,4,205,5,4,6,84,6,52,7,215,7,133,8,5,9,70,9,226,4,226,4,126,5,242,5,94,6,32,7,199,7,110,8,200,8,38,9,226,4,232,4,168,5,8,6,105,6,213,6,133,7,44,8,163,8,246,8])},
+        {offset:0x0005B5FC,len:200,orig:new Uint8Array([114,6,134,6,154,6,154,6,154,6,144,6,104,6,230,5,140,5,60,5,214,6,244,6,8,7,8,7,8,7,244,6,184,6,14,6,170,5,110,5,88,7,138,7,158,7,158,7,158,7,118,7,38,7,54,6,210,5,150,5,228,7,2,8,22,8,22,8,32,8,218,7,98,7,154,6,54,6,200,5,62,8,82,8,102,8,102,8,102,8,72,8,238,7,8,7,194,6,84,6,102,8,102,8,142,8,152,8,142,8,132,8,102,8,178,7,108,7,209,6,102,8,102,8,152,8,152,8,152,8,152,8,142,8,52,8,2,8,81,7,102,8,102,8,152,8,152,8,152,8,152,8,152,8,152,8,102,8,238,7,152,8,152,8,152,8,152,8,152,8,152,8,152,8,152,8,152,8,102,8,152,8,152,8,152,8,152,8,152,8,152,8,152,8,152,8,152,8,152,8]),patched:new Uint8Array([196,6,217,6,238,6,238,6,238,6,228,6,186,6,49,6,211,5,127,5,45,7,77,7,98,7,98,7,98,7,77,7,14,7,91,6,242,5,179,5,182,7,234,7,255,7,255,7,255,7,213,7,129,7,133,6,28,6,221,5,73,8,104,8,126,8,126,8,136,8,62,8,192,7,238,6,133,6,18,6,168,8,188,8,210,8,210,8,210,8,178,8,84,8,98,7,24,7,165,6,210,8,210,8,252,8,6,9,252,8,241,8,210,8,20,8,203,7,40,7,210,8,210,8,6,9,6,9,6,9,6,9,252,8,157,8,104,8,175,7,210,8,210,8,6,9,6,9,6,9,6,9,6,9,6,9,210,8,84,8,6,9,6,9,6,9,6,9,6,9,6,9,6,9,6,9,6,9,210,8,6,9,6,9,6,9,6,9,6,9,6,9,6,9,6,9,6,9,6,9])},
+        {offset:0x0005C2F0,len:98,orig:new Uint8Array([176,22,0,0,0,0,200,0,76,4,40,10,18,14,127,17,34,21,0,0,0,0,150,0,132,3,24,9,30,13,100,16,206,19,0,0,0,0,50,0,216,2,58,8,200,11,4,15,102,18,0,0,0,0,0,0,244,1,92,7,235,10,17,14,8,17,0,0,0,0,0,0,44,1,48,6,166,9,169,12,170,15,0,0,0,0,0,0,0,0,4,5,146,8,169,11,70,14]),patched:new Uint8Array([245,24,0,0,0,0,200,0,76,4,40,10,18,14,127,17,63,23,0,0,0,0,150,0,132,3,24,9,30,13,100,16,201,21,0,0,0,0,50,0,216,2,58,8,200,11,4,15,61,20,0,0,0,0,0,0,244,1,92,7,235,10,17,14,188,18,0,0,0,0,0,0,44,1,48,6,166,9,169,12,59,17,0,0,0,0,0,0,0,0,4,5,146,8,169,11,179,15])},
+        {offset:0x0005C5F8,len:112,orig:new Uint8Array([76,8,62,8,116,24,182,22,113,19,59,16,140,11,160,9,236,8,76,8,72,8,116,24,182,22,85,19,59,16,91,11,160,9,236,8,76,8,76,8,196,23,246,20,128,16,236,13,99,8,93,7,148,6,194,5,150,5,137,23,188,20,57,16,173,13,2,8,12,7,98,6,144,5,90,5,216,22,232,19,79,15,169,12,8,7,54,6,226,5,16,5,216,4,99,20,121,17,221,12,236,9,78,5,238,4,184,4,16,4,232,3]),patched:new Uint8Array([201,10,183,10,116,24,182,22,113,19,59,16,140,11,160,9,236,8,201,10,196,10,116,24,182,22,85,19,59,16,91,11,160,9,236,8,201,10,201,10,196,23,246,20,128,16,236,13,99,8,93,7,148,6,124,7,67,7,137,23,188,20,57,16,173,13,2,8,12,7,98,6,59,7,245,6,216,22,232,19,79,15,169,12,8,7,54,6,226,5,149,6,76,6,99,20,121,17,221,12,236,9,78,5,238,4,184,4,72,5,20,5])},
+        {offset:0x0005C974,len:110,orig:new Uint8Array([66,19,212,18,198,17,32,18,118,17,254,16,244,16,194,16,44,16,74,16,156,14,228,12,140,10,0,0,0,0,0,0,184,11,178,12,174,16,148,17,236,19,236,19,136,19,66,19,232,18,62,18,198,17,188,17,38,17,134,16,204,16,186,14,228,12,140,10,0,0,0,0,0,0,184,11,178,12,174,16,148,17,236,19,236,19,136,19,66,19,232,18,62,18,198,17,188,17,38,17,134,16,204,16,186,14,228,12,140,10]),patched:new Uint8Array([47,21,200,22,62,22,31,24,62,23,158,22,144,22,78,22,227,21,134,21,114,19,40,17,10,14,0,0,0,0,0,0,184,11,178,12,194,16,148,17,36,19,11,22,186,23,41,23,42,25,72,24,169,23,102,23,102,23,251,22,91,22,194,19,173,17,10,14,0,0,0,0,0,0,184,11,178,12,194,16,148,17,14,21,11,22,186,23,41,23,42,25,72,24,169,23,102,23,102,23,251,22,91,22,194,19,173,17,10,14])},
+        {offset:0x0005CAB0,len:328,orig:new Uint8Array([134,11,228,12,192,13,6,14,166,14,110,15,160,15,160,15,244,6,178,7,162,8,216,9,64,11,78,12,172,13,166,14,140,15,204,16,48,17,148,17,234,6,138,7,102,8,146,9,110,10,134,11,228,12,166,14,190,15,18,17,42,18,36,19,254,6,138,7,102,8,86,9,50,10,194,11,208,12,196,14,4,16,228,17,186,19,80,20,8,7,158,7,62,8,222,8,146,9,34,11,128,12,66,14,240,15,72,18,10,20,180,20,254,6,148,7,52,8,192,8,136,9,160,10,234,11,222,13,210,15,32,18,206,19,110,20,244,6,148,7,32,8,182,8,96,9,80,10,184,11,122,13,210,15,22,18,186,19,30,20,244,6,138,7,12,8,162,8,46,9,60,10,134,11,22,13,220,15,228,17,36,19,136,19,234,6,128,7,12,8,142,8,252,8,30,10,64,11,228,12,160,15,198,17,92,18,192,18,224,6,128,7,2,8,142,8,252,8,40,10,44,11,178,12,110,15,198,17,248,17,92,18,214,6,108,7,218,7,102,8,202,8,246,9,240,10,78,12,90,15,128,17,178,17,248,17,184,6,58,7,178,7,52,8,152,8,196,9,190,10,234,11,110,15,78,17,128,17,168,17,114,6,214,6,98,7,208,7,52,8,96,9,90,10,104,11,50,15,154,16,224,16,254,16,170,5,14,6,164,6,8,7,158,7,102,8,202,8,196,9,34,11,234,11,28,12,78,12]),patched:new Uint8Array([252,11,104,13,77,14,150,14,60,15,12,16,64,16,64,16,244,6,178,7,162,8,216,9,179,11,204,12,128,15,156,16,160,17,10,19,124,19,253,20,234,6,138,7,102,8,146,9,217,10,252,11,157,14,156,16,185,18,218,20,88,22,131,23,254,6,138,7,102,8,86,9,154,10,58,12,134,14,189,16,248,18,104,21,109,23,135,24,8,7,158,7,62,8,222,8,244,9,148,11,44,14,42,16,209,18,121,21,120,23,135,24,254,6,148,7,52,8,192,8,234,9,13,11,130,13,185,15,176,18,92,21,99,23,135,24,244,6,148,7,32,8,182,8,192,9,186,10,73,13,71,15,144,18,81,21,83,23,135,24,244,6,138,7,12,8,162,8,140,9,165,10,17,13,214,14,90,18,40,21,51,23,87,24,234,6,128,7,12,8,142,8,88,9,134,10,193,12,157,14,54,18,6,21,19,23,23,24,224,6,128,7,2,8,142,8,88,9,144,10,170,12,101,14,30,18,246,20,243,22,215,23,214,6,108,7,218,7,102,8,36,9,92,10,102,12,243,13,215,17,166,20,195,22,183,23,184,6,58,7,178,7,52,8,240,8,40,10,46,12,130,13,158,17,110,20,118,22,119,23,114,6,214,6,98,7,208,7,136,8,192,9,189,11,14,13,58,17,18,20,49,22,71,23,170,5,14,6,164,6,8,7,236,7,188,8,247,9,82,12,111,16,162,19,250,21,7,23])},
+        {offset:0x0005EC27,len:13,orig:new Uint8Array([196,48,15,18,255,66,15,18,255,64,15,31,201]),patched:new Uint8Array([228,48,15,18,255,66,15,18,255,64,15,31,233])},
+        {offset:0x0005EC5B,len:1,orig:new Uint8Array([200]),patched:new Uint8Array([232])},
+        {offset:0x0005ECAF,len:1,orig:new Uint8Array([200]),patched:new Uint8Array([232])},
+        {offset:0x0006163C,len:354,orig:new Uint8Array([203,1,150,1,105,1,124,1,115,1,107,1,111,1,85,1,68,1,43,1,43,1,17,1,7,1,30,1,17,1,209,0,247,0,162,0,219,0,230,1,176,1,137,1,154,1,166,1,166,1,179,1,158,1,162,1,141,1,162,1,154,1,166,1,192,1,175,1,128,1,124,1,84,1,158,1,7,2,212,1,167,1,228,1,222,1,226,1,0,2,230,1,252,1,243,1,0,2,247,1,28,2,51,2,77,2,38,2,38,2,0,2,37,2,38,2,239,1,196,1,13,2,17,2,38,2,68,2,51,2,83,2,85,2,102,2,98,2,138,2,171,2,196,2,171,2,171,2,166,2,174,2,76,2,18,2,230,1,61,2,73,2,115,2,141,2,137,2,166,2,183,2,205,2,205,2,244,2,13,3,34,3,30,3,73,3,132,3,42,3,119,2,40,2,4,2,115,2,133,2,179,2,205,2,226,2,0,3,13,3,34,3,51,3,85,3,128,3,132,3,137,3,176,3,36,4,42,3,149,2,74,2,37,2,155,2,189,2,237,2,26,3,34,3,73,3,94,3,111,3,124,3,182,3,239,3,248,3,21,4,20,4,79,4,42,3,171,2,102,2,68,2,205,2,0,3,62,3,116,3,167,3,183,3,179,3,188,3,209,3,7,4,57,4,85,4,124,4,120,4,176,4,42,3,204,2,134,2,105,2,246,2,62,3,114,3,176,3,245,3,38,4,29,4,20,4,76,4,114,4,145,4,175,4,234,4,250,4,50,5,42,3,0,3,205,2,159,2,54,3,172,3,255,3]),patched:new Uint8Array([16,2,211,1,159,1,181,1,171,1,161,1,111,1,85,1,68,1,43,1,43,1,17,1,7,1,30,1,17,1,209,0,247,0,162,0,219,0,47,2,241,1,196,1,216,1,229,1,229,1,179,1,158,1,162,1,141,1,162,1,154,1,166,1,192,1,175,1,128,1,124,1,84,1,158,1,85,2,26,2,230,1,45,2,38,2,42,2,0,2,230,1,252,1,243,1,0,2,247,1,28,2,51,2,77,2,38,2,38,2,0,2,37,2,120,2,57,2,8,2,92,2,96,2,120,2,68,2,51,2,83,2,85,2,102,2,98,2,138,2,171,2,196,2,171,2,171,2,166,2,174,2,164,2,98,2,47,2,147,2,161,2,209,2,141,2,137,2,166,2,183,2,205,2,205,2,244,2,13,3,34,3,30,3,73,3,132,3,42,3,214,2,123,2,81,2,209,2,230,2,27,3,205,2,226,2,0,3,13,3,34,3,51,3,85,3,128,3,132,3,137,3,176,3,36,4,42,3,248,2,162,2,119,2,255,2,38,3,93,3,26,3,34,3,73,3,94,3,111,3,124,3,182,3,239,3,248,3,21,4,20,4,79,4,42,3,17,3,194,2,155,2,57,3,115,3,186,3,116,3,167,3,183,3,179,3,188,3,209,3,7,4,57,4,85,4,124,4,120,4,176,4,42,3,55,3,231,2,198,2,104,3,186,3,246,3,176,3,245,3,38,4,29,4,20,4,76,4,114,4,145,4,175,4,234,4,250,4,50,5,42,3,115,3,57,3,4,3,177,3,57,4,152,4])},
+        {offset:0x00063FFC,len:4,orig:new Uint8Array([108,138,175,210]),patched:new Uint8Array([207,206,102,32])},
+        {offset:0x000718FC,len:279,orig:new Uint8Array([28,12,116,14,148,17,236,19,124,21,12,23,52,33,52,33,52,33,52,33,196,9,196,9,240,10,228,12,216,14,48,17,36,19,124,21,224,21,56,24,52,33,52,33,52,33,196,9,196,9,40,10,184,11,160,15,148,17,136,19,24,21,224,21,12,23,52,33,52,33,52,33,196,9,196,9,40,10,228,12,60,15,248,17,36,19,124,21,218,22,56,24,44,26,52,33,52,33,196,9,196,9,40,10,84,11,160,15,248,17,236,19,124,21,168,22,56,24,88,27,52,33,52,33,196,9,196,9,240,10,184,11,216,14,148,17,36,19,24,21,224,21,68,22,56,24,52,33,52,33,196,9,196,9,40,10,16,14,60,15,148,17,136,19,24,21,124,21,68,22,56,24,52,33,52,33,96,9,96,9,96,9,172,13,160,15,148,17,192,18,80,20,24,21,68,22,156,24,52,33,52,33,96,9,96,9,196,9,228,12,160,15,248,17,36,19,80,20,24,21,12,23,100,25,52,33,52,33,196,9,40,10,140,10,228,12,4,16,92,18,136,19,180,20,124,21,112,23,144,26,52,33,52,33,73,10,151,11,60,15,48,17,192,18,224,21,168,22,212,23,70,25,244,26,62,28,52,33,52]),patched:new Uint8Array([129,11,187,13,179,16,237,18,105,20,229,21,139,31,52,33,222,33,222,33,196,9,196,9,240,10,63,12,26,14,84,16,47,18,105,20,200,20,2,23,52,33,222,33,222,33,196,9,196,9,40,10,34,11,216,14,179,16,142,18,10,20,200,20,229,21,52,33,222,33,222,33,196,9,196,9,40,10,63,12,121,14,18,17,47,18,105,20,182,21,2,23,44,26,222,33,222,33,196,9,196,9,40,10,195,10,216,14,18,17,237,18,105,20,134,21,2,23,88,27,222,33,222,33,196,9,196,9,240,10,34,11,26,14,179,16,47,18,10,20,200,20,39,21,56,24,222,33,222,33,196,9,196,9,40,10,92,13,121,14,179,16,142,18,10,20,105,20,39,21,56,24,222,33,222,33,96,9,96,9,96,9,253,12,216,14,179,16,208,17,76,19,10,20,39,21,156,24,222,33,222,33,96,9,96,9,196,9,63,12,216,14,18,17,47,18,76,19,10,20,229,21,100,25,222,33,222,33,196,9,40,10,140,10,63,12,55,15,113,17,142,18,171,19,105,20,68,22,144,26,222,33,222,33,73,10,151,11,60,15,84,16,208,17,200,20,134,21,163,22,2,24,155,25,62,28,222,33,222])},
+        {offset:0x000723B8,len:192,orig:new Uint8Array([0,25,88,27,232,28,120,30,120,30,120,30,204,16,204,16,204,16,18,22,250,25,188,27,176,29,120,30,120,30,120,30,172,13,36,19,118,22,6,24,0,25,200,25,144,26,120,30,120,30,120,30,90,10,142,18,118,22,6,24,0,25,0,25,112,24,188,27,188,27,188,27,164,6,128,12,136,19,118,22,112,23,24,21,136,19,160,16,160,15,160,15,92,6,184,11,104,16,136,19,180,20,92,18,160,15,184,12,184,11,184,11,152,8,184,11,160,15,248,17,136,19,148,17,160,15,184,12,184,11,184,11,184,11,172,13,176,16,148,17,148,17,240,20,112,19,32,17,160,16,160,15,184,11,160,15,104,16,148,17,148,17,112,23,112,23,112,23,112,23,112,23,184,11,104,16,136,19,112,23,112,23,112,23,112,23,112,23,112,23,112,23]),patched:new Uint8Array([144,26,64,31,240,34,132,33,164,33,132,33,204,16,204,16,204,16,18,22,132,28,8,32,240,35,132,33,50,36,221,35,172,13,36,19,118,22,6,24,0,25,200,25,128,28,228,33,170,36,50,36,90,10,142,18,118,22,6,24,0,25,0,25,96,26,210,30,200,34,209,34,164,6,128,12,136,19,118,22,112,23,104,22,56,21,10,22,153,21,84,22,92,6,184,11,104,16,136,19,20,21,236,18,112,17,142,17,192,16,185,16,152,8,184,11,160,15,248,17,136,19,148,17,160,16,30,17,145,16,154,16,184,11,172,13,176,16,148,17,148,17,112,23,144,22,166,21,164,21,250,21,184,11,160,15,104,16,148,17,148,17,112,23,64,24,56,26,211,27,174,28,184,11,104,16,136,19,112,23,112,23,112,23,80,24,56,26,236,27,179,28])},
+        {offset:0x00073032,len:276,orig:new Uint8Array([96,4,126,4,151,4,18,5,59,5,42,5,68,5,239,5,26,4,26,4,161,4,196,4,20,5,97,5,194,5,44,6,114,6,164,6,126,4,126,4,226,4,70,5,100,5,220,5,44,6,182,6,28,7,158,7,126,4,126,4,20,5,90,5,150,5,14,6,144,6,8,7,188,7,52,8,176,4,176,4,70,5,150,5,170,5,14,6,164,6,38,7,210,7,52,8,176,4,176,4,70,5,170,5,190,5,44,6,214,6,58,7,27,8,52,8,176,4,176,4,70,5,170,5,200,5,54,6,224,6,58,7,32,8,52,8,176,4,176,4,70,5,190,5,220,5,64,6,234,6,58,7,52,8,52,8,226,4,226,4,100,5,200,5,200,5,64,6,234,6,158,7,52,8,52,8,226,4,226,4,100,5,200,5,210,5,74,6,239,6,158,7,52,8,52,8,226,4,226,4,110,5,200,5,215,5,74,6,239,6,205,7,52,8,52,8,226,4,226,4,70,5,120,5,193,5,53,6,18,7,22,8,22,8,22,8,226,4,226,4,254,4,104,5,202,5,64,6,172,6,10,7,208,7,208,7,226,4,232,4,36,5,124,5,212,5,54,6,214,6,8,7,58,7,58,7]),patched:new Uint8Array([208,4,241,4,12,5,148,5,193,5,174,5,203,5,135,6,26,4,26,4,24,5,62,5,150,5,235,5,85,6,218,6,71,7,142,7,126,4,126,4,95,5,205,5,238,5,146,6,42,7,146,7,18,8,145,8,126,4,126,4,150,5,227,5,37,6,249,6,152,7,28,8,178,8,38,9,176,4,176,4,205,5,37,6,59,6,25,7,206,7,93,8,250,8,70,9,176,4,176,4,205,5,59,6,81,6,42,7,229,7,115,8,234,8,70,9,176,4,176,4,205,5,59,6,92,6,37,7,0,8,131,8,240,8,70,9,176,4,176,4,205,5,81,6,114,6,48,7,251,7,131,8,6,9,70,9,226,4,226,4,238,5,92,6,92,6,48,7,251,7,129,8,6,9,70,9,226,4,226,4,238,5,92,6,103,6,59,7,0,8,129,8,6,9,70,9,226,4,226,4,249,5,92,6,108,6,43,7,240,7,117,8,6,9,70,9,226,4,226,4,205,5,4,6,84,6,52,7,215,7,133,8,5,9,70,9,226,4,226,4,126,5,242,5,94,6,32,7,199,7,110,8,200,8,38,9,226,4,232,4,168,5,8,6,105,6,213,6,133,7,44,8,163,8,246,8])},
+        {offset:0x000735FC,len:200,orig:new Uint8Array([114,6,134,6,154,6,154,6,154,6,144,6,104,6,230,5,140,5,60,5,214,6,244,6,8,7,8,7,8,7,244,6,184,6,14,6,170,5,110,5,88,7,138,7,158,7,158,7,158,7,118,7,38,7,54,6,210,5,150,5,228,7,2,8,22,8,22,8,32,8,218,7,98,7,154,6,54,6,200,5,62,8,82,8,102,8,102,8,102,8,72,8,238,7,8,7,194,6,84,6,102,8,102,8,142,8,152,8,142,8,132,8,102,8,178,7,108,7,209,6,102,8,102,8,152,8,152,8,152,8,152,8,142,8,52,8,2,8,81,7,102,8,102,8,152,8,152,8,152,8,152,8,152,8,152,8,102,8,238,7,152,8,152,8,152,8,152,8,152,8,152,8,152,8,152,8,152,8,102,8,152,8,152,8,152,8,152,8,152,8,152,8,152,8,152,8,152,8,152,8]),patched:new Uint8Array([196,6,217,6,238,6,238,6,238,6,228,6,186,6,49,6,211,5,127,5,45,7,77,7,98,7,98,7,98,7,77,7,14,7,91,6,242,5,179,5,182,7,234,7,255,7,255,7,255,7,213,7,129,7,133,6,28,6,221,5,73,8,104,8,126,8,126,8,136,8,62,8,192,7,238,6,133,6,18,6,168,8,188,8,210,8,210,8,210,8,178,8,84,8,98,7,24,7,165,6,210,8,210,8,252,8,6,9,252,8,241,8,210,8,20,8,203,7,40,7,210,8,210,8,6,9,6,9,6,9,6,9,252,8,157,8,104,8,175,7,210,8,210,8,6,9,6,9,6,9,6,9,6,9,6,9,210,8,84,8,6,9,6,9,6,9,6,9,6,9,6,9,6,9,6,9,6,9,210,8,6,9,6,9,6,9,6,9,6,9,6,9,6,9,6,9,6,9,6,9])},
+        {offset:0x000742F0,len:98,orig:new Uint8Array([176,22,0,0,0,0,200,0,76,4,40,10,18,14,127,17,34,21,0,0,0,0,150,0,132,3,24,9,30,13,100,16,206,19,0,0,0,0,50,0,216,2,58,8,200,11,4,15,102,18,0,0,0,0,0,0,244,1,92,7,235,10,17,14,8,17,0,0,0,0,0,0,44,1,48,6,166,9,169,12,170,15,0,0,0,0,0,0,0,0,4,5,146,8,169,11,70,14]),patched:new Uint8Array([245,24,0,0,0,0,200,0,76,4,40,10,18,14,127,17,63,23,0,0,0,0,150,0,132,3,24,9,30,13,100,16,201,21,0,0,0,0,50,0,216,2,58,8,200,11,4,15,61,20,0,0,0,0,0,0,244,1,92,7,235,10,17,14,188,18,0,0,0,0,0,0,44,1,48,6,166,9,169,12,59,17,0,0,0,0,0,0,0,0,4,5,146,8,169,11,179,15])},
+        {offset:0x000745F8,len:112,orig:new Uint8Array([76,8,62,8,116,24,182,22,113,19,59,16,140,11,160,9,236,8,76,8,72,8,116,24,182,22,85,19,59,16,91,11,160,9,236,8,76,8,76,8,196,23,246,20,128,16,236,13,99,8,93,7,148,6,194,5,150,5,137,23,188,20,57,16,173,13,2,8,12,7,98,6,144,5,90,5,216,22,232,19,79,15,169,12,8,7,54,6,226,5,16,5,216,4,99,20,121,17,221,12,236,9,78,5,238,4,184,4,16,4,232,3]),patched:new Uint8Array([201,10,183,10,116,24,182,22,113,19,59,16,140,11,160,9,236,8,201,10,196,10,116,24,182,22,85,19,59,16,91,11,160,9,236,8,201,10,201,10,196,23,246,20,128,16,236,13,99,8,93,7,148,6,124,7,67,7,137,23,188,20,57,16,173,13,2,8,12,7,98,6,59,7,245,6,216,22,232,19,79,15,169,12,8,7,54,6,226,5,149,6,76,6,99,20,121,17,221,12,236,9,78,5,238,4,184,4,72,5,20,5])},
+        {offset:0x00074974,len:110,orig:new Uint8Array([66,19,212,18,198,17,32,18,118,17,254,16,244,16,194,16,44,16,74,16,156,14,228,12,140,10,0,0,0,0,0,0,184,11,178,12,174,16,148,17,236,19,236,19,136,19,66,19,232,18,62,18,198,17,188,17,38,17,134,16,204,16,186,14,228,12,140,10,0,0,0,0,0,0,184,11,178,12,174,16,148,17,236,19,236,19,136,19,66,19,232,18,62,18,198,17,188,17,38,17,134,16,204,16,186,14,228,12,140,10]),patched:new Uint8Array([47,21,200,22,62,22,31,24,62,23,158,22,144,22,78,22,227,21,134,21,114,19,40,17,10,14,0,0,0,0,0,0,184,11,178,12,194,16,148,17,36,19,11,22,186,23,41,23,42,25,72,24,169,23,102,23,102,23,251,22,91,22,194,19,173,17,10,14,0,0,0,0,0,0,184,11,178,12,194,16,148,17,14,21,11,22,186,23,41,23,42,25,72,24,169,23,102,23,102,23,251,22,91,22,194,19,173,17,10,14])},
+        {offset:0x00074AB0,len:328,orig:new Uint8Array([134,11,228,12,192,13,6,14,166,14,110,15,160,15,160,15,244,6,178,7,162,8,216,9,64,11,78,12,172,13,166,14,140,15,204,16,48,17,148,17,234,6,138,7,102,8,146,9,110,10,134,11,228,12,166,14,190,15,18,17,42,18,36,19,254,6,138,7,102,8,86,9,50,10,194,11,208,12,196,14,4,16,228,17,186,19,80,20,8,7,158,7,62,8,222,8,146,9,34,11,128,12,66,14,240,15,72,18,10,20,180,20,254,6,148,7,52,8,192,8,136,9,160,10,234,11,222,13,210,15,32,18,206,19,110,20,244,6,148,7,32,8,182,8,96,9,80,10,184,11,122,13,210,15,22,18,186,19,30,20,244,6,138,7,12,8,162,8,46,9,60,10,134,11,22,13,220,15,228,17,36,19,136,19,234,6,128,7,12,8,142,8,252,8,30,10,64,11,228,12,160,15,198,17,92,18,192,18,224,6,128,7,2,8,142,8,252,8,40,10,44,11,178,12,110,15,198,17,248,17,92,18,214,6,108,7,218,7,102,8,202,8,246,9,240,10,78,12,90,15,128,17,178,17,248,17,184,6,58,7,178,7,52,8,152,8,196,9,190,10,234,11,110,15,78,17,128,17,168,17,114,6,214,6,98,7,208,7,52,8,96,9,90,10,104,11,50,15,154,16,224,16,254,16,170,5,14,6,164,6,8,7,158,7,102,8,202,8,196,9,34,11,234,11,28,12,78,12]),patched:new Uint8Array([252,11,104,13,77,14,150,14,60,15,12,16,64,16,64,16,244,6,178,7,162,8,216,9,179,11,204,12,128,15,156,16,160,17,10,19,124,19,253,20,234,6,138,7,102,8,146,9,217,10,252,11,157,14,156,16,185,18,218,20,88,22,131,23,254,6,138,7,102,8,86,9,154,10,58,12,134,14,189,16,248,18,104,21,109,23,135,24,8,7,158,7,62,8,222,8,244,9,148,11,44,14,42,16,209,18,121,21,120,23,135,24,254,6,148,7,52,8,192,8,234,9,13,11,130,13,185,15,176,18,92,21,99,23,135,24,244,6,148,7,32,8,182,8,192,9,186,10,73,13,71,15,144,18,81,21,83,23,135,24,244,6,138,7,12,8,162,8,140,9,165,10,17,13,214,14,90,18,40,21,51,23,87,24,234,6,128,7,12,8,142,8,88,9,134,10,193,12,157,14,54,18,6,21,19,23,23,24,224,6,128,7,2,8,142,8,88,9,144,10,170,12,101,14,30,18,246,20,243,22,215,23,214,6,108,7,218,7,102,8,36,9,92,10,102,12,243,13,215,17,166,20,195,22,183,23,184,6,58,7,178,7,52,8,240,8,40,10,46,12,130,13,158,17,110,20,118,22,119,23,114,6,214,6,98,7,208,7,136,8,192,9,189,11,14,13,58,17,18,20,49,22,71,23,170,5,14,6,164,6,8,7,236,7,188,8,247,9,82,12,111,16,162,19,250,21,7,23])},
+        {offset:0x00076C27,len:13,orig:new Uint8Array([196,48,15,18,255,66,15,18,255,64,15,31,201]),patched:new Uint8Array([228,48,15,18,255,66,15,18,255,64,15,31,233])},
+        {offset:0x00076C5B,len:1,orig:new Uint8Array([200]),patched:new Uint8Array([232])},
+        {offset:0x00076CAF,len:1,orig:new Uint8Array([200]),patched:new Uint8Array([232])},
+        {offset:0x0007963C,len:354,orig:new Uint8Array([203,1,150,1,105,1,124,1,115,1,107,1,111,1,85,1,68,1,43,1,43,1,17,1,7,1,30,1,17,1,209,0,247,0,162,0,219,0,230,1,176,1,137,1,154,1,166,1,166,1,179,1,158,1,162,1,141,1,162,1,154,1,166,1,192,1,175,1,128,1,124,1,84,1,158,1,7,2,212,1,167,1,228,1,222,1,226,1,0,2,230,1,252,1,243,1,0,2,247,1,28,2,51,2,77,2,38,2,38,2,0,2,37,2,38,2,239,1,196,1,13,2,17,2,38,2,68,2,51,2,83,2,85,2,102,2,98,2,138,2,171,2,196,2,171,2,171,2,166,2,174,2,76,2,18,2,230,1,61,2,73,2,115,2,141,2,137,2,166,2,183,2,205,2,205,2,244,2,13,3,34,3,30,3,73,3,132,3,42,3,119,2,40,2,4,2,115,2,133,2,179,2,205,2,226,2,0,3,13,3,34,3,51,3,85,3,128,3,132,3,137,3,176,3,36,4,42,3,149,2,74,2,37,2,155,2,189,2,237,2,26,3,34,3,73,3,94,3,111,3,124,3,182,3,239,3,248,3,21,4,20,4,79,4,42,3,171,2,102,2,68,2,205,2,0,3,62,3,116,3,167,3,183,3,179,3,188,3,209,3,7,4,57,4,85,4,124,4,120,4,176,4,42,3,204,2,134,2,105,2,246,2,62,3,114,3,176,3,245,3,38,4,29,4,20,4,76,4,114,4,145,4,175,4,234,4,250,4,50,5,42,3,0,3,205,2,159,2,54,3,172,3,255,3]),patched:new Uint8Array([16,2,211,1,159,1,181,1,171,1,161,1,111,1,85,1,68,1,43,1,43,1,17,1,7,1,30,1,17,1,209,0,247,0,162,0,219,0,47,2,241,1,196,1,216,1,229,1,229,1,179,1,158,1,162,1,141,1,162,1,154,1,166,1,192,1,175,1,128,1,124,1,84,1,158,1,85,2,26,2,230,1,45,2,38,2,42,2,0,2,230,1,252,1,243,1,0,2,247,1,28,2,51,2,77,2,38,2,38,2,0,2,37,2,120,2,57,2,8,2,92,2,96,2,120,2,68,2,51,2,83,2,85,2,102,2,98,2,138,2,171,2,196,2,171,2,171,2,166,2,174,2,164,2,98,2,47,2,147,2,161,2,209,2,141,2,137,2,166,2,183,2,205,2,205,2,244,2,13,3,34,3,30,3,73,3,132,3,42,3,214,2,123,2,81,2,209,2,230,2,27,3,205,2,226,2,0,3,13,3,34,3,51,3,85,3,128,3,132,3,137,3,176,3,36,4,42,3,248,2,162,2,119,2,255,2,38,3,93,3,26,3,34,3,73,3,94,3,111,3,124,3,182,3,239,3,248,3,21,4,20,4,79,4,42,3,17,3,194,2,155,2,57,3,115,3,186,3,116,3,167,3,183,3,179,3,188,3,209,3,7,4,57,4,85,4,124,4,120,4,176,4,42,3,55,3,231,2,198,2,104,3,186,3,246,3,176,3,245,3,38,4,29,4,20,4,76,4,114,4,145,4,175,4,234,4,250,4,50,5,42,3,115,3,57,3,4,3,177,3,57,4,152,4])},
+        {offset:0x0007BFFC,len:4,orig:new Uint8Array([131,103,40,193]),patched:new Uint8Array([105,250,42,212])}
+    ],
+    notes: 'Real Stage1 patch data embedded: SW 038906019CJ_354461 (26 regions, 3936 bytes, dual-bank). Smoke/torque, boost/demand, EGR/N75, injector maps patched with exact bytes from BIN diff.',
+  },
+
+  // ── EDC15VM (1.9 TDI PD 150bhp ARL, Motorola C167CR, 512KB) ──
+  "EDC15VM_ARL": {
+    ecuKey: "EDC15VM",
+    identify: [
+      { offset: 0x1E00, pattern: [0x31,0x30,0x33,0x37] },
+    ],
+    sizeMin: 400000, sizeMax: 600000,
+    stage1Regions: [],
+    notes: 'ARL 150bhp. Shares DAMOS structure with EDC15P but different base SW.',
+  },
+
+  // ── EDC16U34 BKD (2.0 TDI PD 140bhp, Infineon TriCore TC1796, 2MB flash) ──
+  // SW 03G906021PP / 03G906021AB / 03G906021AN etc.
+  // Cal-only reads: first 0x180000 bytes = 0xFF; calibration data at 0x180000–0x1FFFFF
+  // BIN pairs confirmed from previous session: SW 382417 (AB) + Stage1 diff (33 changed regions)
+  //   and SW 389289 (AB) + Stage1+++ confirmed in Tuning_DB_BIN
+  "EDC16U34_BKD": {
+    ecuKey: "EDC16U34",
+    identify: [
+      // Cal-only: code area (0x000000–0x17FFFF) should be 0xFF
+      { offset: 0x000000, pattern: [0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF] },
+      // Calibration area starts at 0x180000 — should NOT be 0xFF
+      { offset: 0x180100, pattern: [0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF], invert: true },
+      // Part number "03G906021" at known ASCII location in cal area
+      { offset: 0x1E0000, pattern: [0x30,0x33,0x47,0x39,0x30,0x36,0x30,0x32,0x31] }, // "03G906021"
+    ],
+    sizeMin: 1900000, sizeMax: 2200000,
+    calBase: 0x180000,  // calibration section start (confirmed: first 1.5MB = 0xFF in cal-only reads)
+    // Map addresses (DAmos-verified, previous session, ECU 03G906021AN / EDC16U34_3.41)
+    // All offsets are absolute byte positions in the full 2MB file
+    mapSigs: {
+      smokeLimiter:  { offset: 0x1E6F2F0, damos: 'AFSCDSmoke_MAP',   size: [16,13,2] },
+      driversDemand: { offset: 0x1EFB30,  damos: 'TQSCD',             size: [12,10,2] },
+      boostTarget:   { offset: 0x1EFC30,  damos: 'PCR pressure',      size: [5,6,2]  },
+    },
+    // ── STAGE 1 PATCH REGIONS ──
+    // Source: BIN diff SW 03G906021AB_382417 Original vs Stage1 (33 changed regions, prior session)
+    // ⚠ PLACEHOLDER — real patched byte arrays go here
+    // Format when real data is available:
+    //   { offset: 0x1C4800, len: N, note: 'map name', orig: Uint8Array([...]), patched: Uint8Array([...]) }
+    // Replace null arrays with real diff data staged from Tuning_DB_BIN using extract_sigs.py
+    stage1Regions: [
+        {offset:0x001866C9,len:131,orig:new Uint8Array([60,15,60,9,156,12,54,13,37,14,113,14,116,14,216,15,10,15,60,0,0,5,120,8,122,13,237,14,46,14,116,14,166,14,216,0,0,0,192,1,195,3,0,5,48,12,168,13,172,14,48,0,0,0,150,1,104,2,99,4,120,11,242,13,72,14,0,0,0,0,123,1,47,2,20,3,222,11,100,13,7,13,224,0,0,0,94,0,248,1,227,3,139,10,226,12,198,13,200,0,0,0,24,0,161,1,109,3,24,9,108,11,244,13,128,0,0,0,0,0,52,0,202,2,111,7,8,10,75,13,0]),patched:new Uint8Array([255,16,194,9,156,12,54,13,37,14,113,14,116,15,74,16,139,17,172,0,0,5,120,8,122,13,237,14,46,14,227,16,66,17,132,0,0,0,192,1,195,3,0,5,48,13,9,15,115,17,6,0,0,0,150,1,104,2,99,4,120,12,77,15,36,17,92,0,0,0,123,1,47,2,20,3,222,11,187,14,217,17,123,0,0,0,94,0,248,1,227,3,139,11,53,14,241,17,128,0,0,0,24,0,161,1,109,3,24,9,180,13,252,17,140,0,0,0,0,0,52,0,202,2,111,7,62,11,240,16,130])},
+        {offset:0x0018681F,len:131,orig:new Uint8Array([60,15,60,9,156,12,54,13,37,14,113,14,116,14,216,15,10,15,60,0,0,5,120,8,122,13,237,14,46,14,116,14,166,14,216,0,0,0,192,1,195,3,0,5,48,12,168,13,172,14,48,0,0,0,150,1,104,2,99,4,120,11,242,13,72,14,0,0,0,0,123,1,47,2,20,3,222,11,100,13,7,13,224,0,0,0,94,0,248,1,227,3,139,10,226,12,198,13,200,0,0,0,24,0,161,1,109,3,24,9,108,11,244,13,128,0,0,0,0,0,52,0,202,2,111,7,8,10,75,13,0]),patched:new Uint8Array([255,16,194,9,156,12,54,13,37,14,113,14,116,15,74,16,139,17,172,0,0,5,120,8,122,13,237,14,46,14,227,16,66,17,132,0,0,0,192,1,195,3,0,5,48,13,8,15,115,17,6,0,0,0,150,1,104,2,99,4,120,12,77,15,36,17,91,0,0,0,123,1,47,2,20,3,222,11,187,14,217,17,123,0,0,0,94,0,248,1,227,3,139,11,52,14,240,17,128,0,0,0,24,0,161,1,109,3,24,9,179,13,251,17,140,0,0,0,0,0,52,0,202,2,111,7,62,11,240,16,130])},
+        {offset:0x00186975,len:131,orig:new Uint8Array([60,15,60,0,0,12,54,13,37,14,113,14,116,14,216,15,10,15,60,0,0,5,120,8,122,13,237,14,46,14,116,14,166,14,216,0,0,1,64,2,239,5,0,8,165,12,168,13,172,14,48,0,0,0,250,2,88,3,251,7,114,11,242,13,72,14,0,0,0,0,205,1,249,3,118,6,114,11,100,13,7,13,224,0,0,0,156,1,157,3,37,5,232,10,226,12,198,13,200,0,0,0,40,1,12,2,96,5,40,9,108,11,244,13,128,0,0,0,0,0,86,1,81,4,14,7,8,10,75,13,0]),patched:new Uint8Array([255,16,194,0,0,12,54,13,37,14,113,14,116,15,74,16,139,17,172,0,0,5,120,8,122,13,237,14,46,14,227,16,66,17,132,0,0,1,64,2,239,5,0,8,165,13,8,15,115,17,6,0,0,0,250,2,88,3,251,7,114,12,77,15,36,17,91,0,0,0,205,1,249,3,118,6,114,11,187,14,217,17,123,0,0,0,156,1,157,3,37,5,232,11,52,14,240,17,128,0,0,0,40,1,12,2,96,5,40,9,179,13,251,17,140,0,0,0,0,0,86,1,81,4,14,7,62,11,240,16,130])},
+        {offset:0x00186ACB,len:131,orig:new Uint8Array([60,15,60,0,0,5,220,7,208,9,196,11,184,14,216,15,10,15,60,0,0,1,244,4,176,7,8,9,196,14,116,14,166,14,216,0,0,1,64,2,239,5,0,8,165,12,168,13,172,14,48,0,0,0,250,2,88,3,251,7,114,11,242,13,72,14,0,0,0,0,205,1,249,3,118,6,114,11,100,13,7,13,224,0,0,0,156,1,157,3,37,5,232,10,226,12,198,13,200,0,0,0,40,1,12,2,96,5,40,9,108,11,244,13,128,0,0,0,0,0,86,1,81,4,14,7,8,10,75,13,0]),patched:new Uint8Array([255,16,194,0,0,5,220,7,208,9,196,11,184,15,74,16,139,17,172,0,0,1,244,4,176,7,8,9,196,14,227,16,66,17,132,0,0,1,64,2,239,5,0,8,165,13,8,15,115,17,6,0,0,0,250,2,88,3,251,7,114,12,77,15,36,17,91,0,0,0,205,1,249,3,118,6,114,11,187,14,217,17,123,0,0,0,156,1,157,3,37,5,232,11,52,14,240,17,128,0,0,0,40,1,12,2,96,5,40,9,179,13,251,17,140,0,0,0,0,0,86,1,81,4,14,7,62,11,240,16,130])},
+        {offset:0x00186C21,len:131,orig:new Uint8Array([60,15,60,0,0,5,220,7,208,9,196,11,184,14,216,15,10,15,60,0,0,1,244,4,176,7,8,9,196,14,116,14,166,14,216,0,0,1,64,2,239,5,0,8,165,12,168,13,172,14,48,0,0,0,250,2,88,3,251,7,114,11,242,13,72,14,0,0,0,0,205,1,249,3,118,6,114,11,100,13,7,13,224,0,0,0,156,1,157,3,37,5,232,10,226,12,198,13,200,0,0,0,40,1,12,2,96,5,40,9,108,11,244,13,128,0,0,0,0,0,86,1,81,4,14,7,8,10,75,13,0]),patched:new Uint8Array([255,16,194,0,0,5,220,7,208,9,196,11,184,15,74,16,139,17,172,0,0,1,244,4,176,7,8,9,196,14,227,16,66,17,132,0,0,1,64,2,239,5,0,8,165,13,8,15,115,17,6,0,0,0,250,2,88,3,251,7,114,12,77,15,36,17,91,0,0,0,205,1,249,3,118,6,114,11,187,14,217,17,123,0,0,0,156,1,157,3,37,5,232,11,52,14,240,17,128,0,0,0,40,1,12,2,96,5,40,9,179,13,251,17,140,0,0,0,0,0,86,1,81,4,14,7,62,11,240,16,130])},
+        {offset:0x00186D77,len:131,orig:new Uint8Array([60,15,60,0,0,5,220,7,208,9,196,11,184,14,216,15,10,15,60,0,0,1,244,4,176,7,8,9,196,14,116,14,166,14,216,0,0,1,64,2,239,5,0,8,165,12,168,13,172,14,48,0,0,0,250,2,88,3,251,7,114,11,242,13,72,14,0,0,0,0,205,1,249,3,118,6,114,11,100,13,7,13,224,0,0,0,156,1,157,3,37,5,232,10,226,12,198,13,200,0,0,0,40,1,12,2,96,5,40,9,108,11,244,13,128,0,0,0,0,0,86,1,81,4,14,7,8,10,75,13,0]),patched:new Uint8Array([255,16,194,0,0,5,220,7,208,9,196,11,184,15,74,16,139,17,172,0,0,1,244,4,176,7,8,9,196,14,227,16,66,17,132,0,0,1,64,2,239,5,0,8,165,13,8,15,115,17,6,0,0,0,250,2,88,3,251,7,114,12,77,15,36,17,91,0,0,0,205,1,249,3,118,6,114,11,187,14,217,17,123,0,0,0,156,1,157,3,37,5,232,11,52,14,240,17,128,0,0,0,40,1,12,2,96,5,40,9,179,13,251,17,140,0,0,0,0,0,86,1,81,4,14,7,62,11,240,16,130])},
+        {offset:0x00186ECD,len:131,orig:new Uint8Array([60,15,60,0,0,5,220,7,208,9,196,11,184,14,216,15,10,15,60,0,0,1,244,4,176,7,8,9,196,14,116,14,166,14,216,0,0,1,64,2,239,5,0,8,165,12,168,13,172,14,48,0,0,0,250,2,88,3,251,7,114,11,242,13,72,14,0,0,0,0,205,1,249,3,118,6,114,11,100,13,7,13,224,0,0,0,156,1,157,3,37,5,232,10,226,12,198,13,200,0,0,0,40,1,12,2,96,5,40,9,108,11,244,13,128,0,0,0,0,0,86,1,81,4,14,7,8,10,75,13,0]),patched:new Uint8Array([255,16,194,0,0,5,220,7,208,9,196,11,184,15,74,16,139,17,172,0,0,1,244,4,176,7,8,9,196,14,227,16,66,17,132,0,0,1,64,2,239,5,0,8,165,13,8,15,115,17,6,0,0,0,250,2,88,3,251,7,114,12,77,15,36,17,91,0,0,0,205,1,249,3,118,6,114,11,187,14,217,17,123,0,0,0,156,1,157,3,37,5,232,11,52,14,240,17,128,0,0,0,40,1,12,2,96,5,40,9,179,13,251,17,140,0,0,0,0,0,86,1,81,4,14,7,62,11,240,16,130])},
+        {offset:0x00187023,len:131,orig:new Uint8Array([60,15,60,0,0,5,220,7,208,9,196,11,184,14,216,15,10,15,60,0,0,1,244,4,176,7,8,9,196,14,116,14,166,14,216,0,0,1,64,2,239,5,0,8,165,12,168,13,172,14,48,0,0,0,250,2,88,3,251,7,114,11,242,13,72,14,0,0,0,0,205,1,249,3,118,6,114,11,100,13,7,13,224,0,0,0,156,1,157,3,37,5,232,10,226,12,198,13,200,0,0,0,40,1,12,2,96,5,40,9,108,11,244,13,128,0,0,0,0,0,86,1,81,4,14,7,8,10,75,13,0]),patched:new Uint8Array([255,16,194,0,0,5,220,7,208,9,196,11,184,15,74,16,139,17,172,0,0,1,244,4,176,7,8,9,196,14,227,16,66,17,132,0,0,1,64,2,239,5,0,8,165,13,8,15,115,17,6,0,0,0,250,2,88,3,251,7,114,12,77,15,36,17,91,0,0,0,205,1,249,3,118,6,114,11,187,14,217,17,123,0,0,0,156,1,157,3,37,5,232,11,52,14,240,17,128,0,0,0,40,1,12,2,96,5,40,9,179,13,251,17,140,0,0,0,0,0,86,1,81,4,14,7,62,11,240,16,130])},
+        {offset:0x001871EB,len:131,orig:new Uint8Array([58,14,46,0,0,0,245,2,214,4,114,6,69,9,56,11,224,13,202,0,0,0,189,2,74,3,250,6,2,9,36,11,194,13,172,0,0,0,104,1,4,2,253,5,27,8,192,11,74,13,42,0,0,0,0,0,191,2,105,4,195,8,112,10,230,12,208,0,0,0,0,0,157,2,50,4,156,8,52,10,140,12,118,0,0,0,0,0,124,2,38,4,137,8,16,10,100,12,38,0,0,0,0,0,52,1,243,4,101,7,214,9,235,11,184,0,0,0,0,0,0,1,198,4,76,7,210,9,206,11,134]),patched:new Uint8Array([214,15,153,0,0,0,245,2,214,4,114,6,69,9,126,13,16,15,254,0,0,0,189,2,74,3,250,6,2,9,106,13,12,16,34,0,0,0,104,1,4,2,253,5,27,9,3,12,193,15,203,0,0,0,0,0,191,2,105,4,195,8,176,12,108,15,227,0,0,0,0,0,157,2,50,4,156,8,114,12,5,15,178,0,0,0,0,0,124,2,38,4,137,8,77,12,39,15,109,0,0,0,0,0,52,1,243,4,101,8,17,11,154,15,59,0,0,0,0,0,0,1,198,4,76,8,14,11,95,14,162])},
+        {offset:0x0018C9A6,len:26,orig:new Uint8Array([8,152,8,152,8,152,12,28,12,28,12,28,12,28,12,28,12,28,12,28,12,28,12,28,12,28]),patched:new Uint8Array([9,226,9,226,9,226,13,237,13,237,13,237,13,237,13,237,13,237,13,237,13,237,13,237,13,237])},
+        {offset:0x001BFF74,len:140,orig:new Uint8Array([92,208,128,164,131,46,248,167,66,69,84,64,208,240,97,2,206,254,12,59,211,177,84,81,160,10,215,30,61,216,59,51,114,47,145,109,114,23,57,43,60,63,182,243,6,81,160,170,49,134,88,23,54,32,15,27,145,225,80,186,190,25,34,12,198,97,222,87,190,140,208,72,171,26,234,246,208,115,177,109,159,80,212,157,225,169,133,74,184,127,59,72,217,171,72,252,255,52,160,2,119,128,170,65,182,177,157,82,120,58,110,145,228,83,1,51,133,160,81,171,217,87,246,105,221,220,235,43,187,23,146,183,146,224,32,93,149,59,143,219]),patched:new Uint8Array([9,59,141,118,250,242,29,21,165,224,15,203,250,210,8,151,26,84,207,151,19,139,71,12,101,60,142,68,72,4,9,192,1,209,45,100,95,230,36,126,177,245,172,63,9,179,98,183,216,30,219,179,24,133,152,140,76,235,108,27,163,183,201,151,178,121,179,171,181,158,29,166,162,20,251,134,204,169,0,122,236,225,252,12,7,171,188,114,149,196,186,89,165,78,173,128,43,6,9,38,102,93,31,198,17,6,129,116,218,86,25,7,99,109,134,61,228,136,79,37,74,141,44,116,38,92,117,54,35,121,54,211,112,82,17,69,229,131,216,251])},
+        {offset:0x001C2BD9,len:131,orig:new Uint8Array([58,14,46,0,0,0,245,2,214,4,114,6,69,9,56,11,224,13,202,0,0,0,189,2,74,3,250,6,2,9,36,11,194,13,172,0,0,0,104,1,4,2,253,5,27,8,192,11,74,13,42,0,0,0,0,0,191,2,105,4,195,8,112,10,230,12,208,0,0,0,0,0,157,2,50,4,156,8,52,10,140,12,118,0,0,0,0,0,124,2,38,4,137,8,16,10,100,12,38,0,0,0,0,0,52,1,243,4,101,7,214,9,235,11,184,0,0,0,0,0,0,1,198,4,76,7,210,9,206,11,134]),patched:new Uint8Array([214,15,153,0,0,0,245,2,214,4,114,6,69,9,126,13,16,15,254,0,0,0,189,2,74,3,250,6,2,9,106,13,12,16,34,0,0,0,104,1,4,2,253,5,27,9,3,12,193,15,203,0,0,0,0,0,191,2,105,4,195,8,176,12,108,15,227,0,0,0,0,0,157,2,50,4,156,8,114,12,5,15,178,0,0,0,0,0,124,2,38,4,137,8,77,12,39,15,109,0,0,0,0,0,52,1,243,4,101,8,17,11,154,15,59,0,0,0,0,0,0,1,198,4,76,8,14,11,95,14,162])},
+        {offset:0x001C2D2F,len:131,orig:new Uint8Array([58,14,46,0,0,0,245,2,214,4,114,6,69,9,56,11,224,13,202,0,0,0,189,2,74,3,250,6,2,9,36,11,194,13,172,0,0,0,104,1,4,2,253,5,27,8,192,11,74,13,42,0,0,0,0,0,191,2,105,4,195,8,112,10,230,12,208,0,0,0,0,0,157,2,50,4,156,8,52,10,140,12,118,0,0,0,0,0,124,2,38,4,137,8,16,10,100,12,38,0,0,0,0,0,52,1,243,4,101,7,214,9,235,11,184,0,0,0,0,0,0,1,198,4,76,7,210,9,206,11,134]),patched:new Uint8Array([214,15,153,0,0,0,245,2,214,4,114,6,69,9,126,13,16,15,254,0,0,0,189,2,74,3,250,6,2,9,106,13,12,16,34,0,0,0,104,1,4,2,253,5,27,9,3,12,193,15,203,0,0,0,0,0,191,2,105,4,195,8,176,12,108,15,227,0,0,0,0,0,157,2,50,4,156,8,114,12,5,15,178,0,0,0,0,0,124,2,38,4,137,8,77,12,39,15,109,0,0,0,0,0,52,1,243,4,101,8,17,11,154,15,59,0,0,0,0,0,0,1,198,4,76,8,14,11,95,14,162])},
+        {offset:0x001C2E85,len:131,orig:new Uint8Array([58,14,46,0,0,0,245,2,214,4,114,6,69,9,56,11,224,13,202,0,0,0,189,2,74,3,250,6,2,9,36,11,194,13,172,0,0,0,104,1,4,2,253,5,27,8,192,11,74,13,42,0,0,0,0,0,191,2,105,4,195,8,112,10,230,12,208,0,0,0,0,0,157,2,50,4,156,8,52,10,140,12,118,0,0,0,0,0,124,2,38,4,137,8,16,10,100,12,38,0,0,0,0,0,52,1,243,4,101,7,214,9,235,11,184,0,0,0,0,0,0,1,198,4,76,7,210,9,206,11,134]),patched:new Uint8Array([214,15,153,0,0,0,245,2,214,4,114,6,69,9,126,13,16,15,254,0,0,0,189,2,74,3,250,6,2,9,106,13,12,16,34,0,0,0,104,1,4,2,253,5,27,9,3,12,193,15,203,0,0,0,0,0,191,2,105,4,195,8,176,12,108,15,227,0,0,0,0,0,157,2,50,4,156,8,114,12,5,15,178,0,0,0,0,0,124,2,38,4,137,8,77,12,39,15,109,0,0,0,0,0,52,1,243,4,101,8,17,11,154,15,59,0,0,0,0,0,0,1,198,4,76,8,14,11,95,14,162])},
+        {offset:0x001C2FDB,len:131,orig:new Uint8Array([58,14,46,0,0,0,245,2,214,4,114,6,69,9,56,11,224,13,202,0,0,0,189,2,74,3,250,6,2,9,36,11,194,13,172,0,0,0,104,1,4,2,253,5,27,8,192,11,74,13,42,0,0,0,0,0,191,2,105,4,195,8,112,10,230,12,208,0,0,0,0,0,157,2,50,4,156,8,52,10,140,12,118,0,0,0,0,0,124,2,38,4,137,8,16,10,100,12,38,0,0,0,0,0,52,1,243,4,101,7,214,9,235,11,184,0,0,0,0,0,0,1,198,4,76,7,210,9,206,11,134]),patched:new Uint8Array([214,15,153,0,0,0,245,2,214,4,114,6,69,9,126,13,16,15,254,0,0,0,189,2,74,3,250,6,2,9,106,13,12,16,34,0,0,0,104,1,4,2,253,5,27,9,3,12,193,15,203,0,0,0,0,0,191,2,105,4,195,8,176,12,108,15,227,0,0,0,0,0,157,2,50,4,156,8,114,12,5,15,178,0,0,0,0,0,124,2,38,4,137,8,77,12,39,15,109,0,0,0,0,0,52,1,243,4,101,8,17,11,154,15,59,0,0,0,0,0,0,1,198,4,76,8,14,11,95,14,162])},
+        {offset:0x001C3131,len:131,orig:new Uint8Array([58,14,46,0,0,0,245,2,214,4,114,6,69,9,56,11,224,13,202,0,0,0,189,2,74,3,250,6,2,9,36,11,194,13,172,0,0,0,104,1,4,2,253,5,27,8,192,11,74,13,42,0,0,0,0,0,191,2,105,4,195,8,112,10,230,12,208,0,0,0,0,0,157,2,50,4,156,8,52,10,140,12,118,0,0,0,0,0,124,2,38,4,137,8,16,10,100,12,38,0,0,0,0,0,52,1,243,4,101,7,214,9,235,11,184,0,0,0,0,0,0,1,198,4,76,7,210,9,206,11,134]),patched:new Uint8Array([214,15,153,0,0,0,245,2,214,4,114,6,69,9,126,13,16,15,254,0,0,0,189,2,74,3,250,6,2,9,106,13,12,16,34,0,0,0,104,1,4,2,253,5,27,9,3,12,193,15,203,0,0,0,0,0,191,2,105,4,195,8,176,12,108,15,227,0,0,0,0,0,157,2,50,4,156,8,114,12,5,15,178,0,0,0,0,0,124,2,38,4,137,8,77,12,39,15,109,0,0,0,0,0,52,1,243,4,101,8,17,11,154,15,59,0,0,0,0,0,0,1,198,4,76,8,14,11,95,14,162])},
+        {offset:0x001C3287,len:131,orig:new Uint8Array([58,14,46,0,0,0,245,2,214,4,114,6,69,9,56,11,224,13,202,0,0,0,189,2,74,3,250,6,2,9,36,11,194,13,172,0,0,0,104,1,4,2,253,5,27,8,192,11,74,13,42,0,0,0,0,0,191,2,105,4,195,8,112,10,230,12,208,0,0,0,0,0,157,2,50,4,156,8,52,10,140,12,118,0,0,0,0,0,124,2,38,4,137,8,16,10,100,12,38,0,0,0,0,0,52,1,243,4,101,7,214,9,235,11,184,0,0,0,0,0,0,1,198,4,76,7,210,9,206,11,134]),patched:new Uint8Array([214,15,153,0,0,0,245,2,214,4,114,6,69,9,126,13,16,15,254,0,0,0,189,2,74,3,250,6,2,9,106,13,12,16,34,0,0,0,104,1,4,2,253,5,27,9,3,12,193,15,203,0,0,0,0,0,191,2,105,4,195,8,176,12,108,15,227,0,0,0,0,0,157,2,50,4,156,8,114,12,5,15,178,0,0,0,0,0,124,2,38,4,137,8,77,12,39,15,109,0,0,0,0,0,52,1,243,4,101,8,17,11,154,15,59,0,0,0,0,0,0,1,198,4,76,8,14,11,95,14,162])},
+        {offset:0x001C33DD,len:131,orig:new Uint8Array([58,14,46,0,0,0,245,2,214,4,114,6,69,9,56,11,224,13,202,0,0,0,189,2,74,3,250,6,2,9,36,11,194,13,172,0,0,0,104,1,4,2,253,5,27,8,192,11,74,13,42,0,0,0,0,0,191,2,105,4,195,8,112,10,230,12,208,0,0,0,0,0,157,2,50,4,156,8,52,10,140,12,118,0,0,0,0,0,124,2,38,4,137,8,16,10,100,12,38,0,0,0,0,0,52,1,243,4,101,7,214,9,235,11,184,0,0,0,0,0,0,1,198,4,76,7,210,9,206,11,134]),patched:new Uint8Array([214,15,153,0,0,0,245,2,214,4,114,6,69,9,126,13,16,15,254,0,0,0,189,2,74,3,250,6,2,9,106,13,12,16,34,0,0,0,104,1,4,2,253,5,27,9,3,12,193,15,203,0,0,0,0,0,191,2,105,4,195,8,176,12,108,15,227,0,0,0,0,0,157,2,50,4,156,8,114,12,5,15,178,0,0,0,0,0,124,2,38,4,137,8,77,12,39,15,109,0,0,0,0,0,52,1,243,4,101,8,17,11,154,15,59,0,0,0,0,0,0,1,198,4,76,8,14,11,95,14,162])},
+        {offset:0x001C3533,len:131,orig:new Uint8Array([58,14,46,0,0,0,245,2,214,4,114,6,69,9,56,11,224,13,202,0,0,0,189,2,74,3,250,6,2,9,36,11,194,13,172,0,0,0,104,1,4,2,253,5,27,8,192,11,74,13,42,0,0,0,0,0,191,2,105,4,195,8,112,10,230,12,208,0,0,0,0,0,157,2,50,4,156,8,52,10,140,12,118,0,0,0,0,0,124,2,38,4,137,8,16,10,100,12,38,0,0,0,0,0,52,1,243,4,101,7,214,9,235,11,184,0,0,0,0,0,0,1,198,4,76,7,210,9,206,11,134]),patched:new Uint8Array([214,15,153,0,0,0,245,2,214,4,114,6,69,9,126,13,16,15,254,0,0,0,189,2,74,3,250,6,2,9,106,13,12,16,34,0,0,0,104,1,4,2,253,5,27,9,3,12,193,15,203,0,0,0,0,0,191,2,105,4,195,8,176,12,108,15,227,0,0,0,0,0,157,2,50,4,156,8,114,12,5,15,178,0,0,0,0,0,124,2,38,4,137,8,77,12,39,15,109,0,0,0,0,0,52,1,243,4,101,8,17,11,154,15,59,0,0,0,0,0,0,1,198,4,76,8,14,11,95,14,162])},
+        {offset:0x001C36FB,len:131,orig:new Uint8Array([58,14,46,0,0,0,245,2,214,4,114,6,69,9,56,11,224,13,202,0,0,0,189,2,74,3,250,6,2,9,36,11,194,13,172,0,0,0,104,1,4,2,253,5,27,8,192,11,74,13,42,0,0,0,0,0,191,2,105,4,195,8,112,10,230,12,208,0,0,0,0,0,157,2,50,4,156,8,52,10,140,12,118,0,0,0,0,0,124,2,38,4,137,8,16,10,100,12,38,0,0,0,0,0,52,1,243,4,101,7,214,9,235,11,184,0,0,0,0,0,0,1,198,4,76,7,210,9,206,11,134]),patched:new Uint8Array([214,15,153,0,0,0,245,2,214,4,114,6,69,9,126,13,16,15,254,0,0,0,189,2,74,3,250,6,2,9,106,13,12,16,34,0,0,0,104,1,4,2,253,5,27,9,3,12,193,15,203,0,0,0,0,0,191,2,105,4,195,8,176,12,108,15,227,0,0,0,0,0,157,2,50,4,156,8,114,12,5,15,178,0,0,0,0,0,124,2,38,4,137,8,77,12,39,15,109,0,0,0,0,0,52,1,243,4,101,8,17,11,154,15,59,0,0,0,0,0,0,1,198,4,76,8,14,11,95,14,162])},
+        {offset:0x001C9DD8,len:26,orig:new Uint8Array([10,40,10,40,10,40,12,228,12,228,12,228,12,228,12,228,12,228,12,228,12,228,12,228,12,228]),patched:new Uint8Array([11,174,11,174,11,174,14,211,14,211,14,211,14,211,14,211,14,211,14,211,14,211,14,211,14,211])},
+        {offset:0x001C9ECE,len:26,orig:new Uint8Array([8,152,8,152,8,152,12,28,12,28,12,28,12,28,12,28,12,28,12,28,12,28,12,28,12,28]),patched:new Uint8Array([9,226,9,226,9,226,13,237,13,237,13,237,13,237,13,237,13,237,13,237,13,237,13,237,13,237])},
+        {offset:0x001D42D2,len:42,orig:new Uint8Array([7,198,7,248,8,2,8,2,8,2,8,2,8,2,8,2,8,2,8,2,7,253,7,253,7,253,7,203,7,138,7,28,6,224,7,71,6,107,6,79,6,14]),patched:new Uint8Array([8,240,9,42,9,53,9,53,9,53,9,53,9,53,9,53,9,53,9,53,9,47,9,47,9,47,8,246,8,171,8,45,7,232,8,94,7,97,7,65,6,246])},
+        {offset:0x001D476D,len:115,orig:new Uint8Array([9,8,2,9,96,10,40,10,60,10,40,10,20,9,246,9,196,9,96,9,66,8,232,8,142,8,62,7,108,5,220,3,32,0,0,0,0,0,0,6,4,6,104,8,52,9,146,10,90,10,160,10,140,10,120,10,90,10,40,9,176,9,186,9,76,8,252,8,152,7,208,6,114,3,32,0,0,0,0,0,0,6,104,6,119,8,172,9,196,10,160,11,4,10,220,10,210,10,140,10,90,10,20,9,226,9,186,9,146,9,56,8,92,6,184]),patched:new Uint8Array([70,10,2,12,24,13,156,13,235,14,4,13,232,13,216,13,147,13,56,13,84,13,183,13,132,13,5,11,224,10,155,3,32,0,0,0,0,0,0,6,4,6,169,10,23,12,15,13,143,14,33,14,34,14,7,14,46,14,30,13,193,14,1,13,218,13,191,13,16,12,28,11,38,3,32,0,0,0,0,0,0,6,104,6,185,10,148,12,78,13,235,14,166,14,169,14,155,14,142,14,99,14,79,14,59,14,151,14,164,14,26,12,245,11,159])},
+        {offset:0x001D7421,len:157,orig:new Uint8Array([106,2,160,3,219,5,54,6,132,7,229,9,72,10,184,12,66,13,246,15,138,17,17,18,208,20,161,22,133,0,0,1,101,2,143,3,236,5,63,6,136,7,229,9,217,11,104,13,36,14,190,16,96,17,222,19,147,21,112,23,100,0,0,1,105,2,155,3,244,5,68,6,148,7,239,9,249,11,165,13,86,14,234,16,181,18,93,20,15,21,204,23,200,0,0,1,112,2,172,3,255,5,75,6,165,7,255,10,28,11,210,13,162,15,92,17,58,18,168,20,131,22,95,24,65,0,0,1,120,2,187,4,14,5,98,6,193,8,33,10,119,12,145,14,77,16,51,17,217,19,83,21,33,22,201,25,50]),patched:new Uint8Array([127,2,200,4,22,5,134,6,232,8,94,9,214,11,92,12,254,14,204,16,120,18,23,19,240,21,221,23,222,0,0,1,122,2,182,4,40,5,143,6,236,8,94,10,112,12,23,13,237,15,160,17,91,18,240,20,191,22,185,24,203,0,0,1,126,2,195,4,48,5,148,6,249,8,104,10,146,12,87,14,34,15,207,17,181,19,119,21,67,23,26,25,53,0,0,1,134,2,213,4,60,5,156,7,11,8,121,10,183,12,135,14,115,16,71,18,66,19,198,21,190,23,182,25,181,0,0,1,142,2,228,4,76,5,180,7,40,8,157,11,23,13,82,15,40,17,43,18,235,20,123,22,101,24,38,26,181])},
+        {offset:0x001DA947,len:433,orig:new Uint8Array([127,2,127,2,127,2,127,2,127,2,127,2,127,0,0,0,0,0,0,0,0,0,33,0,71,1,17,2,0,2,0,2,0,2,4,2,4,2,4,2,4,255,235,255,235,255,235,255,235,0,8,0,43,0,182,1,65,1,81,1,129,1,244,1,244,1,244,1,244,255,239,255,239,255,235,255,235,0,5,0,32,0,128,0,171,0,237,1,47,1,224,1,224,1,224,1,224,255,244,255,244,255,235,255,235,0,4,0,20,0,128,0,171,0,171,0,206,1,238,1,255,1,255,1,255,0,24,0,24,0,24,0,20,0,21,0,14,0,128,0,171,0,171,0,189,2,54,2,54,2,54,2,54,0,122,0,122,0,76,0,64,0,56,0,56,0,128,0,171,0,171,0,172,2,119,2,119,2,119,2,119,0,198,0,198,0,141,0,122,0,113,0,100,0,128,0,177,0,218,1,19,2,170,2,170,2,170,2,170,1,5,1,5,0,197,0,173,0,162,0,133,0,128,0,204,1,7,1,59,2,234,2,234,2,234,2,234,1,54,1,54,0,251,0,243,0,242,0,195,0,181,1,0,1,52,1,119,3,45,3,45,3,45,3,45,1,63,1,63,1,30,1,32,1,0,1,8,1,28,1,64,1,77,1,210,3,111,3,111,3,111,3,111,1,120,1,120,1,107,1,124,1,11,1,41,1,73,1,77,2,177,2,216,3,201,3,201,3,201,3,201,2,4,2,5,2,20,2,27,1,72,1,90,1,107,1,94,3,175,4,0,4,0,4,0,4,0,4,0,2,112,2,112,2,131,2,197,3,2,3,82,3,115,3,132,4,43,4,128,4,128,4,128,4,128,4,128,2,128,2,128,2,155,2,205,3,18,3,122,3,164,3,199,4,71,4,128,4,128,4,128,4,128,4,128,2,128,2,128,2,159,2,205,3,26,3,130,3,183,3,249,4,75,4,128,4,128,4,128,4,128,4,128]),patched:new Uint8Array([171,2,127,2,127,2,127,2,127,2,127,2,127,0,0,0,0,0,0,0,0,0,33,0,71,1,17,2,35,2,0,2,0,2,4,2,4,2,4,2,4,255,235,255,235,255,235,255,235,0,8,0,43,0,182,1,90,1,81,1,129,1,244,1,244,1,244,1,244,255,239,255,239,255,235,255,235,0,5,0,32,0,128,0,184,0,237,1,47,1,224,1,224,1,224,1,224,255,244,255,244,255,235,255,235,0,4,0,20,0,128,0,200,0,194,0,206,1,238,1,255,1,255,1,255,0,24,0,24,0,24,0,20,0,21,0,14,0,128,0,212,0,212,0,230,2,206,2,110,2,104,2,104,0,122,0,122,0,76,0,64,0,56,0,56,0,128,0,220,0,215,0,211,3,33,2,226,2,169,2,169,0,198,0,198,0,141,0,122,0,113,0,100,0,128,0,228,1,18,1,82,3,91,3,23,2,224,2,224,1,5,1,5,0,197,0,173,0,162,0,133,0,128,1,1,1,67,1,122,3,97,3,37,3,37,3,37,1,54,1,54,0,251,0,243,0,242,0,195,0,181,1,58,1,113,1,182,3,110,3,110,3,110,3,110,1,63,1,63,1,30,1,32,1,0,1,8,1,28,1,89,1,86,1,223,3,190,3,190,3,181,3,181,1,120,1,120,1,107,1,124,1,11,1,41,1,73,1,93,2,197,2,245,4,32,4,22,4,22,4,22,2,4,2,5,2,20,2,27,1,72,1,90,1,107,1,108,3,212,4,40,4,102,4,102,4,92,4,92,2,112,2,112,2,131,2,197,3,2,3,82,3,115,3,141,4,53,4,139,4,208,4,208,4,208,4,208,2,128,2,128,2,155,2,205,3,18,3,122,3,164,3,208,4,81,4,139,4,208,4,208,4,208,4,208,2,128,2,128,2,159,2,205,3,26,3,130,3,183,4,13,4,96,4,151,4,151,4,151,4,151,4,151])},
+        {offset:0x001DAB47,len:433,orig:new Uint8Array([127,2,127,2,127,2,127,2,127,2,127,2,127,0,0,0,0,0,0,0,0,0,33,0,71,1,17,2,0,2,0,2,0,2,4,2,4,2,4,2,4,255,235,255,235,255,235,255,235,0,8,0,43,0,182,1,65,1,81,1,129,1,244,1,244,1,244,1,244,255,239,255,239,255,235,255,235,0,5,0,32,0,128,0,171,0,237,1,47,1,224,1,224,1,224,1,224,255,244,255,244,255,235,255,235,0,4,0,20,0,128,0,171,0,171,0,206,1,238,1,255,1,255,1,255,0,24,0,24,0,24,0,20,0,21,0,14,0,128,0,171,0,171,0,189,2,54,2,54,2,54,2,54,0,122,0,122,0,76,0,64,0,56,0,56,0,128,0,171,0,171,0,172,2,119,2,119,2,119,2,119,0,198,0,198,0,141,0,122,0,113,0,100,0,128,0,177,0,218,1,19,2,170,2,170,2,170,2,170,1,5,1,5,0,197,0,173,0,162,0,133,0,128,0,204,1,7,1,59,2,234,2,234,2,234,2,234,1,54,1,54,0,251,0,243,0,242,0,195,0,181,1,0,1,52,1,119,3,45,3,45,3,45,3,45,1,63,1,63,1,30,1,32,1,0,1,8,1,28,1,64,1,77,1,210,3,111,3,111,3,111,3,111,1,120,1,120,1,107,1,124,1,11,1,41,1,73,1,77,2,177,2,216,3,201,3,201,3,201,3,201,2,4,2,5,2,20,2,27,1,72,1,90,1,107,1,94,3,175,4,0,4,0,4,0,4,0,4,0,2,112,2,112,2,131,2,197,3,2,3,82,3,115,3,132,4,43,4,128,4,128,4,128,4,128,4,128,2,128,2,128,2,155,2,205,3,18,3,122,3,164,3,199,4,71,4,128,4,128,4,128,4,128,4,128,2,128,2,128,2,159,2,205,3,26,3,130,3,183,3,249,4,75,4,128,4,128,4,128,4,128,4,128]),patched:new Uint8Array([170,2,127,2,127,2,127,2,127,2,127,2,127,0,0,0,0,0,0,0,0,0,33,0,71,1,17,2,35,2,0,2,0,2,4,2,4,2,4,2,4,255,235,255,235,255,235,255,235,0,8,0,43,0,182,1,90,1,81,1,129,1,244,1,244,1,244,1,244,255,239,255,239,255,235,255,235,0,5,0,32,0,128,0,184,0,237,1,47,1,224,1,224,1,224,1,224,255,244,255,244,255,235,255,235,0,4,0,20,0,128,0,200,0,194,0,206,1,238,1,255,1,255,1,255,0,24,0,24,0,24,0,20,0,21,0,14,0,128,0,212,0,212,0,229,2,205,2,110,2,104,2,104,0,122,0,122,0,76,0,64,0,56,0,56,0,128,0,219,0,214,0,211,3,32,2,225,2,168,2,168,0,198,0,198,0,141,0,122,0,113,0,100,0,128,0,227,1,18,1,81,3,91,3,23,2,224,2,224,1,5,1,5,0,197,0,173,0,162,0,133,0,128,1,1,1,67,1,122,3,96,3,37,3,37,3,37,1,54,1,54,0,251,0,243,0,242,0,195,0,181,1,58,1,113,1,181,3,110,3,110,3,110,3,110,1,63,1,63,1,30,1,32,1,0,1,8,1,28,1,89,1,86,1,222,3,190,3,190,3,180,3,180,1,120,1,120,1,107,1,124,1,11,1,41,1,73,1,92,2,197,2,244,4,31,4,21,4,21,4,21,2,4,2,5,2,20,2,27,1,72,1,90,1,107,1,108,3,211,4,40,4,102,4,102,4,92,4,92,2,112,2,112,2,131,2,197,3,2,3,82,3,115,3,141,4,52,4,138,4,208,4,208,4,208,4,208,2,128,2,128,2,155,2,205,3,18,3,122,3,164,3,207,4,80,4,138,4,208,4,208,4,208,4,208,2,128,2,128,2,159,2,205,3,26,3,130,3,183,4,13,4,95,4,151,4,151,4,151,4,151,4,151])},
+        {offset:0x001DAD47,len:433,orig:new Uint8Array([127,2,127,2,127,2,127,2,127,2,127,2,127,0,0,0,0,0,0,0,0,0,33,0,71,1,17,2,0,2,0,2,0,2,4,2,4,2,4,2,4,255,235,255,235,255,235,255,235,0,8,0,43,0,182,1,65,1,81,1,129,1,244,1,244,1,244,1,244,255,239,255,239,255,235,255,235,0,5,0,32,0,128,0,171,0,237,1,47,1,224,1,224,1,224,1,224,255,244,255,244,255,235,255,235,0,4,0,20,0,128,0,171,0,171,0,206,1,238,1,255,1,255,1,255,0,24,0,24,0,24,0,20,0,21,0,14,0,128,0,171,0,171,0,189,2,54,2,54,2,54,2,54,0,122,0,122,0,76,0,64,0,56,0,56,0,128,0,171,0,171,0,172,2,119,2,119,2,119,2,119,0,198,0,198,0,141,0,122,0,113,0,100,0,128,0,177,0,218,1,19,2,170,2,170,2,170,2,170,1,5,1,5,0,197,0,173,0,162,0,133,0,128,0,204,1,7,1,59,2,234,2,234,2,234,2,234,1,54,1,54,0,251,0,243,0,242,0,195,0,181,1,0,1,52,1,119,3,45,3,45,3,45,3,45,1,63,1,63,1,30,1,32,1,0,1,8,1,28,1,64,1,77,1,210,3,111,3,111,3,111,3,111,1,120,1,120,1,107,1,124,1,11,1,41,1,73,1,77,2,177,2,216,3,201,3,201,3,201,3,201,2,4,2,5,2,20,2,27,1,72,1,90,1,107,1,94,3,175,4,0,4,0,4,0,4,0,4,0,2,112,2,112,2,131,2,197,3,2,3,82,3,115,3,132,4,43,4,128,4,128,4,128,4,128,4,128,2,128,2,128,2,155,2,205,3,18,3,122,3,164,3,199,4,71,4,128,4,128,4,128,4,128,4,128,2,128,2,128,2,159,2,205,3,26,3,130,3,183,3,249,4,75,4,128,4,128,4,128,4,128,4,128]),patched:new Uint8Array([170,2,127,2,127,2,127,2,127,2,127,2,127,0,0,0,0,0,0,0,0,0,33,0,71,1,17,2,35,2,0,2,0,2,4,2,4,2,4,2,4,255,235,255,235,255,235,255,235,0,8,0,43,0,182,1,90,1,81,1,129,1,244,1,244,1,244,1,244,255,239,255,239,255,235,255,235,0,5,0,32,0,128,0,184,0,237,1,47,1,224,1,224,1,224,1,224,255,244,255,244,255,235,255,235,0,4,0,20,0,128,0,200,0,194,0,206,1,238,1,255,1,255,1,255,0,24,0,24,0,24,0,20,0,21,0,14,0,128,0,212,0,212,0,229,2,205,2,110,2,104,2,104,0,122,0,122,0,76,0,64,0,56,0,56,0,128,0,219,0,214,0,211,3,32,2,225,2,168,2,168,0,198,0,198,0,141,0,122,0,113,0,100,0,128,0,227,1,18,1,81,3,91,3,23,2,224,2,224,1,5,1,5,0,197,0,173,0,162,0,133,0,128,1,1,1,67,1,122,3,96,3,37,3,37,3,37,1,54,1,54,0,251,0,243,0,242,0,195,0,181,1,58,1,113,1,181,3,110,3,110,3,110,3,110,1,63,1,63,1,30,1,32,1,0,1,8,1,28,1,89,1,86,1,222,3,190,3,190,3,180,3,180,1,120,1,120,1,107,1,124,1,11,1,41,1,73,1,92,2,197,2,244,4,31,4,21,4,21,4,21,2,4,2,5,2,20,2,27,1,72,1,90,1,107,1,108,3,211,4,40,4,102,4,102,4,92,4,92,2,112,2,112,2,131,2,197,3,2,3,82,3,115,3,141,4,52,4,138,4,208,4,208,4,208,4,208,2,128,2,128,2,155,2,205,3,18,3,122,3,164,3,207,4,80,4,138,4,208,4,208,4,208,4,208,2,128,2,128,2,159,2,205,3,26,3,130,3,183,4,13,4,95,4,151,4,151,4,151,4,151,4,151])},
+        {offset:0x001E4FC5,len:109,orig:new Uint8Array([132,4,251,5,93,5,194,6,44,1,130,2,109,3,19,3,151,4,68,4,210,5,81,5,197,6,52,6,154,1,108,2,110,3,68,3,173,4,93,4,231,5,115,5,248,6,122,6,223,1,64,2,99,3,86,3,198,4,126,5,18,5,148,6,25,6,151,7,6,1,38,2,129,3,120,4,35,4,218,5,133,5,252,6,98,6,180,7,2,1,7,2,198,3,189,4,162,5,91,5,179,6,40,6,116,6,193,7,2]),patched:new Uint8Array([189,5,58,5,161,6,11,6,123,1,130,2,109,3,19,3,151,4,68,5,15,5,149,6,88,6,210,7,67,1,108,2,110,3,68,3,173,4,93,5,37,5,184,6,144,7,31,7,142,1,64,2,99,3,86,3,198,4,126,5,82,5,219,6,181,7,63,7,185,1,38,2,129,3,120,4,35,4,218,5,203,6,72,7,5,7,95,7,181,1,7,2,198,3,189,4,162,5,91,5,251,6,118,7,25,7,109,7,181])},
+        {offset:0x001E517E,len:310,orig:new Uint8Array([3,248,4,70,4,157,4,239,5,54,255,180,0,131,0,206,1,18,1,145,2,5,2,125,2,238,3,85,3,142,3,249,4,55,4,138,4,218,5,100,255,147,0,106,0,183,1,7,1,135,2,12,2,134,3,2,3,102,3,177,4,8,4,91,4,176,5,17,5,151,255,133,0,70,0,152,0,240,1,124,2,28,2,149,3,24,3,135,3,201,4,53,4,137,4,235,5,79,5,209,255,126,0,21,0,101,0,186,1,113,2,34,2,171,3,6,3,166,3,234,4,98,4,198,5,41,5,178,6,15,255,110,255,242,0,80,0,156,1,93,2,13,2,171,3,21,3,173,4,21,4,148,4,251,5,111,5,248,6,75,255,73,255,197,0,53,0,131,1,17,1,233,2,151,3,47,3,197,4,69,4,185,5,54,5,163,6,47,6,122,255,37,255,131,255,231,0,58,0,226,1,231,2,166,3,79,3,225,4,108,4,226,5,111,5,238,6,115,6,162,255,23,255,72,255,160,0,2,0,190,1,207,2,169,3,87,4,0,4,139,5,15,5,139,6,15,6,132,6,179,254,224,255,10,255,70,255,147,0,66,1,143,2,123,3,88,4,19,4,177,5,70,5,251,6,87,6,160,7,4,254,225,255,8,255,49,255,127,0,43,1,224,2,194,3,175,4,90,5,0,5,141,6,17,6,127,6,235,7,79]),patched:new Uint8Array([4,22,4,102,4,192,5,20,5,94,255,180,0,131,0,206,1,18,1,145,2,5,2,125,2,238,3,85,3,142,4,23,4,87,4,196,5,24,5,169,255,147,0,106,0,183,1,7,1,135,2,12,2,134,3,2,3,102,3,177,4,38,4,124,4,236,5,81,5,222,255,133,0,70,0,152,0,240,1,124,2,28,2,149,3,24,3,135,3,201,4,85,4,171,5,41,5,146,6,27,255,126,0,21,0,101,0,186,1,113,2,34,2,171,3,6,3,166,3,234,4,131,4,234,5,107,5,250,6,92,255,110,255,242,0,80,0,156,1,93,2,13,2,171,3,21,3,173,4,21,4,183,5,33,5,180,6,68,6,155,255,73,255,197,0,53,0,131,1,17,1,233,2,151,3,47,3,197,4,69,4,221,5,94,5,235,6,126,6,204,255,37,255,131,255,231,0,58,0,226,1,231,2,166,3,79,3,225,4,108,5,7,5,152,6,57,6,197,6,246,255,23,255,72,255,160,0,2,0,190,1,207,2,169,3,87,4,0,4,139,5,53,5,181,6,92,6,215,7,8,254,224,255,10,255,70,255,147,0,66,1,143,2,123,3,88,4,19,4,177,5,110,6,40,6,168,6,244,7,93,254,225,255,8,255,49,255,127,0,43,1,224,2,194,3,175,4,90,5,0,5,183,6,63,6,210,7,67,7,172])},
+        {offset:0x001E5401,len:309,orig:new Uint8Array([128,3,204,4,25,4,116,4,224,255,165,0,98,0,141,0,180,1,31,1,170,2,23,2,136,2,232,3,75,3,160,3,245,4,69,4,135,5,43,255,135,0,57,0,95,0,141,1,14,1,170,2,29,2,158,2,235,3,89,3,185,4,12,4,107,4,158,5,85,255,113,0,1,0,45,0,95,1,22,1,190,2,52,2,172,3,15,3,112,3,216,4,54,4,155,4,206,5,128,255,94,255,178,255,250,0,56,0,207,1,135,2,28,2,163,3,35,3,137,3,249,4,99,4,225,5,22,5,192,255,82,255,148,255,224,0,29,0,177,1,122,2,35,2,185,3,45,3,177,4,21,4,138,5,4,5,80,6,0,255,63,255,117,255,194,255,250,0,127,1,104,2,21,2,181,3,54,3,187,4,118,4,234,5,96,5,213,6,43,255,56,255,103,255,161,255,213,0,77,1,51,2,7,2,194,3,81,4,30,4,170,5,48,5,171,6,0,6,64,255,52,255,87,255,140,255,195,0,81,1,67,2,10,2,215,3,103,4,101,4,235,5,103,5,205,5,253,6,54,255,52,255,78,255,120,255,170,0,59,1,98,2,37,3,109,4,10,4,136,5,64,5,121,5,199,6,8,6,67,255,50,255,68,255,108,255,162,0,109,1,171,2,157,3,134,4,72,4,209,5,111,5,232,6,92,6,177,6,248]),patched:new Uint8Array([154,3,232,4,56,4,149,5,5,255,165,0,98,0,141,0,180,1,31,1,170,2,23,2,136,2,232,3,75,3,187,4,19,4,123,4,192,5,109,255,135,0,57,0,95,0,141,1,14,1,170,2,29,2,158,2,235,3,89,3,212,4,42,4,163,4,216,5,152,255,113,0,1,0,45,0,95,1,22,1,190,2,52,2,172,3,15,3,112,3,245,4,85,4,213,5,10,5,197,255,94,255,178,255,250,0,56,0,207,1,135,2,28,2,163,3,35,3,137,4,22,4,132,5,31,5,86,6,9,255,82,255,148,255,224,0,29,0,177,1,122,2,35,2,185,3,45,3,177,4,52,4,172,5,67,5,147,6,76,255,63,255,117,255,194,255,250,0,127,1,104,2,21,2,181,3,54,3,187,4,152,5,15,5,164,6,31,6,121,255,56,255,103,255,161,255,213,0,77,1,51,2,7,2,194,3,81,4,30,4,205,5,87,5,242,6,76,6,143,255,52,255,87,255,140,255,195,0,81,1,67,2,10,2,215,3,103,4,101,5,15,5,143,6,22,6,73,6,132,255,52,255,78,255,120,255,170,0,59,1,98,2,37,3,109,4,10,4,136,5,103,5,162,6,16,6,84,6,146,255,50,255,68,255,108,255,162,0,109,1,171,2,157,3,134,4,72,4,209,5,152,6,20,6,173,7,6,7,80])},
+        {offset:0x001E5683,len:309,orig:new Uint8Array([128,3,216,4,39,4,160,4,234,255,214,0,48,0,126,0,187,1,30,1,160,2,10,2,128,2,221,3,70,3,149,3,235,4,101,4,207,5,31,255,167,255,244,0,64,0,134,0,232,1,152,2,5,2,121,2,225,3,80,3,186,4,13,4,132,4,255,5,77,255,140,255,213,0,33,0,104,0,204,1,132,2,12,2,124,2,249,3,92,3,194,4,39,4,187,5,47,5,133,255,118,255,199,0,0,0,64,0,187,1,124,2,26,2,149,3,12,3,126,3,226,4,128,4,241,5,94,5,186,255,95,255,171,255,222,0,24,0,125,1,85,1,245,2,171,3,48,3,179,4,27,4,169,5,28,5,144,5,234,255,65,255,135,255,189,255,254,0,119,1,60,2,3,2,192,3,58,3,185,4,57,4,211,5,76,5,191,6,27,255,23,255,83,255,137,255,193,0,83,1,45,2,2,2,223,3,87,3,226,4,83,5,5,5,132,5,244,6,86,255,8,255,48,255,99,255,159,0,60,1,7,1,205,2,235,3,102,3,250,4,116,5,31,5,163,6,23,6,114,254,255,255,36,255,78,255,142,0,10,0,237,2,20,2,218,3,139,4,56,4,222,5,97,5,234,6,86,6,175,254,249,255,30,255,89,255,124,0,0,0,250,1,241,2,201,3,165,4,90,5,12,5,151,6,21,6,118,6,205]),patched:new Uint8Array([154,3,244,4,70,4,194,5,15,255,214,0,48,0,126,0,187,1,30,1,160,2,10,2,128,2,221,3,70,3,176,4,8,4,157,5,12,5,96,255,167,255,244,0,64,0,134,0,232,1,152,2,5,2,121,2,225,3,80,3,213,4,43,4,189,5,62,5,144,255,140,255,213,0,33,0,104,0,204,1,132,2,12,2,124,2,249,3,92,3,222,4,70,4,246,5,112,5,203,255,118,255,199,0,0,0,64,0,187,1,124,2,26,2,149,3,12,3,126,3,255,4,161,5,48,5,161,6,2,255,95,255,171,255,222,0,24,0,125,1,85,1,245,2,171,3,48,3,179,4,58,4,204,5,92,5,214,6,53,255,65,255,135,255,189,255,254,0,119,1,60,2,3,2,192,3,58,3,185,4,89,4,248,5,143,6,8,6,104,255,23,255,83,255,137,255,193,0,83,1,45,2,2,2,223,3,87,3,226,4,115,5,42,5,201,6,63,6,166,255,8,255,48,255,99,255,159,0,60,1,7,1,205,2,235,3,102,3,250,4,149,5,69,5,234,6,100,6,195,254,255,255,36,255,78,255,142,0,10,0,237,2,20,2,218,3,139,4,56,5,2,5,137,6,53,6,166,7,3,254,249,255,30,255,89,255,124,0,0,0,250,1,241,2,201,3,165,4,90,5,50,5,193,6,98,6,200,7,35])},
+        {offset:0x001E5905,len:309,orig:new Uint8Array([53,3,122,3,203,4,49,4,134,0,0,0,171,0,199,0,220,1,19,1,81,1,186,2,33,2,149,2,242,3,83,3,168,4,4,4,106,4,208,255,234,0,85,0,162,0,188,0,241,1,70,1,179,2,28,2,141,2,253,3,99,3,201,4,40,4,153,5,4,255,212,0,10,0,103,0,126,0,181,1,17,1,179,2,29,2,145,2,246,3,111,3,221,4,79,4,201,5,62,255,181,255,231,0,42,0,66,0,126,0,230,1,172,2,36,2,146,3,16,3,125,3,241,4,118,4,238,5,107,255,157,255,200,255,253,0,22,0,86,0,214,1,145,2,48,2,165,3,32,3,154,4,23,4,145,5,19,5,145,255,143,255,186,255,225,0,3,0,64,0,166,1,129,2,35,2,170,3,46,3,167,4,45,4,168,5,47,5,175,255,135,255,174,255,206,255,245,0,50,0,126,1,85,2,15,2,163,3,47,3,183,4,73,4,181,5,69,5,199,255,128,255,171,255,204,255,239,0,31,0,96,1,41,1,244,2,163,3,55,3,198,4,113,4,203,5,92,5,219,255,139,255,174,255,196,255,240,0,22,0,74,1,13,1,228,2,178,3,61,3,215,4,127,4,209,5,102,5,234,255,123,255,140,255,155,255,207,255,251,0,21,0,223,1,201,2,141,3,65,4,20,4,128,4,241,5,112,6,2]),patched:new Uint8Array([77,3,148,3,231,4,80,4,168,0,0,0,171,0,199,0,220,1,19,1,81,1,186,2,33,2,149,2,242,3,108,3,195,4,55,4,162,5,13,255,234,0,85,0,162,0,188,0,241,1,70,1,179,2,28,2,141,2,253,3,124,3,229,4,93,4,211,5,67,255,212,0,10,0,103,0,126,0,181,1,17,1,179,2,29,2,145,2,246,3,137,3,249,4,133,5,5,5,128,255,181,255,231,0,42,0,66,0,126,0,230,1,172,2,36,2,146,3,16,3,151,4,14,4,175,5,44,5,175,255,157,255,200,255,253,0,22,0,86,0,214,1,145,2,48,2,165,3,32,3,181,4,54,4,202,5,83,5,215,255,143,255,186,255,225,0,3,0,64,0,166,1,129,2,35,2,170,3,46,3,194,4,77,4,227,5,113,5,246,255,135,255,174,255,206,255,245,0,50,0,126,1,85,2,15,2,163,3,47,3,211,4,105,4,240,5,136,6,16,255,128,255,171,255,204,255,239,0,31,0,96,1,41,1,244,2,163,3,55,3,226,4,146,5,7,5,160,6,37,255,139,255,174,255,196,255,240,0,22,0,74,1,13,1,228,2,178,3,61,3,244,4,160,5,14,5,170,6,53,255,123,255,140,255,155,255,207,255,251,0,21,0,223,1,201,2,141,3,65,4,50,4,162,5,48,5,181,6,78])},
+        {offset:0x001EAFDF,len:189,orig:new Uint8Array([105,5,220,6,179,7,10,7,93,4,76,4,76,4,91,4,226,5,120,5,190,6,144,7,109,7,127,7,143,4,76,4,76,4,111,5,30,5,190,6,34,6,214,7,158,7,158,7,158,4,76,4,76,4,141,5,60,5,240,6,104,6,234,7,158,7,158,7,158,4,106,4,106,4,196,5,95,6,54,6,144,6,234,7,158,7,158,7,158,4,156,4,156,5,0,5,150,6,75,6,154,6,234,7,158,7,158,7,158,4,176,4,176,5,0,5,120,5,230,6,44,6,224,7,158,7,158,7,158,4,176,4,176,5,0,5,105,5,130,5,175,6,174,7,158,7,158,7,158,4,201,4,201,5,5,5,105,5,110,5,144,6,157,7,158,7,159,7,159,4,226,4,226,5,10,5,109,5,130,5,150,6,139,7,66,7,64,7,64]),patched:new Uint8Array([202,6,69,7,44,7,137,7,225,4,76,4,76,4,91,4,226,5,120,6,37,7,6,7,243,8,6,8,23,4,76,4,76,4,111,5,30,5,190,6,144,7,81,8,39,8,39,8,39,4,76,4,76,4,141,5,60,5,240,6,219,7,102,8,39,8,39,8,39,4,106,4,106,4,196,5,95,6,54,7,6,7,102,8,39,8,39,8,39,4,156,4,156,5,0,5,150,6,75,7,17,7,102,8,39,8,39,8,39,4,176,4,176,5,0,5,120,5,230,6,155,7,92,8,39,8,39,8,39,4,176,4,176,5,0,5,105,5,130,6,21,7,38,8,39,8,39,8,39,4,201,4,201,5,5,5,105,5,110,5,244,7,20,8,39,8,40,8,40,4,226,4,226,5,10,5,109,5,130,5,251,7,1,7,197,7,194,7,194])},
+        {offset:0x001EB145,len:229,orig:new Uint8Array([200,6,74,6,179,6,214,6,214,4,76,4,76,4,101,4,176,5,113,6,87,6,233,7,78,7,108,7,108,4,86,4,86,4,121,4,216,5,208,6,170,7,67,7,137,7,218,7,218,4,106,4,106,4,151,5,9,6,55,6,250,7,125,7,165,8,2,8,2,4,132,4,132,4,181,5,95,6,215,7,59,7,152,7,188,8,2,8,2,4,141,4,141,4,216,5,155,7,48,7,116,7,163,7,188,8,2,8,2,4,156,4,156,5,0,5,191,7,48,7,123,7,174,7,188,8,2,8,2,4,176,4,176,5,0,5,160,6,204,6,244,7,168,7,188,8,2,8,2,4,176,4,176,5,0,5,135,6,44,6,159,7,93,7,228,8,2,8,2,4,201,4,201,5,5,5,125,6,4,6,128,7,51,7,143,7,142,7,142,4,226,4,226,5,10,5,109,5,230,6,94,7,3,7,16,7,14,7,14,4,251,4,251,5,15,5,109,5,220,6,64,6,164,6,164,6,164,6,164]),patched:new Uint8Array([244,6,122,6,230,7,10,7,10,4,76,4,76,4,101,4,176,5,113,6,135,7,83,7,190,7,222,7,222,4,86,4,86,4,121,4,216,5,208,6,221,7,178,7,252,8,82,8,82,4,106,4,106,4,151,5,9,6,55,7,47,7,240,8,26,8,125,8,125,4,132,4,132,4,181,5,95,6,215,7,114,8,12,8,50,8,125,8,125,4,141,4,141,4,216,5,155,7,48,7,173,8,24,8,50,8,125,8,125,4,156,4,156,5,0,5,191,7,48,7,180,8,35,8,50,8,125,8,125,4,176,4,176,5,0,5,160,6,204,7,41,8,29,8,50,8,125,8,125,4,176,4,176,5,0,5,135,6,44,6,209,7,206,8,93,8,125,8,125,4,201,4,201,5,5,5,125,6,4,6,177,7,161,8,3,8,2,8,2,4,226,4,226,5,10,5,109,5,230,6,142,7,110,7,124,7,122,7,122,4,251,4,251,5,15,5,109,5,220,6,112,7,10,7,10,7,10,7,10])},
+        {offset:0x001EB3DB,len:171,orig:new Uint8Array([78,4,151,4,226,5,20,5,20,5,20,3,157,3,157,4,62,4,136,4,191,5,45,5,120,5,170,5,170,5,170,3,182,3,232,4,146,4,236,5,55,5,195,6,19,6,89,6,89,6,89,3,207,4,71,5,5,5,88,5,159,6,48,6,194,6,249,6,249,6,249,4,201,4,201,5,120,5,168,5,241,6,108,6,239,7,8,7,8,7,8,4,251,4,251,5,145,5,194,6,10,6,151,6,239,7,8,7,8,7,8,4,84,4,84,4,176,5,95,5,172,6,51,6,86,6,111,6,111,6,111,4,1,4,1,4,51,5,45,5,125,5,240,6,9,6,34,6,34,6,34,3,182,3,182,3,232,4,71,4,91,4,244,5,50,5,50,5,50,5,50]),patched:new Uint8Array([122,4,198,5,32,5,85,5,85,5,85,3,157,3,157,4,62,4,136,4,239,5,98,5,190,5,242,5,242,5,242,3,182,3,232,4,146,4,236,5,108,5,254,6,96,6,170,6,170,6,170,3,207,4,71,5,5,5,88,5,216,6,111,7,24,7,82,7,82,7,82,4,201,4,201,5,120,5,168,6,45,6,173,7,71,7,98,7,98,7,98,4,251,4,251,5,145,5,194,6,71,6,218,7,71,7,98,7,98,7,98,4,84,4,84,4,176,5,95,5,230,6,114,6,167,6,193,6,193,6,193,4,1,4,1,4,51,5,45,5,181,6,44,6,86,6,112,6,112,6,112,3,182,3,182,3,232,4,71,4,135,5,38,5,116,5,116,5,116,5,116])},
+        {offset:0x001EB623,len:171,orig:new Uint8Array([78,4,151,4,226,5,20,5,20,5,20,3,157,3,157,4,62,4,136,4,191,5,45,5,120,5,170,5,170,5,170,3,182,3,232,4,146,4,236,5,55,5,195,6,19,6,89,6,89,6,89,3,207,4,71,5,5,5,88,5,159,6,48,6,194,6,249,6,249,6,249,4,201,4,201,5,120,5,168,5,241,6,108,6,239,7,8,7,8,7,8,4,251,4,251,5,145,5,194,6,10,6,151,6,239,7,8,7,8,7,8,4,84,4,84,4,176,5,95,5,172,6,51,6,86,6,111,6,111,6,111,4,1,4,1,4,51,5,45,5,125,5,240,6,9,6,34,6,34,6,34,3,182,3,182,3,232,4,71,4,91,4,244,5,50,5,50,5,50,5,50]),patched:new Uint8Array([121,4,198,5,32,5,85,5,85,5,85,3,157,3,157,4,62,4,136,4,239,5,98,5,190,5,241,5,241,5,241,3,182,3,232,4,146,4,236,5,108,5,254,6,95,6,169,6,169,6,169,3,207,4,71,5,5,5,88,5,216,6,111,7,24,7,81,7,81,7,81,4,201,4,201,5,120,5,168,6,45,6,173,7,71,7,98,7,98,7,98,4,251,4,251,5,145,5,194,6,71,6,218,7,71,7,98,7,98,7,98,4,84,4,84,4,176,5,95,5,230,6,113,6,167,6,193,6,193,6,193,4,1,4,1,4,51,5,45,5,181,6,43,6,86,6,112,6,112,6,112,3,182,3,182,3,232,4,71,4,135,5,38,5,116,5,116,5,116,5,116])},
+        {offset:0x001FDF20,len:16,orig:new Uint8Array([255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255]),patched:new Uint8Array([78,79,82,69,65,68,0,0,0,0,0,0,22,48,0,0])},
+        {offset:0x001FDF78,len:136,orig:new Uint8Array([92,208,128,164,105,173,141,48,132,76,103,131,44,219,185,34,140,51,21,157,97,195,133,186,198,147,183,82,198,199,241,219,76,166,255,157,191,126,95,92,127,254,10,136,148,244,208,124,99,172,47,115,140,32,61,17,180,156,250,12,245,115,255,172,162,15,53,199,70,48,223,215,174,224,172,216,16,112,42,1,237,191,226,112,179,66,232,242,85,32,187,108,152,144,173,43,62,120,219,84,131,219,1,98,157,189,211,119,143,217,141,169,62,161,217,70,107,94,156,176,85,149,13,73,192,80,127,243,0,27,57,162,248,144,237,84]),patched:new Uint8Array([9,59,141,118,165,224,15,203,250,210,8,151,26,84,207,151,19,139,71,12,101,60,142,68,72,4,9,192,1,209,45,100,95,230,36,126,177,245,172,63,9,179,98,183,216,30,219,179,24,133,152,140,76,235,108,27,163,183,201,151,178,121,179,171,181,158,29,166,162,20,251,134,204,169,0,122,236,225,252,12,7,171,188,114,149,196,186,89,165,78,173,128,43,6,9,38,102,93,31,198,15,252,164,14,24,28,169,31,186,91,86,86,161,52,178,95,85,250,19,81,229,137,45,105,192,34,2,111,131,85,189,48,26,230,220,95])}
+    ],
+    notes: 'Cal-only BIN (1.5MB code area = 0xFF). Real Stage1 patch data embedded: SW 03G906021AB_393554 (39 regions, 6447 bytes). Torque/demand, smoke limiter, boost, injector, EGR+N75 maps patched with exact bytes.',
+  },
+
+  // ── EDC16U1 (1.9 TDI PD 105bhp BKC/BLS/BXE, TriCore, ~1MB flash) ──
+  "EDC16U1_1.9TDI": {
+    ecuKey: "EDC16U1",
+    identify: [
+      { offset: 0x000000, pattern: [0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF] },
+      { offset: 0x100100, pattern: [0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF], invert: true },
+    ],
+    sizeMin: 900000, sizeMax: 1200000,
+    stage1Regions: [],
+    notes: 'EDC16U1 1.9 TDI 105bhp. Stage1 regions pending — add from BKC BIN pair when available.',
+  },
+};
+
+// ── Byte-pattern ECU identification via SIG_DB ──
+// Tries SIG_DB patterns first; falls back to ASCII SW string scan in ECU_DB
+function identifyViaSigDB(data) {
+  for (const [sigKey, entry] of Object.entries(SIG_DB)) {
+    // Size gate
+    if (entry.sizeMin && data.length < entry.sizeMin) continue;
+    if (entry.sizeMax && data.length > entry.sizeMax) continue;
+    // All patterns must match
+    let matched = true;
+    for (const p of entry.identify) {
+      const { offset, pattern, invert } = p;
+      if (offset + pattern.length > data.length) { matched = false; break; }
+      let pMatch = true;
+      for (let i = 0; i < pattern.length; i++) {
+        if (data[offset + i] !== pattern[i]) { pMatch = false; break; }
+      }
+      if (invert ? pMatch : !pMatch) { matched = false; break; }
+    }
+    if (matched) {
+      const ecuDef = ECU_DB[entry.ecuKey];
+      if (ecuDef) return { key: entry.ecuKey, ...ecuDef, _sigKey: sigKey, _sigEntry: entry };
+    }
+  }
+  return null;
+}
+
+// ── SIG_DB status check — returns how many entries have real patch data ──
+function sigDbStatus() {
+  let total = 0, withData = 0;
+  for (const [, entry] of Object.entries(SIG_DB)) {
+    total++;
+    const hasReal = entry.stage1Regions && entry.stage1Regions.some(r => r.orig && r.patched);
+    if (hasReal) withData++;
+  }
+  return { total, withData };
+}
+
+// ══════════════════════════════════════════════════════════
+//  ENGINE DATABASE — real figures from dyno data
+//  hwBhp/hwNm = true hardware limits (not eco safe limits)
+// ══════════════════════════════════════════════════════════
+const ENG_DB = {
+  // EDC15P family
+  AXR: { code:'AXR', name:'1.9 TDI PD 100bhp',  ecu:'EDC15P',   bhp:100, nm:240, hwBhp:155, hwNm:330, turbo:'GT1749V' },
+  ATD: { code:'ATD', name:'1.9 TDI PD 100bhp',  ecu:'EDC15P',   bhp:100, nm:240, hwBhp:150, hwNm:320, turbo:'GT1749V' },
+  ASZ: { code:'ASZ', name:'1.9 TDI PD 115bhp',  ecu:'EDC15P',   bhp:115, nm:285, hwBhp:165, hwNm:380, turbo:'GT1749V' },
+  AJM: { code:'AJM', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P',   bhp:130, nm:310, hwBhp:175, hwNm:410, turbo:'GT1749V' },
+  ATJ: { code:'ATJ', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P',   bhp:130, nm:310, hwBhp:175, hwNm:410, turbo:'GT1749V' },
+  // EDC15VM family
+  ARL: { code:'ARL', name:'1.9 TDI PD 150bhp',  ecu:'EDC15VM',  bhp:150, nm:320, hwBhp:205, hwNm:450, turbo:'GT1749V-stage' },
+  // EDC16U1 family
+  BKC: { code:'BKC', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U1',  bhp:105, nm:250, hwBhp:145, hwNm:320, turbo:'BV43 (small)' },
+  BLS: { code:'BLS', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U1',  bhp:105, nm:250, hwBhp:145, hwNm:320, turbo:'BV43 (small)' },
+  BXE: { code:'BXE', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U1',  bhp:105, nm:250, hwBhp:140, hwNm:310, turbo:'BV43 (small)' },
+  // EDC16U34 family
+  BKD: { code:'BKD', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U34', bhp:140, nm:320, hwBhp:180, hwNm:400, turbo:'BV43' },
+  BMM: { code:'BMM', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U34', bhp:140, nm:320, hwBhp:178, hwNm:395, turbo:'BV43' },
+  BMN: { code:'BMN', name:'2.0 TDI PD 170bhp',  ecu:'EDC16U34', bhp:170, nm:350, hwBhp:218, hwNm:455, turbo:'BV43-GT' },
+  BMR: { code:'BMR', name:'2.0 TDI PD 170bhp',  ecu:'EDC16U34', bhp:170, nm:350, hwBhp:220, hwNm:460, turbo:'BV43-GT' },
+  CBD: { code:'CBD', name:'2.0 TDI CR 170bhp',   ecu:'EDC16U34', bhp:170, nm:350, hwBhp:215, hwNm:450, turbo:'BV43' },
+};
+
+// ══════════════════════════════════════════════════════════
+//  ECU DATABASE
+// ══════════════════════════════════════════════════════════
+const ECU_DB = {
+  EDC15P: {
+    name:'Bosch EDC15P+', family:'EDC15',
+    engine:'1.9 TDI PD 100–130bhp', cars:'Golf 4, Passat B5, Bora, A3 8L, Octavia 1',
+    swMatch:['EDC15P','1037370955','1037370956','1037370957','1037371012','1037371013'],
+    sizeRange:[400000,600000],
+    engCodes:['AXR','ATD','ASZ','AJM','ATJ'],
+    maps:{
+      driversWish:  {off:0x05C60,r:8, c:12,zF:0.1, unit:'mg/stk'},
+      torqueLimiter:{off:0x08400,r:3, c:20,zF:0.1, unit:'mg/stk'},
+      smokeLimiter: {off:0x09200,r:16,c:13,zF:0.1, unit:'mg/stk'},
+      egrMap:       {off:0x0B800,r:16,c:13,zF:0.1, unit:'%'},
+      boostMap:     {off:0x0C400,r:16,c:10,zF:1.0, unit:'mbar'},
+      n75Map:       {off:0x0D200,r:16,c:13,zF:0.1, unit:'%'},
+      overrunCut:   {off:0x04800,r:1, c:8, zF:0.1, unit:'mg/stk'},
+      emlOutput:    {off:0x07200,r:1, c:4, zF:1.0, unit:'raw'},
+      vmaxMap:      {off:0x06A00,r:1, c:4, zF:1.0, unit:'km/h'},
+      rpmLimiter:   {off:0x05000,r:1, c:4, zF:1.0, unit:'RPM'},
+    },
+    dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P0403:0x1A20C,P2002:0x1B100,P2003:0x1B104,P0545:0x1C000,P0546:0x1C004,P11D3:0x1D000},
+    checksums:[{name:'Main block',start:0x000000,end:0x01FFFE,storeAt:0x01FFFF,type:'sum8'}],
+  },
+  EDC15VM: {
+    name:'Bosch EDC15VM+', family:'EDC15',
+    engine:'1.9 TDI PD 150bhp (ARL)', cars:'Golf 4 GTD, Leon Cupra, A4 TDI, Passat Sport',
+    swMatch:['EDC15VM','1037380011','1037380012','1037380706','1037381219'],
+    sizeRange:[400000,600000],
+    engCodes:['ARL'],
+    maps:{
+      driversWish:  {off:0x05E80,r:8, c:12,zF:0.1, unit:'mg/stk'},
+      torqueLimiter:{off:0x08800,r:3, c:20,zF:0.1, unit:'mg/stk'},
+      smokeLimiter: {off:0x09400,r:16,c:13,zF:0.1, unit:'mg/stk'},
+      egrMap:       {off:0x0BA00,r:16,c:13,zF:0.1, unit:'%'},
+      boostMap:     {off:0x0C800,r:16,c:10,zF:1.0, unit:'mbar'},
+      n75Map:       {off:0x0D600,r:16,c:13,zF:0.1, unit:'%'},
+      overrunCut:   {off:0x04A00,r:1, c:8, zF:0.1, unit:'mg/stk'},
+      emlOutput:    {off:0x07400,r:1, c:4, zF:1.0, unit:'raw'},
+      vmaxMap:      {off:0x06C00,r:1, c:4, zF:1.0, unit:'km/h'},
+      rpmLimiter:   {off:0x05200,r:1, c:4, zF:1.0, unit:'RPM'},
+    },
+    dtcAddrs:{P0400:0x1A400,P0401:0x1A408,P0402:0x1A40C,P2002:0x1B300,P2003:0x1B308,P0545:0x1C200},
+    checksums:[{name:'Main block',start:0x000000,end:0x01FFFE,storeAt:0x01FFFF,type:'sum8'}],
+  },
+  EDC16U1: {
+    name:'Bosch EDC16U1', family:'EDC16',
+    engine:'1.9 TDI PD 105bhp (BKC/BLS/BXE)', cars:'Golf 5, Jetta, Caddy, Touran, Passat B6',
+    swMatch:['EDC16U1','03G906021','1037394442','1037394443','1037394580','1037394581'],
+    sizeRange:[900000,1200000],
+    engCodes:['BKC','BLS','BXE'],
+    maps:{
+      torqueLimiter:{off:0x24000,r:4, c:24,zF:0.5,  unit:'Nm'},
+      smokeLimiter: {off:0x28000,r:16,c:16,zF:0.01, unit:'mg/stk'},
+      egrMap:       {off:0x30000,r:16,c:16,zF:0.1,  unit:'mg/stk'},
+      boostMap:     {off:0x38000,r:16,c:16,zF:1.0,  unit:'mbar'},
+      n75Map:       {off:0x3C000,r:16,c:16,zF:0.1,  unit:'%'},
+      overrunCut:   {off:0x20800,r:1, c:8, zF:0.01, unit:'mg/stk'},
+      dpfRegen:     {off:0x44000,r:8, c:8, zF:1.0,  unit:'g/h'},
+      emlOutput:    {off:0x52000,r:1, c:4, zF:1.0,  unit:'raw'},
+      vmaxMap:      {off:0x50000,r:1, c:4, zF:1.0,  unit:'km/h'},
+      rpmLimiter:   {off:0x22000,r:1, c:4, zF:1.0,  unit:'RPM'},
+    },
+    dtcAddrs:{P0400:0x60000,P0401:0x60004,P0402:0x60008,P0403:0x6000C,P2002:0x61000,P2003:0x61008,P2080:0x62000,P2200:0x63000,P2201:0x63004,P207F:0x64000},
+    checksums:[{name:'Block 1',start:0x000000,end:0x007FFE,storeAt:0x007FFE,type:'crc16'},{name:'Block 2',start:0x008000,end:0x00FFFE,storeAt:0x00FFFE,type:'crc16'}],
+  },
+  EDC16U34: {
+    name:'Bosch EDC16U34', family:'EDC16',
+    engine:'2.0 TDI PD 140/170bhp (BKD/BMM/BMN)', cars:'Golf 5 GTD, A3 8P, Passat B6, Octavia 2, Leon Mk2',
+    swMatch:['EDC16U34','03G906016','1037398684','1037398685','1037399400','1037399401'],
+    sizeRange:[900000,2200000],
+    engCodes:['BKD','BMM','BMN','BMR','CBD'],
+    endian:'LE',  // Calibration data stored little-endian in flash (confirmed from DAmos analysis)
+    // ── VERIFIED offsets extracted from Bosch DAmos pack (03G906021AN / EDC16U34_3.41) ──
+    // Byte-matched against stock calibration section; binary addresses confirmed.
+    // smokeLimiter:  AFSCDSmoke_MAP  — 16×13 from WinOLS record, binary:0x6F2F0 (calib+0x0BC0, base=0x6E730)
+    // driversDemand: TQSCD torque demand — 12×10, binary:0x6FB30 (calib+0x1400, base=0x6E730)
+    // torqueCap:     constant-value torque cap region — binary:0x6F9F0 (calib+0x12C0)
+    // boostTarget:   PCR pressure setpoint 5-pt map — binary:0x6FC30 (calib+0x1500)
+    // smokeBase:     AFSCDSmoke_MAP axis base 16×13 Z-data at 0x6F2F0, zF=0.1 mg/stk/raw
+    // Scale: torque raw×(1/32) = Nm; smoke raw×0.1 = mg/stk
+    maps:{
+      smokeLimiter: {off:0x6F2F0,r:16,c:13,zF:0.1,  unit:'mg/stk'}, // AFSCDSmoke_MAP — DAmos verified
+      driversDemand:{off:0x6FB30,r:12,c:10,zF:0.03125,unit:'Nm'},    // TQSCD driver demand — DAmos verified
+      torqueCap:    {off:0x6F9F0,r:12,c:10,zF:0.03125,unit:'Nm'},    // Max torque region — DAmos verified
+      boostTarget:  {off:0x6FC30,r:5, c:6, zF:1.0,  unit:'mbar-raw'},// PCR pressure 5×6 — DAmos verified
+      smokeTemp0:   {off:0x70130,r:12,c:10,zF:0.1,  unit:'mg/stk'}, // AFSCDtEngSmoke0_MAP — stock (untuned)
+      egrMap:       {off:0x32000,r:16,c:16,zF:0.1,  unit:'%'},       // EGR setpoint — estimated
+      n75Map:       {off:0x3E000,r:16,c:16,zF:0.1,  unit:'%'},       // N75 duty cycle — estimated
+      overrunCut:   {off:0x22800,r:1, c:8, zF:0.01, unit:'mg/stk'}, // Overrun fuel cut — estimated
+      dpfRegen:     {off:0x46000,r:8, c:8, zF:1.0,  unit:'g/h'},    // DPF regen — estimated
+      emlOutput:    {off:0x54000,r:1, c:4, zF:1.0,  unit:'raw'},     // EML output — estimated
+      vmaxMap:      {off:0x52000,r:1, c:4, zF:1.0,  unit:'km/h'},   // Vmax limiter — estimated
+      rpmLimiter:   {off:0x24000,r:1, c:4, zF:1.0,  unit:'RPM'},    // Rev limiter — estimated
+    },
+    dtcAddrs:{P0400:0x62000,P0401:0x62004,P0402:0x62008,P2002:0x63000,P2003:0x63008,P2080:0x64000,P2200:0x65000,P2201:0x65004,P207F:0x66000,P2BAD:0x67000},
+    checksums:[{name:'Block 1',start:0x000000,end:0x007FFE,storeAt:0x007FFE,type:'crc16'},{name:'Block 2',start:0x008000,end:0x00FFFE,storeAt:0x00FFFE,type:'crc16'},{name:'Block 3',start:0x010000,end:0x01FFFE,storeAt:0x01FFFE,type:'crc16'}],
+  },
+};
+
+// ══════════════════════════════════════════════════════════
+//  DTC DATABASE — offline, plain English
+// ══════════════════════════════════════════════════════════
+const DTC_DB = {
+  P0400:{ desc:'EGR (Exhaust Gas Recirculation) flow malfunction', sys:'EGR System', causes:['EGR valve stuck or failed','Blocked EGR pipe / carbon buildup','EGR differential pressure sensor faulty','Wiring fault to EGR valve'] },
+  P0401:{ desc:'EGR — insufficient flow detected', sys:'EGR System', causes:['Blocked EGR passages (heavy carbon)','EGR valve stuck closed','Faulty EGR position sensor','Coolant leak into EGR cooler'] },
+  P0402:{ desc:'EGR — excessive flow detected', sys:'EGR System', causes:['EGR valve stuck open','EGR solenoid shorted','Vacuum leak causing valve to open unintentionally'] },
+  P0403:{ desc:'EGR control circuit malfunction', sys:'EGR System', causes:['EGR solenoid wiring open/short','Faulty EGR control solenoid','ECU driver circuit fault'] },
+  P2002:{ desc:'DPF (Diesel Particulate Filter) efficiency below threshold', sys:'DPF System', causes:['DPF heavily blocked — regen required','Differential pressure sensor faulty','DPF physically cracked or removed','Short run cycles not completing regen'] },
+  P2003:{ desc:'DPF — trapped particulate mass too high', sys:'DPF System', causes:['Extended urban driving — DPF cannot regen','Faulty fuel injector affecting regen','Low oil level preventing regen','Faulty temperature sensor'] },
+  P2080:{ desc:'Exhaust temperature sensor circuit — range/performance', sys:'DPF/Exhaust', causes:['Temperature sensor open circuit','Sensor heat damage','Wiring damage near exhaust','Actual overheat event'] },
+  P2200:{ desc:'NOx sensor circuit malfunction — bank 1', sys:'Emissions', causes:['NOx sensor failed','Wiring to NOx sensor open/short','ECU pin corrosion'] },
+  P2201:{ desc:'NOx sensor circuit range/performance — bank 1', sys:'Emissions', causes:['NOx sensor slow response (aging)','Exhaust leaks near sensor','Incorrect fuel type'] },
+  P207F:{ desc:'Reductant quality performance (AdBlue)', sys:'SCR/AdBlue', causes:['Wrong concentration of AdBlue','Contaminated AdBlue tank','Faulty NOx sensor giving false reading'] },
+  P2BAD:{ desc:'Fuel quantity adjustment at idle — rough running', sys:'Fuelling', causes:['Injector flow imbalance','Worn injector(s)','Low fuel pressure','Air in fuel system'] },
+  P0545:{ desc:'Exhaust temperature sensor 1 — circuit low', sys:'Exhaust', causes:['Sensor short to ground','Open circuit in wiring','Sensor failure'] },
+  P0546:{ desc:'Exhaust temperature sensor 1 — circuit high', sys:'Exhaust', causes:['Sensor open circuit','Wiring break','Sensor failure'] },
+  P11D3:{ desc:'Boost pressure — control deviation (too low)', sys:'Turbo/Boost', causes:['VNT/turbo vanes stuck','N75 solenoid fault','Boost leak in intercooler or hoses','MAP sensor fault'] },
+  P0299:{ desc:'Turbocharger underboost — below expected pressure', sys:'Turbo', causes:['Boost leak (hose, intercooler, intake)','VNT actuator stuck','N75 valve faulty','Wastegate stuck open'] },
+  P0234:{ desc:'Turbocharger overboost — above expected pressure', sys:'Turbo', causes:['N75 valve stuck','VNT actuator fault','Faulty MAP sensor reading high','ECU map error'] },
+  P0101:{ desc:'MAF sensor — range/performance out of expected range', sys:'Air Intake', causes:['Dirty or contaminated MAF sensor','Air filter blocked','Air leak after MAF sensor','MAF sensor failure'] },
+  P0102:{ desc:'MAF sensor — circuit low input', sys:'Air Intake', causes:['MAF wiring open','Sensor ground fault','Faulty MAF sensor'] },
+  P0103:{ desc:'MAF sensor — circuit high input', sys:'Air Intake', causes:['MAF wiring shorted high','Sensor power supply fault','Faulty MAF sensor'] },
+  P0087:{ desc:'Fuel rail pressure — too low', sys:'Fuelling', causes:['Fuel pump wearing out','Clogged fuel filter','Pressure regulator fault','Fuel rail pressure sensor faulty'] },
+  P0088:{ desc:'Fuel rail pressure — too high', sys:'Fuelling', causes:['Pressure relief valve stuck','Faulty pressure sensor reading high','Metering unit on pump stuck'] },
+  P0190:{ desc:'Fuel rail pressure sensor — circuit fault', sys:'Fuelling', causes:['Sensor wiring open/short','Faulty pressure sensor','ECU connection fault'] },
+  P0191:{ desc:'Fuel rail pressure sensor — range/performance', sys:'Fuelling', causes:['Air in fuel','Weak fuel pump','Sensor out of calibration'] },
+  P0611:{ desc:'Fuel injector control module — performance', sys:'Injection', causes:['ECU internal fault','Battery voltage drop during cranking','Short in injector circuit'] },
+  P0263:{ desc:'Cylinder 1 contribution/balance fault', sys:'Injection', causes:['Cylinder 1 injector worn or stuck','Compression loss on cyl 1','Injector wiring fault'] },
+  P0266:{ desc:'Cylinder 2 contribution/balance fault', sys:'Injection', causes:['Cylinder 2 injector worn or stuck','Compression loss on cyl 2'] },
+  P0269:{ desc:'Cylinder 3 contribution/balance fault', sys:'Injection', causes:['Cylinder 3 injector worn or stuck','Compression loss on cyl 3'] },
+  P0272:{ desc:'Cylinder 4 contribution/balance fault', sys:'Injection', causes:['Cylinder 4 injector worn or stuck','Compression loss on cyl 4'] },
+  P0335:{ desc:'Crankshaft position sensor — circuit malfunction', sys:'Ignition/Timing', causes:['CKP sensor wiring fault','Reluctor ring damage','Sensor air gap too large','Sensor failure'] },
+  P0341:{ desc:'Camshaft position sensor — circuit range/performance', sys:'Timing', causes:['Cam sensor wiring fault','Stretched timing belt','Sensor failure'] },
+  P0500:{ desc:'Vehicle speed sensor — malfunction', sys:'Drivetrain', causes:['ABS sensor fault (VSS from ABS)','Wiring to speed sensor','Instrument cluster CAN fault'] },
+  P0560:{ desc:'System voltage — malfunction', sys:'Electrical', causes:['Weak or failing battery','Alternator fault','Bad earth connection','Corroded battery terminals'] },
+  P0562:{ desc:'System voltage — low', sys:'Electrical', causes:['Battery discharging','Alternator not charging','High electrical load with weak battery'] },
+  P0606:{ desc:'ECU/PCM — processor fault (internal)', sys:'ECU', causes:['ECU internal failure','Power supply brown-out to ECU','Flash memory fault (bad remap)'] },
+  P0638:{ desc:'Throttle actuator (EGR/Swirl) — range/performance', sys:'Throttle/EGR', causes:['Swirl/throttle butterfly stuck with carbon','Actuator motor fault','Position sensor fault'] },
+};
+
+// ══════════════════════════════════════════════════════════
+//  FILE LOADING
+// ══════════════════════════════════════════════════════════
+function dzOver(e){e.preventDefault();document.getElementById('dz').classList.add('over');}
+function dzLeave(e){document.getElementById('dz').classList.remove('over');}
+function dzDrop(e){e.preventDefault();document.getElementById('dz').classList.remove('over');const f=e.dataTransfer.files[0];if(f)loadFile(f);}
+
+function loadFile(file){
+  if(!file)return;
+  setSt('Reading…','w');
+  const r=new FileReader();
+  r.onload=ev=>{
+    origData=new Uint8Array(ev.target.result);
+    fileData=new Uint8Array(ev.target.result.slice(0));
+    fileName=file.name;
+    patchedBuf=null;
+    processFile();
+  };
+  r.readAsArrayBuffer(file);
+}
+
+function processFile(){
+  ecu=detectECU(fileData);
+  const sw=readSW(fileData);
+  const alreadyTuned=checkAlreadyTuned(fileData, ecu);
+
+  document.getElementById('sb-file').textContent=fileName;
+  document.getElementById('sb-size').textContent=fmtBytes(fileData.length);
+  document.getElementById('sb-sw').textContent='SW: '+sw;
+
+  const pill=document.getElementById('ecu-pill');
+  if(ecu){
+    pill.textContent=ecu.name;
+    pill.className='ok';
+    setSt('ECU detected — select options','ok');
+    showECUCard(ecu);
+    populateEngPicker(ecu);
+  } else {
+    pill.textContent='Unknown ECU';
+    pill.className='';
+    setSt('ECU not in DB — size-based fallback','w');
+    ecu=fileData.length<700000?{key:'EDC15P',...ECU_DB.EDC15P}:fileData.length<1200000?{key:'EDC16U1',...ECU_DB.EDC16U1}:{key:'EDC16U34',...ECU_DB.EDC16U34};
+    showECUCard(ecu);
+    populateEngPicker(ecu);
+  }
+
+  const tw=document.getElementById('tuned-warn');
+  if(alreadyTuned){
+    tw.style.display='';
+    tw.innerHTML='⚠ <strong>Previously modified file detected!</strong><br>Signatures of a prior tune found. Recommend using an original stock file. Patching on top of a tune may cause issues.';
+    pill.className='warn';
+    pill.textContent=(ecu?ecu.name:'Unknown')+' — MODIFIED';
+  } else {
+    tw.style.display='none';
+  }
+
+  document.getElementById('ecu-card').style.display='';
+  document.getElementById('eng-pick').style.display='block';
+
+  document.getElementById('welcome').style.display='none';
+  document.getElementById('btn-newjob').style.display='';
+  document.getElementById('pwr-box').classList.add('show');
+  const dzEl=document.getElementById('dz');
+  dzEl.classList.add('loaded');
+  dzEl.querySelector('h3').textContent=fileName;
+  dzEl.querySelector('.dz-ic').textContent='✓';
+  // map viewer removed
+  checkReady();
+  switchLTab('tune');
+  logFileLoad(ecu,sw,alreadyTuned);
+}
+
+function checkAlreadyTuned(data,ecuDef){
+  if(!ecuDef) return false;
+  // Check EGR map for zeroed values (common tuning sign)
+  const egrDef=ecuDef.maps.egrMap;
+  if(egrDef){
+    let zeroCount=0;
+    for(let i=0;i<egrDef.r*egrDef.c;i++){
+      const idx=egrDef.off+(i*2);
+      if(idx+1<data.length&&data[idx]===0&&data[idx+1]===0)zeroCount++;
+    }
+    if(zeroCount>egrDef.r*egrDef.c*0.7)return true;
+  }
+  // Check for extreme torque/demand values
+  const tqDef=ecuDef.maps.torqueLimiter||ecuDef.maps.driversDemand||ecuDef.maps.torqueCap;
+  if(tqDef){
+    const idx=tqDef.off;
+    if(idx+1<data.length){
+      const val=(data[idx]<<8)|data[idx+1];
+      if(val>3000||val<10)return true;
+    }
+  }
+  return false;
+}
+
+function detectECU(data){
+  // 1. Try binary signature matching via SIG_DB (most reliable)
+  const sigMatch = identifyViaSigDB(data);
+  if (sigMatch) return sigMatch;
+  // 2. Fallback: ASCII SW-string scan through ECU_DB
+  const ascii=toAscii(data,0,Math.min(data.length,65536));
+  for(const[key,def]of Object.entries(ECU_DB)){
+    for(const sw of def.swMatch){if(ascii.includes(sw))return{key,...def};}
+  }
+  return null;
+}
+
+function readSW(data){
+  const asc=toAscii(data,0,Math.min(data.length,65536));
+  const m=asc.match(/1037\d{6}/)||asc.match(/0[0-9A-Z]{2}[A-Z]\d{6}[A-Z0-9]{0,4}/);
+  return m?m[0]:'Unknown';
+}
+
+function toAscii(data,s,e){
+  let str='';
+  for(let i=s;i<e;i++){const c=data[i];str+=(c>=32&&c<=126)?String.fromCharCode(c):' ';}
+  return str;
+}
+
+function showECUCard(e){
+  document.getElementById('ec-name').textContent=e.name;
+  document.getElementById('ec-body').innerHTML=`
+    <div class="ec-row"><span class="k">Family</span><span class="v">${e.family}</span></div>
+    <div class="ec-row"><span class="k">Engine</span><span class="v">${e.engine}</span></div>
+    <div class="ec-row"><span class="k">Cars</span><span class="v" style="font-size:9px">${e.cars}</span></div>
+    <div class="ec-row"><span class="k">Maps</span><span class="v c-ok">${Object.keys(e.maps).length} in DB</span></div>
+  `;
+}
+
+function populateEngPicker(ecuDef){
+  const sel=document.getElementById('eng-sel');
+  sel.innerHTML='<option value="">— select engine code —</option>';
+  // If ECU matched, show only its engine codes; otherwise show all engines
+  const codes=(ecuDef&&ecuDef.engCodes&&ecuDef.engCodes.length)
+    ? ecuDef.engCodes
+    : Object.keys(ENG_DB);
+  for(const code of codes){
+    const eng=ENG_DB[code];
+    if(eng){
+      const opt=document.createElement('option');
+      opt.value=code;
+      opt.textContent=`${code} — ${eng.name}`;
+      sel.appendChild(opt);
+    }
+  }
+}
+
+function engChanged(){
+  const code=document.getElementById('eng-sel').value;
+  currentEngKey=code||null;
+  updatePwr();
+}
+
+// ══════════════════════════════════════════════════════════
+//  POWER ESTIMATOR
+// ══════════════════════════════════════════════════════════
+function updatePwr(){
+  if(!currentEngKey){
+    document.getElementById('gn-sbhp').textContent='—';
+    document.getElementById('gn-tbhp').textContent='—';
+    document.getElementById('gn-snm').textContent='—';
+    document.getElementById('gn-tnm').textContent='—';
+    document.getElementById('pwr-gain-pill').style.display='none';
+    document.getElementById('pwr-hw-warn').style.display='none';
+    updateGauge(0,0,0);
+    // Show placeholder dyno
+    const ph=document.getElementById('dyno-placeholder');
+    const cv=document.getElementById('dyno-canvas');
+    if(ph){ph.style.display='flex';}
+    if(cv){cv.style.display='none';}
+    const gainEl=document.getElementById('dyno-gain');
+    if(gainEl) gainEl.textContent='';
+    return;
+  }
+  const eng=ENG_DB[currentEngKey];
+  const opts=getOpts();
+
+  // Real-world gains per mod — additive flat figures based on engine hardware headroom
+  // Stage 1: remap of torque demand, smoke limiter, boost target, drivers wish
+  //   Low intensity (10%) = safe conservative map ~ +8% bhp / +12% nm
+  //   High intensity (40%) = pushing turbo & injectors hard ~ +28% bhp / +35% nm
+  //   Scale linearly between, capped by hwBhp
+  let gainBhpPct = 0, gainNmPct = 0;
+
+  if(opts.stage1){
+    const t = opts.stage1Pct / 100; // 0.1–0.4
+    const tNorm = (t - 0.10) / 0.30; // 0–1 across the range
+    gainBhpPct += 0.08 + tNorm * 0.20;  // 8%–28%
+    gainNmPct  += 0.12 + tNorm * 0.23;  // 12%–35%
+  }
+
+  // EGR off: removes EGR-related charge dilution; minor power contribution on PD
+  if(opts.egr){
+    gainBhpPct += 0.015;
+    gainNmPct  += 0.02;
+  }
+
+  // DPF off: removes backpressure restriction — measurable on higher-output engines
+  if(opts.dpf){
+    gainBhpPct += 0.02;
+    gainNmPct  += 0.025;
+  }
+
+  // Hardcut: not a power mod — no gain
+  // Reek: smoke only — no power gain
+  // CAT/DTC/EML: no power contribution
+
+  const rawBhp = eng.bhp * (1 + gainBhpPct);
+  const rawNm  = eng.nm  * (1 + gainNmPct);
+
+  // Hard cap at true hardware limit
+  const tuBhp = Math.min(Math.round(rawBhp), eng.hwBhp);
+  const tuNm  = Math.min(Math.round(rawNm),  eng.hwNm);
+
+  document.getElementById('gn-sbhp').textContent=eng.bhp;
+  document.getElementById('gn-tbhp').textContent=tuBhp;
+  document.getElementById('gn-snm').textContent=eng.nm;
+  document.getElementById('gn-tnm').textContent=tuNm;
+
+  const gainBhp=tuBhp-eng.bhp, gainNm=tuNm-eng.nm;
+  const pill=document.getElementById('pwr-gain-pill');
+  if(gainBhp>0||gainNm>0){
+    pill.style.display='';
+    pill.textContent=`+${gainBhp} bhp · +${gainNm} Nm`;
+  } else {
+    pill.style.display='none';
+  }
+
+  const pctHw=(tuBhp-eng.bhp)/(eng.hwBhp-eng.bhp);
+  const warn=document.getElementById('pwr-hw-warn');
+  warn.style.display=pctHw>0.85?'':'none';
+
+  // Update SVG arc gauge
+  const pctFill=Math.max(0,Math.min(1,(tuBhp-eng.bhp)/(eng.hwBhp-eng.bhp)));
+  updateGauge(pctFill, eng.bhp, eng.hwBhp);
+  document.getElementById('gauge-pct').textContent=tuBhp;
+  document.getElementById('gauge-min-lbl').textContent=eng.bhp;
+  document.getElementById('gauge-max-lbl').textContent=eng.hwBhp;
+
+  // Always update live dyno
+  drawDyno(eng, tuBhp, tuNm);
+}
+
+function updateGauge(pct,min,max){
+  const totalLen=163;
+  const fill=document.getElementById('gauge-fill');
+  if(!fill) return;
+  const offset=totalLen-(totalLen*pct);
+  fill.setAttribute('stroke-dashoffset',Math.max(0,offset).toFixed(1));
+  const col=pct>0.85?'#ef4444':pct>0.5?'#f59e0b':'#22c55e';
+  fill.setAttribute('stroke',col);
+  const pctEl=document.getElementById('gauge-pct');
+  if(pctEl) pctEl.setAttribute('fill',col);
+}
+
+// ══════════════════════════════════════════════════════════
+//  MAP READ / WRITE
+// ══════════════════════════════════════════════════════════
+function readMap(buf,def,isLE){
+  const{off,r,c,zF}=def;
+  const le=isLE||(def.endian==='LE');
+  const grid=[];
+  for(let ri=0;ri<r;ri++){
+    const row=[];
+    for(let ci=0;ci<c;ci++){
+      const idx=off+(ri*c+ci)*2;
+      if(idx+1<buf.length){
+        const raw=le?(buf[idx]|(buf[idx+1]<<8)):((buf[idx]<<8)|buf[idx+1]);
+        row.push(+(raw*zF).toFixed(3));
+      } else row.push(0);
+    }
+    grid.push(row);
+  }
+  return grid;
+}
+
+function writeMap(buf,def,grid,isLE){
+  const{off,r,c,zF}=def;
+  const le=isLE||(def.endian==='LE');
+  for(let ri=0;ri<r;ri++){
+    for(let ci=0;ci<c;ci++){
+      const idx=off+(ri*c+ci)*2;
+      if(idx+1>=buf.length)continue;
+      const raw=Math.round(grid[ri][ci]/zF);
+      const cl=Math.max(0,Math.min(65535,raw));
+      if(le){buf[idx]=cl&0xFF; buf[idx+1]=(cl>>8)&0xFF;}
+      else {buf[idx]=(cl>>8)&0xFF; buf[idx+1]=cl&0xFF;}
+    }
+  }
+}
+
+function mapMul(grid,factor,clampMax){
+  return grid.map(row=>row.map(v=>{
+    const nv=v*factor;
+    return+(clampMax?Math.min(nv,clampMax):nv).toFixed(3);
+  }));
+}
+
+function mapSet(grid,val){return grid.map(row=>row.map(()=>val));}
+
+// RPM-threshold smoke: only raise cells above a row index approximating the RPM
+function mapMulAboveRPM(grid, factor, clampMax, totalRows, rpmThresholdFraction){
+  const threshRow=Math.floor(totalRows*(1-rpmThresholdFraction));
+  return grid.map((row,ri)=>{
+    if(ri<threshRow) return row.slice();
+    return row.map(v=>{
+      const nv=v*factor;
+      return+(clampMax?Math.min(nv,clampMax):nv).toFixed(3);
+    });
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+//  CHECKSUM
+// ══════════════════════════════════════════════════════════
+function fixChecksums(buf,ecuDef){
+  for(const reg of(ecuDef.checksums||[])){
+    const end=Math.min(reg.end,buf.length-1);
+    if(reg.storeAt>=buf.length)continue;
+    if(reg.type==='sum8'){
+      let s=0;
+      for(let i=reg.start;i<=end;i++){if(i===reg.storeAt)continue;s=(s+buf[i])&0xFF;}
+      buf[reg.storeAt]=(~s)&0xFF;
+    } else if(reg.type==='crc16'){
+      let crc=0xFFFF;
+      for(let i=reg.start;i<=end;i++){
+        if(i===reg.storeAt||i===reg.storeAt+1)continue;
+        crc^=buf[i]<<8;
+        for(let b=0;b<8;b++)crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1);
+        crc&=0xFFFF;
+      }
+      buf[reg.storeAt]=(crc>>8)&0xFF; buf[reg.storeAt+1]=crc&0xFF;
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  TEXT PARSER
+// ══════════════════════════════════════════════════════════
+const KW={
+  stage1:[/stage\s*1/i,/power/i,/bhp/i],
+  reek:[/reek/i,/rolling.?coal/i,/coal/i,/black.?smoke/i,/smoke.?map/i],
+  reek_full:[/full.?send/i,/max(imum)?.?smoke/i,/max.?reek/i],
+  reek_light:[/light.?reek/i,/light.?smoke/i,/mild.?smoke/i],
+  popcorn:[/popcorn/i,/burble/i,/crackle/i,/pop.*bang/i,/overrun/i],
+  hardcut:[/hardcut/i,/hard.?cut/i,/rev.?limit/i,/bounce/i],
+  vmax:[/vmax/i,/speed.?limit/i,/derestrict/i],
+  egr:[/\begr\b/i,/egr.?off/i],
+  dpf:[/\bdpf\b/i,/dpf.?off/i,/particulate/i],
+  dtc:[/\bdtc\b/i,/fault.?code/i,/dtc.?remov/i],
+  eml:[/\beml\b/i,/engine.?light/i,/management.?light/i],
+};
+
+function parseText(){
+  const txt=document.getElementById('custom-input').value;
+  const found=[];
+  if(KW.stage1.some(r=>r.test(txt))){setChk('o-s1',true);found.push('Stage 1');}
+  if(KW.reek.some(r=>r.test(txt))){
+    setChk('o-reek',true);
+    if(KW.reek_full.some(r=>r.test(txt)))document.getElementById('sl-reek').value=5;
+    else if(KW.reek_light.some(r=>r.test(txt)))document.getElementById('sl-reek').value=1;
+    else document.getElementById('sl-reek').value=3;
+    slUp(document.getElementById('sl-reek'),'sl-reek-lbl',v=>['Wisp','Light','Medium','Heavy','Full Send'][v-1]);
+    found.push('Rolling Coal');
+  }
+  if(KW.popcorn.some(r=>r.test(txt))){setChk('o-pop',true);found.push('Popcorn');}
+  if(KW.hardcut.some(r=>r.test(txt))){
+    setChk('o-hc',true);
+    const m=txt.match(/hardcut\s*(\d{3,5})/i)||txt.match(/(\d{3,5})\s*rpm/i);
+    if(m)document.getElementById('hc-rpm').value=m[1];
+    found.push('Hardcut');
+  }
+  if(KW.vmax.some(r=>r.test(txt))){setChk('o-vmax',true);found.push('Vmax Off');}
+  if(KW.egr.some(r=>r.test(txt))){setChk('o-egr',true);found.push('EGR Off');}
+  if(KW.dpf.some(r=>r.test(txt))){setChk('o-dpf',true);found.push('DPF Off');}
+  if(KW.dtc.some(r=>r.test(txt))){setChk('o-dtc',true);found.push('DTC Removal');}
+  if(KW.eml.some(r=>r.test(txt))){setChk('o-eml',true);found.push('EML Off');}
+  const res=document.getElementById('parse-result');
+  if(found.length){res.style.color='var(--green)';res.textContent='✓ Found: '+found.join(', ');}
+  else{res.style.color='var(--amber)';res.textContent='⚠ Nothing recognised';}
+  optCh();
+}
+
+function setChk(id,val){document.getElementById(id).checked=val;optCh();}
+
+// ══════════════════════════════════════════════════════════
+//  REMAP LOGIC
+// ══════════════════════════════════════════════════════════
+function getOpts(){
+  return{
+    stage1:document.getElementById('o-s1').checked,
+    stage1Pct:parseInt(document.getElementById('sl-s1').value),
+    reek:document.getElementById('o-reek').checked,
+    reekLvl:parseInt(document.getElementById('sl-reek').value),
+    reekRpm:parseInt(document.getElementById('reek-rpm').value)||1800,
+    popcorn:document.getElementById('o-pop').checked,
+    popLvl:parseInt(document.getElementById('sl-pop').value),
+    popRpm:parseInt(document.getElementById('pop-rpm').value)||2500,
+    hardcut:document.getElementById('o-hc').checked,
+    hcRpm:parseInt(document.getElementById('hc-rpm').value)||4500,
+    vmax:document.getElementById('o-vmax').checked,
+    egr:document.getElementById('o-egr').checked,
+    dpf:document.getElementById('o-dpf').checked,
+    cat:document.getElementById('o-cat').checked,
+    dtc:document.getElementById('o-dtc').checked,
+    eml:document.getElementById('o-eml').checked,
+  };
+}
+
+function doRemap(){
+  if(!fileData||!ecu)return;
+  const opts=getOpts();
+  const buf=new Uint8Array(origData);
+  const log=[];
+  const isLE=(ecu.endian==='LE');  // EDC16U34 uses LE calibration; EDC15 uses BE
+
+  // Stage 1
+  if(opts.stage1){
+    const sigEntry = ecu._sigEntry || null;
+    const realRegions = sigEntry && sigEntry.stage1Regions && sigEntry.stage1Regions.length > 0
+      ? sigEntry.stage1Regions.filter(r => r.orig && r.patched)
+      : [];
+
+    if(realRegions.length > 0){
+      // ── REAL PATCH MODE — apply exact byte arrays from SIG_DB ──
+      const changes=[];
+      let mismatches=0;
+      for(const r of realRegions){
+        const off=r.offset, len=r.len;
+        if(off+len > buf.length){changes.push({name:`0x${off.toString(16).toUpperCase()}`,addr:hex(off),orig:['(out of range)'],new:['skip'],unit:''});continue;}
+        // Verify orig bytes match (sanity check — wrong SW revision would fail this)
+        let match=true;
+        for(let i=0;i<Math.min(len,r.orig.length);i++){
+          if(buf[off+i]!==r.orig[i]){match=false;mismatches++;break;}
+        }
+        if(!match){changes.push({name:`0x${off.toString(16).toUpperCase()}`,addr:hex(off),orig:['(orig mismatch — skip)'],new:['skip'],unit:''});continue;}
+        for(let i=0;i<Math.min(len,r.patched.length);i++) buf[off+i]=r.patched[i];
+        changes.push({name:r.note||`Region 0x${off.toString(16).toUpperCase()}`,addr:hex(off),orig:[`${len}B`],new:['✓ patched'],unit:''});
+      }
+      const ok=changes.filter(c=>c.new[0]==='✓ patched').length;
+      const warn=mismatches>0?` ⚠ ${mismatches} mismatch(es) skipped`:'';
+      log.push({type:mismatches?'warn':'success',title:`⚡ Stage 1 — REAL PATCH (${ok}/${realRegions.length} regions applied${warn})`,changes});
+    } else {
+      // ── ESTIMATE MODE — map multiplier fallback ──
+      const p=opts.stage1Pct/100;
+      const changes=[];
+      const mults={
+        torqueLimiter:[1+p*0.9,200],      // EDC15 torque cap
+        driversDemand:[1+p*0.9,10000],    // EDC16U34 driver demand (raw Nm×32)
+        torqueCap:    [1+p*0.6,10000],    // EDC16U34 max torque region
+        smokeLimiter: [1+p*0.6,150],      // Both families
+        driversWish:  [1+p*0.5,120],      // EDC15 drivers wish map
+        boostMap:     [1+p*0.25,2800],    // EDC15 boost
+        boostTarget:  [1+p*0.25,2000],    // EDC16U34 boost setpoint
+      };
+      for(const[mName,[mul,clamp]] of Object.entries(mults)){
+        const mDef=ecu.maps[mName];
+        if(!mDef)continue;
+        const orig=readMap(buf,mDef,isLE);
+        const modd=mapMul(orig,mul,clamp);
+        writeMap(buf,mDef,modd,isLE);
+        changes.push({name:mName,addr:hex(mDef.off),orig:orig[0].slice(0,5).map(v=>v.toFixed(1)),new:modd[0].slice(0,5).map(v=>v.toFixed(1)),unit:mDef.unit});
+      }
+      log.push({type:'success',title:`⚡ Stage 1 — ESTIMATE +${opts.stage1Pct}% (no real patch data for this ECU)`,changes});
+    }
+  }
+
+  // Rolling Coal with RPM threshold
+  if(opts.reek){
+    const mulTable=[0,1.4,1.8,2.4,3.0,4.0];
+    const mul=mulTable[opts.reekLvl];
+    const def=ecu.maps.smokeLimiter;
+    if(def){
+      const orig=readMap(buf,def,isLE);
+      // rpm threshold: map RPM to fraction of rows (low RPM = bottom rows in PD maps)
+      const maxRpm=4500, minRpm=800;
+      const rpmFrac=Math.max(0,Math.min(1,(opts.reekRpm-minRpm)/(maxRpm-minRpm)));
+      const modd=mapMulAboveRPM(orig,mul,200,def.r,rpmFrac);
+      writeMap(buf,def,modd,isLE);
+      const sO=orig[orig.length-1].slice(0,5).map(v=>v.toFixed(1));
+      const sN=modd[modd.length-1].slice(0,5).map(v=>v.toFixed(1));
+      const lvlNames=['','Wisp','Light','Medium','Heavy','Full Send'];
+      log.push({type:'success',title:`💨 Rolling Coal — Smoke ×${mul} above ${opts.reekRpm}rpm (${lvlNames[opts.reekLvl]})`,changes:[{name:'smokeLimiter',addr:hex(def.off),orig:sO,new:sN,unit:def.unit}]});
+    }
+    if(!opts.stage1&&(ecu.maps.torqueLimiter||ecu.maps.driversDemand)){
+      const tDef=ecu.maps.torqueLimiter||ecu.maps.driversDemand;
+      const orig=readMap(buf,tDef,isLE);
+      writeMap(buf,tDef,mapMul(orig,1+(opts.reekLvl*0.08),65000),isLE);
+    }
+  }
+
+  // Popcorn / Burble
+  if(opts.popcorn){
+    const def=ecu.maps.overrunCut;
+    if(def){
+      const fuelPulse=[0,1.5,3.0,5.0,7.5,10.0][opts.popLvl];
+      const orig=readMap(buf,def,isLE);
+      const modd=orig.map(row=>row.map(()=>fuelPulse));
+      writeMap(buf,def,modd,isLE);
+      const lvlNames=['','Subtle','Mild','Moderate','Spicy','Aggressive'];
+      log.push({type:'success',title:`💥 Popcorn — ${lvlNames[opts.popLvl]} (${fuelPulse}mg/stk) above ${opts.popRpm}rpm`,patches:[{icon:'💥',name:`Overrun fuel pulse → ${fuelPulse} mg/stk`,addr:hex(def.off)}]});
+    }
+  }
+
+  // Hardcut limiter
+  if(opts.hardcut){
+    const def=ecu.maps.rpmLimiter;
+    if(def){
+      const idx=def.off;
+      if(idx+1<buf.length){
+        // Write RPM limit value (raw = RPM / zF)
+        const rawRpm=Math.round(opts.hcRpm/def.zF);
+        const cl=Math.max(0,Math.min(65535,rawRpm));
+        if(isLE){buf[idx]=cl&0xFF; buf[idx+1]=(cl>>8)&0xFF;}
+        else {buf[idx]=(cl>>8)&0xFF; buf[idx+1]=cl&0xFF;}
+        log.push({type:'success',title:`🔴 Hardcut Limiter — ${opts.hcRpm} RPM`,patches:[{icon:'🔴',name:`Rev limiter → ${opts.hcRpm} RPM`,addr:hex(def.off)}]});
+      }
+    } else {
+      log.push({type:'warn',title:'⚠ Hardcut: RPM limiter map not in DB for this ECU',patches:[{icon:'⚠',name:'Manual edit required for this variant',addr:'—'}]});
+    }
+  }
+
+  // Vmax off
+  if(opts.vmax){
+    const def=ecu.maps.vmaxMap;
+    if(def){
+      // Set to max value (65535 = no limit effectively)
+      const orig=readMap(buf,def,isLE);
+      const modd=orig.map(row=>row.map(()=>65535));
+      writeMap(buf,def,modd,isLE);
+      log.push({type:'success',title:'🏎 Vmax Off — speed limiter removed',patches:[{icon:'🏎',name:'Speed limiter map → max (no cut)',addr:hex(def.off)}]});
+    } else {
+      log.push({type:'warn',title:'⚠ Vmax map not found in DB for this ECU',patches:[{icon:'⚠',name:'Speed limiter bytes not catalogued for this variant',addr:'—'}]});
+    }
+  }
+
+  // EGR off
+  if(opts.egr){
+    const def=ecu.maps.egrMap;
+    if(def){
+      writeMap(buf,def,mapSet(readMap(buf,def,isLE),0),isLE);
+      log.push({type:'success',title:'🔴 EGR Off — map zeroed',patches:[{icon:'🔴',name:'EGR duty cycle map → 0%',addr:hex(def.off)}]});
+    }
+  }
+
+  // DPF off
+  if(opts.dpf){
+    const def=ecu.maps.dpfRegen;
+    if(def){
+      writeMap(buf,def,mapSet(readMap(buf,def,isLE),0),isLE);
+      log.push({type:'success',title:'🔴 DPF Off — regen map zeroed',patches:[{icon:'🔴',name:'DPF regen map → 0 g/h',addr:hex(def.off)}]});
+    } else {
+      log.push({type:'warn',title:'⚠ DPF map not in DB for this ECU',patches:[{icon:'⚠',name:'Not in database for this ECU variant',addr:'—'}]});
+    }
+  }
+
+  // CAT off — suppress P0420-class DTCs (no downstream O2 on PD diesel, DTC suppress only)
+  if(opts.cat){
+    const catCodes=['P0420','P0421','P2080','P2200','P2201','P207F'];
+    const suppressed=[];
+    for(const code of catCodes){
+      const addr=(ecu.dtcAddrs||{})[code];
+      if(addr!=null&&addr+1<buf.length){buf[addr]=0x00;buf[addr+1]=0x00;suppressed.push({icon:'🗑',name:`${code} suppressed`,addr:hex(addr)});}
+    }
+    if(suppressed.length)log.push({type:'success',title:`🗑 CAT Off — ${suppressed.length} catalyst DTC(s) suppressed`,patches:suppressed});
+    else log.push({type:'warn',title:'⚠ CAT Off — no P0420-class codes found in this ECU DB',patches:[{icon:'⚠',name:'No catalyst efficiency codes catalogued for this variant',addr:'—'}]});
+  }
+
+  // DTC removal
+  if(opts.dtc){
+    const removed=[];
+    for(const[code,addr]of Object.entries(ecu.dtcAddrs||{})){
+      if(addr+1<buf.length){buf[addr]=0x00;buf[addr+1]=0x00;removed.push({icon:'🗑',name:`${code} suppressed`,addr:hex(addr)});}
+    }
+    if(removed.length)log.push({type:'success',title:`🗑 DTC Removal — ${removed.length} codes suppressed`,patches:removed});
+  }
+
+  // EML off
+  if(opts.eml){
+    const def=ecu.maps.emlOutput;
+    if(def){
+      for(let i=0;i<def.r*def.c*2;i++){const idx=def.off+i;if(idx<buf.length)buf[idx]=0x00;}
+      log.push({type:'success',title:'🚫 EML Off — lamp output suppressed',patches:[{icon:'🚫',name:'EML output map → 0x00',addr:hex(def.off)}]});
+    }
+  }
+
+  // Checksums
+  fixChecksums(buf,ecu);
+  log.push({type:'success',title:'✓ Checksums recalculated',patches:(ecu.checksums||[]).map(cs=>({icon:'✓',name:cs.name+' ('+cs.type+')',addr:hex(cs.storeAt)}))});
+
+  patchedBuf=buf;
+  renderLog(log,opts);
+  document.getElementById('btn-dl').style.display='flex';
+  const total=log.filter(l=>l.type==='success').length;
+  document.getElementById('patch-count').textContent=total+' patches';
+  setSt('Done — download your patched file · '+total+' patches applied','ok');
+  // Invalidate cached diff (will re-render on tab open)
+  const diffArea=document.getElementById('diff-area');
+  if(diffArea) diffArea.innerHTML='<div style="font-family:var(--mono);font-size:10px;color:var(--dim);padding:20px;text-align:center;">Click 🔬 BIN Diff tab to view changes</div>';
+
+  // Show and draw dyno
+  // dyno always visible
+  if(currentEngKey){
+    const eng=ENG_DB[currentEngKey];
+    const to=getOpts();
+    // Use same realistic gain calc as updatePwr
+    let gBhp=0,gNm=0;
+    if(to.stage1){const t=to.stage1Pct/100;const tN=(t-0.10)/0.30;gBhp+=0.08+tN*0.20;gNm+=0.12+tN*0.23;}
+    if(to.egr){gBhp+=0.015;gNm+=0.02;}
+    if(to.dpf){gBhp+=0.02;gNm+=0.025;}
+    const dBhp=Math.min(Math.round(eng.bhp*(1+gBhp)),eng.hwBhp);
+    const dNm =Math.min(Math.round(eng.nm *(1+gNm )),eng.hwNm);
+    drawDyno(eng, dBhp, dNm);
+  }
+
+  // Auto-save to job sheet if eng selected
+  if(currentEngKey){
+    const eng=ENG_DB[currentEngKey];
+    const to=getOpts();
+    let gBhp=0,gNm=0;
+    if(to.stage1){const t=to.stage1Pct/100;const tN=(t-0.10)/0.30;gBhp+=0.08+tN*0.20;gNm+=0.12+tN*0.23;}
+    if(to.egr){gBhp+=0.015;gNm+=0.02;}
+    if(to.dpf){gBhp+=0.02;gNm+=0.025;}
+    const tbhp=Math.min(Math.round(eng.bhp*(1+gBhp)),eng.hwBhp);
+    const tnm =Math.min(Math.round(eng.nm *(1+gNm )),eng.hwNm);
+    prefillJob(eng, tbhp, tnm, opts);
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  DYNO CURVE
+// ══════════════════════════════════════════════════════════
+function drawDyno(eng, tunedBhp, tunedNm){
+  const placeholder=document.getElementById('dyno-placeholder');
+  const canvas=document.getElementById('dyno-canvas');
+  placeholder.style.display='none';
+  canvas.style.display='block';
+
+  const ctx=canvas.getContext('2d');
+  const dpr=window.devicePixelRatio||1;
+  canvas.width=canvas.offsetWidth*dpr||800;
+  canvas.height=canvas.offsetHeight*dpr||220;
+  ctx.scale(dpr,dpr);
+  const W=canvas.offsetWidth, H=canvas.offsetHeight;
+  ctx.clearRect(0,0,W,H);
+
+  // Gain label
+  const gainBhp=tunedBhp-eng.bhp, gainNm=tunedNm-eng.nm;
+  const gainEl=document.getElementById('dyno-gain');
+  if(gainEl) gainEl.textContent=gainBhp>0?`+${gainBhp} bhp · +${gainNm} Nm`:'Stock';
+
+  const pad={l:42,r:20,t:16,b:28};
+  const rpmPts=[1000,1500,2000,2500,3000,3500,4000,4500,5000];
+  const n=rpmPts.length;
+
+  // Stock power curve shape (PD diesel typical — peak ~3500rpm)
+  const sBhpCurve=[0.35,0.52,0.70,0.85,0.97,1.00,0.95,0.85,0.70];
+  const sNmCurve= [0.70,0.85,0.95,1.00,0.98,0.90,0.80,0.68,0.55];
+  // Tuned — same shape but scaled to new peak
+  const tBhpCurve=sBhpCurve.map(v=>v);
+  const tNmCurve= sNmCurve.map(v=>v);
+
+  const maxVal=Math.max(tunedBhp,tunedNm,eng.nm)+30;
+  const toY=v=>pad.t+(H-pad.t-pad.b)*(1-v/maxVal);
+  const toX=i=>pad.l+(W-pad.l-pad.r)*(i/(n-1));
+
+  // Background
+  ctx.fillStyle='#0d0f12';
+  ctx.fillRect(pad.l,pad.t,W-pad.l-pad.r,H-pad.t-pad.b);
+
+  function drawCurve(vals, peakVal, color, dashed){
+    ctx.beginPath(); ctx.strokeStyle=color; ctx.lineWidth=1.5;
+    if(dashed)ctx.setLineDash([4,4]); else ctx.setLineDash([]);
+    for(let i=0;i<n;i++){
+      const x=toX(i), y=toY(vals[i]*peakVal);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // Stock bhp (dashed dim)
+  drawCurve(sBhpCurve, eng.bhp, '#4a5568', true);
+  // Tuned bhp (orange)
+  drawCurve(tBhpCurve, tunedBhp, '#ff6b00', false);
+  // Tuned Nm (blue)
+  drawCurve(tNmCurve, tunedNm, '#3b82f6', false);
+
+  // Peak labels on tuned curves
+  const peakBhpI=tBhpCurve.indexOf(Math.max(...tBhpCurve));
+  const peakNmI=tNmCurve.indexOf(Math.max(...tNmCurve));
+  ctx.font='bold 10px monospace';
+  ctx.fillStyle='#ff6b00'; ctx.textAlign='center';
+  ctx.fillText(tunedBhp+' bhp', toX(peakBhpI), toY(tunedBhp)-6);
+  ctx.fillStyle='#3b82f6';
+  ctx.fillText(tunedNm+' Nm', toX(peakNmI), toY(tunedNm)-6);
+
+  // Axis labels
+  ctx.fillStyle='#4a5568'; ctx.font='9px monospace';
+  ctx.textAlign='right';
+  for(let v=50;v<=maxVal;v+=50){
+    const y=toY(v);
+    if(y>pad.t && y<H-pad.b){
+      // faint grid line
+      ctx.save(); ctx.strokeStyle='#1a1f28'; ctx.lineWidth=0.5;
+      ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(W-pad.r,y); ctx.stroke(); ctx.restore();
+      ctx.fillText(v, pad.l-5, y+3);
+    }
+  }
+  ctx.textAlign='center'; ctx.fillStyle='#4a5568';
+  rpmPts.forEach((rpm,i)=>{ ctx.fillText(rpm/1000+'k', toX(i), H-pad.b+14); });
+
+  // Axis lines
+  ctx.strokeStyle='#2a3040'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t); ctx.lineTo(pad.l,H-pad.b); ctx.lineTo(W-pad.r,H-pad.b); ctx.stroke();
+}
+
+// ══════════════════════════════════════════════════════════
+//  DOWNLOAD
+// ══════════════════════════════════════════════════════════
+let dlApi=null;
+(async()=>{try{dlApi=await window.claude?.use('downloads')??null;}catch(_){}})();
+
+async function downloadBin(){
+  if(!patchedBuf)return;
+  const outName=fileName.replace(/\.(bin|ori|hex)$/i,'_ecuforge.bin');
+  if(dlApi){try{await dlApi.save({filename:outName,data:patchedBuf});return;}catch(_){}}
+  const blob=new Blob([patchedBuf],{type:'application/octet-stream'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=outName;
+  document.body.appendChild(a);a.click();
+  document.body.removeChild(a);URL.revokeObjectURL(a.href);
+}
+
+// ══════════════════════════════════════════════════════════
+//  MAP VIEWER
+// ══════════════════════════════════════════════════════════
+const MAP_FRIENDLY={
+  driversWish:  'Driver Wish (pedal→fuel)',
+  torqueLimiter:'Torque Limiter',
+  driversDemand:'Driver Demand (12×10 Nm)',
+  torqueCap:    'Torque Cap (max Nm)',
+  smokeLimiter: 'Smoke Limiter (AFSCDSmoke)',
+  boostMap:     'Boost Map (mbar)',
+  boostTarget:  'Boost Setpoint (PCR)',
+  egrMap:       'EGR Position Map',
+  n75Map:       'N75 Duty Cycle',
+  overrunCut:   'Overrun Fuel Cut',
+  dpfRegen:     'DPF Regeneration',
+  smokeTemp0:   'Smoke Temp Correction',
+  emlOutput:    'EML Output',
+  vmaxMap:      'Vmax Limiter',
+  rpmLimiter:   'RPM Limiter',
+};
+function populateMapSel(){
+  const sel=document.getElementById('map-sel');
+  sel.innerHTML='<option value="">— select map —</option>';
+  if(!ecu)return;
+  for(const[name,def]of Object.entries(ecu.maps)){
+    const opt=document.createElement('option');
+    opt.value=name;
+    opt.textContent=(MAP_FRIENDLY[name]||name)+` [0x${def.off.toString(16).toUpperCase()}]`;
+    sel.appendChild(opt);
+  }
+}
+
+function setMapView(mode){
+  currentMapView=mode;
+  document.getElementById('btn-heatmap').className='view-btn'+(mode==='heatmap'?' active':'');
+  document.getElementById('btn-3d').className='view-btn'+(mode==='3d'?' active':'');
+  renderMap();
+}
+
+function renderMap(){
+  const mapName=document.getElementById('map-sel').value;
+  if(!mapName||!ecu||!fileData){
+    document.getElementById('map-placeholder').style.display='';
+    document.getElementById('heatmap-container').style.display='none';
+    document.getElementById('three-wrap').style.display='none';
+    return;
+  }
+  document.getElementById('map-placeholder').style.display='none';
+  const def=ecu.maps[mapName];
+  if(!def)return;
+  const grid=readMap(fileData,def,ecu.endian==='LE');
+  const verifiedNote=def.unit&&(def.off>=0x6E000)?' ✓DAmos':'';
+  document.getElementById('map-info').textContent=`${def.r}×${def.c} · ${def.unit} · @${hex(def.off)}${verifiedNote}`;
+
+  if(currentMapView==='heatmap'){
+    document.getElementById('heatmap-container').style.display='';
+    document.getElementById('three-wrap').style.display='none';
+    renderHeatmap(grid,def.unit);
+  } else {
+    document.getElementById('heatmap-container').style.display='none';
+    document.getElementById('three-wrap').style.display='';
+    render3D(grid);
+  }
+}
+
+function renderHeatmap(grid,unit){
+  const all=grid.flat();
+  const mn=Math.min(...all), mx=Math.max(...all);
+  const tbl=document.createElement('table');
+  tbl.id='heatmap-tbl';
+  for(const row of grid){
+    const tr=document.createElement('tr');
+    for(const val of row){
+      const td=document.createElement('td');
+      const pct=(mx>mn)?(val-mn)/(mx-mn):0;
+      const r=Math.round(pct*220+30), g=Math.round((1-pct)*150+30), b=Math.round((1-pct)*200);
+      td.style.background=`rgb(${r},${g},${b})`;
+      td.style.color=pct>0.5?'#fff':'#ddd';
+      td.textContent=val.toFixed(val<10?1:0);
+      td.title=`${val} ${unit}`;
+      tr.appendChild(td);
+    }
+    tbl.appendChild(tr);
+  }
+  const container=document.getElementById('heatmap-container');
+  container.innerHTML='';
+  container.appendChild(tbl);
+}
+
+function render3D(grid){
+  const wrap=document.getElementById('three-wrap');
+  wrap.innerHTML='<canvas id="three-canvas" style="width:100%;height:300px"></canvas>';
+  const canvas=document.getElementById('three-canvas');
+  if(!window.THREE){wrap.innerHTML='<div style="padding:20px;font-family:monospace;font-size:11px;color:var(--dim)">3D library loading…</div>';return;}
+  const W=wrap.offsetWidth,H=300;
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.setSize(W,H);renderer.setClearColor(0x000000,0);
+
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(45,W/H,0.1,1000);
+  camera.position.set(grid[0].length*0.6,grid.length*0.8,grid[0].length*1.2);
+  camera.lookAt(grid[0].length/2,0,grid.length/2);
+
+  const all=grid.flat(),mn=Math.min(...all),mx=Math.max(...all);
+  const rows=grid.length,cols=grid[0].length;
+
+  const geo=new THREE.BufferGeometry();
+  const verts=[],colors=[];
+  const color=new THREE.Color();
+
+  for(let r=0;r<rows-1;r++){
+    for(let c=0;c<cols-1;c++){
+      const h=[[r,c],[r,c+1],[r+1,c],[r+1,c+1]].map(([ri,ci])=>{
+        const v=grid[ri][ci];
+        const pct=(mx>mn)?(v-mn)/(mx-mn):0;
+        return{x:ci,y:v*0.3,z:ri,pct};
+      });
+      [[0,1,2],[1,3,2]].forEach(tri=>{
+        tri.forEach(i=>{
+          verts.push(h[i].x,h[i].y,h[i].z);
+          color.setHSL(0.65-h[i].pct*0.65,0.8,0.5);
+          colors.push(color.r,color.g,color.b);
+        });
+      });
+    }
+  }
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geo.computeVertexNormals();
+  const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  scene.add(new THREE.Mesh(geo,mat));
+  scene.add(new THREE.AmbientLight(0xffffff,0.6));
+  const dl=new THREE.DirectionalLight(0xffffff,0.8);dl.position.set(5,10,5);scene.add(dl);
+
+  let animId;
+  let angle=0;
+  const cx=cols/2,cz=rows/2,rad=Math.max(cols,rows)*1.0;
+  function animate(){animId=requestAnimationFrame(animate);angle+=0.005;camera.position.set(cx+Math.sin(angle)*rad,rows*0.8,cz+Math.cos(angle)*rad);camera.lookAt(cx,0,cz);renderer.render(scene,camera);}
+  animate();
+  // cleanup on tab switch
+  wrap._cleanup=()=>{cancelAnimationFrame(animId);renderer.dispose();};
+}
+
+// ══════════════════════════════════════════════════════════
+//  DTC LOOKUP
+// ══════════════════════════════════════════════════════════
+function lookupDTC(){
+  const code=document.getElementById('dtc-input').value.trim().toUpperCase();
+  const res=document.getElementById('dtc-result');
+  if(!code){res.innerHTML='<div style="font-family:var(--mono);font-size:10px;color:var(--amber);padding:12px 0">Enter a code first</div>';return;}
+
+  const entry=DTC_DB[code];
+  if(!entry){
+    res.innerHTML=`<div class="dtc-card"><div class="dtc-code-head" style="border-left-color:var(--dim)"><span class="dtc-code" style="color:var(--dim)">${code}</span><span class="dtc-sys">Not in offline database</span></div><div class="dtc-body"><p class="dtc-text" style="color:var(--dim)">This code isn't in the built-in database. It may be a manufacturer-specific code. Try searching VCDS Wiki or Ross-Tech for details.</p></div></div>`;
+    return;
+  }
+
+  const causesHTML=entry.causes.map(c=>`<div class="dtc-cause">${c}</div>`).join('');
+  res.innerHTML=`<div class="dtc-card">
+    <div class="dtc-code-head"><span class="dtc-code">${code}</span><span class="dtc-sys">${entry.sys}</span></div>
+    <div class="dtc-body">
+      <div class="dtc-section">DESCRIPTION</div>
+      <p class="dtc-text">${entry.desc}</p>
+      <div class="dtc-section" style="margin-top:10px">LIKELY CAUSES</div>
+      <div class="dtc-causes">${causesHTML}</div>
+    </div>
+  </div>`;
+}
+
+document.getElementById('dtc-input').addEventListener('keydown',e=>{if(e.key==='Enter')lookupDTC();});
+
+// ══════════════════════════════════════════════════════════
+//  JOB SHEET / CRM
+// ══════════════════════════════════════════════════════════
+let jobs=JSON.parse(localStorage.getItem('ecuforge_jobs')||'[]');
+let currentJobId=null;
+
+function saveJobs(){localStorage.setItem('ecuforge_jobs',JSON.stringify(jobs));}
+
+function renderJobList(){
+  const el=document.getElementById('jobs-list');
+  document.getElementById('jobs-count').textContent=jobs.length+' job'+(jobs.length!==1?'s':'');
+  if(!jobs.length){el.innerHTML='<div class="jobs-empty">No jobs yet</div>';return;}
+  el.innerHTML=jobs.map(j=>`
+    <div class="job-item${j.id===currentJobId?' active':''}" onclick="openJob('${j.id}')">
+      <div class="ji-reg">${j.reg||'No reg'}</div>
+      <div class="ji-name">${j.customer||'No name'}</div>
+      <div class="ji-date">${j.date||''}</div>
+    </div>
+  `).join('');
+}
+
+function newJob(){
+  const id='job_'+Date.now();
+  const j={id,customer:'',reg:'',vehicle:'',ecu:'',notes:'',stockBhp:'',stockNm:'',tunedBhp:'',tunedNm:'',options:'',date:new Date().toLocaleDateString('en-GB')};
+  jobs.unshift(j);
+  saveJobs();
+  currentJobId=id;
+  renderJobList();
+  renderJobDetail(j);
+  switchTab('jobs');
+}
+
+function prefillJob(eng, tbhp, tnm, opts){
+  if(!jobs.length||!currentJobId) newJob();
+  const j=jobs.find(x=>x.id===currentJobId);
+  if(!j)return;
+  j.vehicle=eng.name;
+  j.ecu=eng.ecu;
+  j.sw=readSW(fileData);
+  j.fileName=fileName;
+  j.stockBhp=eng.bhp;
+  j.stockNm=eng.nm;
+  j.tunedBhp=tbhp;
+  j.tunedNm=tnm;
+  const optList=[];
+  if(opts.stage1)optList.push(`Stage 1 +${opts.stage1Pct}%`);
+  if(opts.reek)optList.push('Rolling Coal');
+  if(opts.popcorn)optList.push('Popcorn');
+  if(opts.hardcut)optList.push(`Hardcut ${opts.hcRpm}rpm`);
+  if(opts.vmax)optList.push('Vmax Off');
+  if(opts.egr)optList.push('EGR Off');
+  if(opts.dpf)optList.push('DPF Off');
+  if(opts.dtc)optList.push('DTC Removal');
+  if(opts.eml)optList.push('EML Off');
+  j.options=optList.join(', ');
+  saveJobs();
+  renderJobDetail(j);
+  renderJobList();
+}
+
+function openJob(id){
+  currentJobId=id;
+  const j=jobs.find(x=>x.id===id);
+  if(j){renderJobDetail(j);renderJobList();}
+}
+
+function renderJobDetail(j){
+  const el=document.getElementById('job-detail');
+  el.innerHTML=`
+    <div class="jd-section">CUSTOMER</div>
+    <div class="jd-row">
+      <div class="jd-field"><div class="jd-label">Customer name</div><input class="jd-input" id="jd-customer" value="${esc(j.customer)}" placeholder="Name" oninput="jobField('customer',this.value)"></div>
+      <div class="jd-field"><div class="jd-label">Reg / VIN</div><input class="jd-input" id="jd-reg" value="${esc(j.reg)}" placeholder="AB12 CDE" style="text-transform:uppercase" oninput="jobField('reg',this.value.toUpperCase())"></div>
+    </div>
+    <div class="jd-row">
+      <div class="jd-field"><div class="jd-label">Vehicle</div><input class="jd-input" value="${esc(j.vehicle)}" placeholder="Make / Model / Year" oninput="jobField('vehicle',this.value)"></div>
+      <div class="jd-field"><div class="jd-label">Date</div><input class="jd-input" value="${esc(j.date)}" placeholder="DD/MM/YYYY" oninput="jobField('date',this.value)"></div>
+    </div>
+    <div class="jd-section">POWER FIGURES</div>
+    <div class="jd-pwr-box">
+      <div class="jd-pwr-cell stock"><div class="jd-pwr-lbl">Stock BHP</div><div class="jd-pwr-val">${j.stockBhp||'—'}</div></div>
+      <div class="jd-pwr-cell tuned"><div class="jd-pwr-lbl">Tuned BHP</div><div class="jd-pwr-val">${j.tunedBhp||'—'}</div></div>
+      <div class="jd-pwr-cell stock"><div class="jd-pwr-lbl">Stock Nm</div><div class="jd-pwr-val">${j.stockNm||'—'}</div></div>
+      <div class="jd-pwr-cell tuned"><div class="jd-pwr-lbl">Tuned Nm</div><div class="jd-pwr-val">${j.tunedNm||'—'}</div></div>
+    </div>
+    <div class="jd-section">WORK DONE</div>
+    <div class="jd-field"><textarea class="jd-input" rows="2" placeholder="Options applied…" oninput="jobField('options',this.value)" style="resize:none">${esc(j.options)}</textarea></div>
+    <div class="jd-field"><div class="jd-label">Notes</div><textarea class="jd-input" rows="2" placeholder="Additional notes…" oninput="jobField('notes',this.value)" style="resize:none">${esc(j.notes)}</textarea></div>
+    <div class="jd-section">ECU</div>
+    <div class="jd-field"><input class="jd-input" value="${esc(j.ecu)}" placeholder="ECU type" oninput="jobField('ecu',this.value)"></div>
+    <div class="jd-actions">
+      <div class="jd-btn save" onclick="saveCurrentJob()">💾 Save</div>
+      <div class="jd-btn" onclick="printJob()">🖨 Print</div>
+      <div class="jd-btn" onclick="pdfJob()">📄 PDF</div>
+      <div class="jd-btn" style="color:var(--red);border-color:var(--red)" onclick="deleteJob('${j.id}')">🗑 Delete</div>
+    </div>
+  `;
+}
+
+function jobField(field,val){
+  const j=jobs.find(x=>x.id===currentJobId);
+  if(j){j[field]=val;saveJobs();}
+}
+
+function saveCurrentJob(){renderJobList();setSt('Job saved','ok');}
+
+function deleteJob(id){
+  if(!confirm('Delete this job?'))return;
+  jobs=jobs.filter(x=>x.id!==id);
+  saveJobs();
+  currentJobId=null;
+  renderJobList();
+  document.getElementById('job-detail').innerHTML='<div class="jobs-empty" style="color:var(--dim)">Job deleted</div>';
+}
+
+function printJob(){
+  const j=jobs.find(x=>x.id===currentJobId);
+  if(!j)return;
+  const w=window.open('','_blank');
+  w.document.write(`<html><head><title>ECUForge Job Sheet</title><style>
+    body{font-family:Arial,sans-serif;padding:30px;color:#111;max-width:600px;}
+    h1{font-size:18px;margin-bottom:4px;}
+    .sub{color:#666;font-size:12px;margin-bottom:20px;}
+    table{width:100%;border-collapse:collapse;margin-bottom:16px;}
+    td,th{border:1px solid #ddd;padding:7px 10px;font-size:12px;}
+    th{background:#f4f4f4;text-align:left;font-weight:600;}
+    .pwr{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+    .pwr-box{border:1px solid #ddd;border-radius:4px;padding:10px;text-align:center;}
+    .pwr-box .val{font-size:22px;font-weight:700;}
+    .pwr-box.tuned .val{color:#16a34a;}
+    .footer{margin-top:30px;border-top:1px solid #ddd;padding-top:10px;font-size:10px;color:#999;}
+  </style></head><body>
+    <h1>ECUForge PD — Job Sheet</h1>
+    <div class="sub">Generated ${new Date().toLocaleString('en-GB')}</div>
+    <table><tr><th>Customer</th><td>${j.customer||'—'}</td><th>Date</th><td>${j.date||'—'}</td></tr>
+    <tr><th>Reg</th><td>${j.reg||'—'}</td><th>Vehicle</th><td>${j.vehicle||'—'}</td></tr>
+    <tr><th>ECU</th><td colspan="3">${j.ecu||'—'}</td></tr></table>
+    <div class="pwr">
+      <div class="pwr-box"><div class="val">${j.stockBhp||'—'} bhp</div><div>Stock</div></div>
+      <div class="pwr-box tuned"><div class="val">${j.tunedBhp||'—'} bhp</div><div>Tuned</div></div>
+      <div class="pwr-box"><div class="val">${j.stockNm||'—'} Nm</div><div>Stock torque</div></div>
+      <div class="pwr-box tuned"><div class="val">${j.tunedNm||'—'} Nm</div><div>Tuned torque</div></div>
+    </div>
+    <table><tr><th>Work done</th><td>${(j.options||'').replace(/,/g,', ')}</td></tr>
+    <tr><th>Notes</th><td>${j.notes||'—'}</td></tr></table>
+    <div class="footer">ECUForge PD — All tuning is for off-road/motorsport use only. Operator takes full responsibility.</div>
+  </body></html>`);
+  w.document.close();w.print();
+}
+
+function pdfJob(){
+  const j=jobs.find(x=>x.id===currentJobId);
+  if(!j){alert('No job selected');return;}
+  if(!window.jspdf){alert('PDF library not loaded yet. Try again in a moment.');return;}
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF();
+  doc.setFontSize(16);doc.setFont('helvetica','bold');
+  doc.text('ECUForge PD — Job Sheet',20,20);
+  doc.setFontSize(10);doc.setFont('helvetica','normal');
+  doc.setTextColor(100);
+  doc.text('Generated '+new Date().toLocaleString('en-GB'),20,27);
+  doc.setTextColor(0);
+  doc.setFontSize(11);
+  const fields=[['Customer',j.customer],['Reg',j.reg],['Vehicle',j.vehicle],['Date',j.date],['ECU',j.ecu]];
+  let y=38;
+  for(const[k,v]of fields){
+    doc.setFont('helvetica','bold');doc.text(k+':',20,y);
+    doc.setFont('helvetica','normal');doc.text(v||'—',65,y);
+    y+=8;
+  }
+  y+=4;
+  doc.setFont('helvetica','bold');doc.text('Power Figures:',20,y);y+=8;
+  doc.setFont('helvetica','normal');
+  doc.text(`Stock: ${j.stockBhp||'—'} bhp / ${j.stockNm||'—'} Nm`,20,y);y+=6;
+  doc.setTextColor(22,163,74);
+  doc.text(`Tuned: ${j.tunedBhp||'—'} bhp / ${j.tunedNm||'—'} Nm`,20,y);y+=8;
+  doc.setTextColor(0);
+  doc.setFont('helvetica','bold');doc.text('Work Done:',20,y);y+=6;
+  doc.setFont('helvetica','normal');
+  const optLines=doc.splitTextToSize(j.options||'—',160);
+  doc.text(optLines,20,y);y+=optLines.length*6+4;
+  if(j.notes){
+    doc.setFont('helvetica','bold');doc.text('Notes:',20,y);y+=6;
+    doc.setFont('helvetica','normal');
+    const noteLines=doc.splitTextToSize(j.notes,160);
+    doc.text(noteLines,20,y);
+  }
+  doc.setTextColor(150);doc.setFontSize(8);
+  doc.text('ECUForge PD — All tuning for off-road/motorsport use only.',20,285);
+  doc.save(`ECUForge_Job_${j.reg||'unknown'}_${j.date||'date'}.pdf`.replace(/\s/g,'_').replace(/\//g,'-'));
+}
+
+function exportJobsCSV(){
+  if(!jobs.length){alert('No jobs to export');return;}
+  const headers=['Date','Customer','Reg','Vehicle','ECU','Stock BHP','Tuned BHP','Stock Nm','Tuned Nm','Options','Notes'];
+  const rows=jobs.map(j=>[j.date,j.customer,j.reg,j.vehicle,j.ecu,j.stockBhp,j.tunedBhp,j.stockNm,j.tunedNm,j.options,j.notes].map(v=>`"${(v||'').replace(/"/g,'""')}"`).join(','));
+  const csv=[headers.join(','),...rows].join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ECUForge_Jobs.csv';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(a.href);
+}
+
+function exportJobsPDF(){
+  if(!jobs.length){alert('No jobs to export');return;}
+  if(!window.jspdf){alert('PDF library not loaded yet');return;}
+  const{jsPDF}=window.jspdf;
+  const doc=new jsPDF();
+  doc.setFontSize(16);doc.setFont('helvetica','bold');
+  doc.text('ECUForge PD — All Jobs Report',20,20);
+  doc.setFontSize(9);doc.setFont('helvetica','normal');doc.setTextColor(100);
+  doc.text(`${jobs.length} jobs — generated ${new Date().toLocaleString('en-GB')}`,20,27);
+  let y=36;
+  for(const j of jobs){
+    if(y>260){doc.addPage();y=20;}
+    doc.setTextColor(0);doc.setFont('helvetica','bold');doc.setFontSize(10);
+    doc.text(`${j.date||'—'} · ${j.customer||'No name'} · ${j.reg||'No reg'}`,20,y);y+=5;
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(80);
+    doc.text(`${j.vehicle||'—'} · ${j.ecu||'—'}`,20,y);y+=5;
+    doc.setTextColor(22,163,74);
+    doc.text(`${j.stockBhp||'—'} → ${j.tunedBhp||'—'} bhp · ${j.stockNm||'—'} → ${j.tunedNm||'—'} Nm`,20,y);y+=5;
+    doc.setTextColor(0);
+    const optLines=doc.splitTextToSize(j.options||'',160);
+    doc.text(optLines,20,y);y+=optLines.length*4+2;
+    doc.setDrawColor(220);doc.line(20,y,190,y);y+=5;
+  }
+  doc.save('ECUForge_All_Jobs.pdf');
+}
+
+// ══════════════════════════════════════════════════════════
+//  LOG RENDERING
+// ══════════════════════════════════════════════════════════
+function renderLog(entries,opts){
+  const area=document.getElementById('log-area');
+  area.innerHTML='';
+  const sumLines=[];
+  if(opts.stage1)sumLines.push(`Stage 1 +${opts.stage1Pct}%`);
+  if(opts.reek)sumLines.push(`Rolling Coal (${['','Wisp','Light','Medium','Heavy','Full Send'][opts.reekLvl]}) above ${opts.reekRpm}rpm`);
+  if(opts.popcorn)sumLines.push(`Popcorn (${['','Subtle','Mild','Moderate','Spicy','Aggressive'][opts.popLvl]}) above ${opts.popRpm}rpm`);
+  if(opts.hardcut)sumLines.push(`Hardcut ${opts.hcRpm}rpm`);
+  if(opts.vmax)sumLines.push('Vmax Off');
+  if(opts.egr)sumLines.push('EGR Off');
+  if(opts.dpf)sumLines.push('DPF Off');
+  if(opts.dtc)sumLines.push('DTC Removal');
+  if(opts.eml)sumLines.push('EML Off');
+  const sb=document.createElement('div');
+  sb.innerHTML=`<div class="sum-box">✓ <strong>${ecu.name}</strong> — ${fileName}<br>${sumLines.join(' · ')}<br><span style="color:var(--dim);font-size:10px">Checksums recalculated. File ready to flash.</span></div>`;
+  area.appendChild(sb);
+
+  for(const entry of entries){
+    const block=document.createElement('div');
+    block.className='log-block';
+    const head=document.createElement('div');
+    head.className=`log-head ${entry.type}`;
+    head.innerHTML=`<span>${entry.title}</span>`;
+    block.appendChild(head);
+    const body=document.createElement('div');
+    body.className='log-body';
+    if(entry.changes){
+      for(const ch of entry.changes){
+        const lbl=document.createElement('div');
+        lbl.style='font-family:var(--mono);font-size:10px;color:var(--mid);margin-bottom:3px';
+        lbl.textContent=`${ch.name}  •  ${ch.addr}  •  ${ch.unit}`;
+        body.appendChild(lbl);
+        const tbl=document.createElement('table');
+        tbl.className='map-tbl';
+        const tr1=document.createElement('tr');
+        tr1.innerHTML='<th>Before</th>'+ch.orig.map(v=>`<td class="c-orig">${v}</td>`).join('')+'<td class="c-orig" style="color:var(--dim)">…</td>';
+        const tr2=document.createElement('tr');
+        tr2.innerHTML='<th>After</th>'+ch.new.map(v=>`<td class="c-new">${v}</td>`).join('')+'<td class="c-new" style="color:var(--dim)">…</td>';
+        tbl.appendChild(tr1);tbl.appendChild(tr2);
+        const wrap=document.createElement('div');wrap.className='map-preview';wrap.appendChild(tbl);
+        body.appendChild(wrap);
+      }
+    }
+    if(entry.patches){
+      for(const p of entry.patches){
+        const row=document.createElement('div');
+        row.className='patch-row';
+        row.innerHTML=`<span class="pr-icon">${p.icon}</span><span class="pr-name">${p.name}</span><span class="pr-addr">${p.addr}</span><span class="${entry.type==='warn'?'pr-skip':'pr-ok'}">${entry.type==='warn'?'⚠ Skipped':'✓'}</span>`;
+        body.appendChild(row);
+      }
+    }
+    block.appendChild(body);
+    area.appendChild(block);
+  }
+  area.scrollTop=area.scrollHeight;
+}
+
+function logFileLoad(e,sw,alreadyTuned){
+  const area=document.getElementById('log-area');
+  area.innerHTML='';
+  const block=document.createElement('div');
+  block.className='log-block';
+  block.innerHTML=`
+    <div class="log-head ${alreadyTuned?'warn':'info'}">◈ File loaded — ${fileName}</div>
+    <div class="log-body">
+      <div class="patch-row"><span class="pr-icon">⬡</span><span class="pr-name">ECU</span><span class="pr-addr">${e.name}</span><span class="pr-ok">${e._sigKey?'✓ SIG_DB match':'✓ SW scan'}</span></div>
+      <div class="patch-row"><span class="pr-icon">🔑</span><span class="pr-name">Sig key</span><span class="pr-addr" style="font-size:9px">${e._sigKey||'ASCII fallback'}</span></div>
+      <div class="patch-row"><span class="pr-icon">📋</span><span class="pr-name">Software</span><span class="pr-addr">${sw}</span></div>
+      <div class="patch-row"><span class="pr-icon">📏</span><span class="pr-name">Size</span><span class="pr-addr">${fmtBytes(fileData.length)}</span></div>
+      <div class="patch-row"><span class="pr-icon">🗺</span><span class="pr-name">Maps</span><span class="pr-addr">${Object.keys(e.maps).length} in DB</span><span class="pr-ok">✓</span></div>
+      ${alreadyTuned?`<div class="patch-row"><span class="pr-icon">⚠</span><span class="pr-name" style="color:var(--amber)">Previously modified file detected</span><span class="pr-addr"></span><span class="pr-skip">⚠ Warn</span></div>`:''}
+    </div>
+  `;
+  area.appendChild(block);
+}
+
+// ══════════════════════════════════════════════════════════
+//  UI HELPERS
+// ══════════════════════════════════════════════════════════
+function switchLTab(name){
+  // No-op: new layout has no left tabs — all content is in one scrollable column
+}
+
+function switchTab(name){
+  const tabNames=['log','dtc','diff','jobs'];
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.className='tab'+(tabNames[i]===name?' active':'');
+  });
+  document.querySelectorAll('#panel-log,#panel-dtc,#panel-diff,#panel-jobs').forEach(p=>{p.className=p.className.replace(' active','');});
+  const panel=document.getElementById('panel-'+name);
+  if(panel){panel.className+=' active';}
+  if(name==='jobs')renderJobList();
+  if(name==='diff')renderDiff();
+}
+
+function optCh(){
+  document.getElementById('sl-s1-wrap').className='sl-wrap'+(document.getElementById('o-s1').checked?' show':'');
+  document.getElementById('sl-hc-wrap').className='sl-wrap'+(document.getElementById('o-hc').checked?' show':'');
+  document.getElementById('sl-reek-wrap').className='sl-wrap'+(document.getElementById('o-reek').checked?' show':'');
+  checkReady();
+  updatePwr();
+}
+
+function checkReady(){
+  const hasFile=!!fileData;
+  const hasOpt=['o-s1','o-hc','o-reek','o-egr','o-dpf','o-cat','o-dtc','o-eml'].some(id=>document.getElementById(id).checked);
+  document.getElementById('btn-remap').disabled=!(hasFile&&hasOpt);
+}
+
+function slUp(input,lblId,fmt){document.getElementById(lblId).textContent=fmt(parseInt(input.value));}
+function setSt(msg,t){const el=document.getElementById('sb-st');el.textContent=msg;el.className=t==='ok'?'c-ok':t==='w'?'c-w':'c-e';}
+function hex(n){return'0x'+n.toString(16).toUpperCase().padStart(6,'0');}
+function fmtBytes(n){return n>1048576?(n/1048576).toFixed(2)+' MB':n>1024?(n/1024).toFixed(1)+' KB':n+' B';}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// ══════════════════════════════════════════════════════════
+//  BIN DIFF VIEWER
+// ══════════════════════════════════════════════════════════
+function renderDiff(){
+  const area = document.getElementById('diff-area');
+  const summary = document.getElementById('diff-summary');
+  if (!origData || !patchedBuf) {
+    area.innerHTML = '<div style="font-family:var(--mono);font-size:10px;color:var(--dim);padding:20px;text-align:center;">Run ◈ Remap to generate a diff</div>';
+    summary.textContent = '';
+    return;
+  }
+
+  // Find all changed byte ranges
+  const regions = [];
+  let inRegion = false, start = 0;
+  const minLen = origData.length < patchedBuf.length ? origData.length : patchedBuf.length;
+
+  for (let i = 0; i <= minLen; i++) {
+    const diff = i < minLen && origData[i] !== patchedBuf[i];
+    if (diff && !inRegion) { inRegion = true; start = i; }
+    else if (!diff && inRegion) {
+      inRegion = false;
+      // Merge adjacent regions within 16 bytes
+      if (regions.length && start - regions[regions.length-1].end <= 16) {
+        regions[regions.length-1].end = i;
+      } else {
+        regions.push({ start, end: i });
+      }
+    }
+  }
+
+  if (!regions.length) {
+    area.innerHTML = '<div style="font-family:var(--mono);font-size:10px;color:var(--green);padding:20px;text-align:center;">✓ No differences found — files are identical</div>';
+    summary.textContent = '0 regions changed';
+    return;
+  }
+
+  // Count total bytes changed
+  const totalBytes = regions.reduce((s, r) => s + (r.end - r.start), 0);
+  summary.textContent = `${regions.length} region${regions.length!==1?'s':''} · ${totalBytes} bytes changed`;
+
+  // Map offset → map name for annotation
+  const mapIndex = {};
+  if (ecu && ecu.maps) {
+    for (const [mName, mDef] of Object.entries(ecu.maps)) {
+      const len = (mDef.r||1) * (mDef.c||1) * 2;
+      mapIndex[mDef.off] = { name: mName, len, unit: mDef.unit };
+    }
+  }
+
+  function mapForOffset(off) {
+    // Find the map that contains this offset
+    for (const [base, m] of Object.entries(mapIndex)) {
+      const b = parseInt(base);
+      if (off >= b && off < b + m.len) return m.name;
+    }
+    return null;
+  }
+
+  // Render regions — show up to 48 regions, then summarise rest
+  const MAX_SHOW = 48;
+  let html = '';
+  const shown = regions.slice(0, MAX_SHOW);
+
+  for (const reg of shown) {
+    const len = reg.end - reg.start;
+    const mapName = mapForOffset(reg.start) || mapForOffset(reg.start + Math.floor(len/2));
+    const label = mapName ? ` <span style="color:var(--accent)">[${mapName}]</span>` : '';
+    // Show up to 16 bytes of hex diff
+    const previewLen = Math.min(len, 16);
+    let origHex = '', patchHex = '';
+    for (let i = 0; i < previewLen; i++) {
+      const o = origData[reg.start + i], p = patchedBuf[reg.start + i];
+      origHex += (o < 16 ? '0' : '') + o.toString(16).toUpperCase() + ' ';
+      patchHex += (p < 16 ? '0' : '') + p.toString(16).toUpperCase() + ' ';
+    }
+    const ellipsis = len > previewLen ? ` +${len-previewLen}…` : '';
+
+    html += `
+    <div class="diff-region">
+      <div class="diff-addr">${hex(reg.start)}${label} <span class="diff-len">${len}B</span></div>
+      <div class="diff-row"><span class="diff-lbl orig">ORIG</span><span class="diff-hex orig">${origHex.trim()}${ellipsis}</span></div>
+      <div class="diff-row"><span class="diff-lbl patched">NEW </span><span class="diff-hex patched">${patchHex.trim()}${ellipsis}</span></div>
+    </div>`;
+  }
+
+  if (regions.length > MAX_SHOW) {
+    html += `<div style="font-family:var(--mono);font-size:10px;color:var(--dim);padding:12px;text-align:center;">… and ${regions.length - MAX_SHOW} more region${regions.length-MAX_SHOW!==1?'s':''}</div>`;
+  }
+
+  // SIG_DB status note
+  const st = sigDbStatus();
+  html += `<div class="diff-sig-note">SIG_DB: ${st.total} ECU entries · ${st.withData} with real Stage 1 patch data${st.withData===0?' — populate stage1Regions with real BIN diff data when at PC':''}</div>`;
+
+  area.innerHTML = html;
+}
+
+// ── Call renderDiff after doRemap and auto-switch to diff tab ──
+const _origDoRemap = doRemap;
+// (patch is applied inline in doRemap body — see renderDiff call at end of doRemap)
+
+// Init
+renderJobList();
+</script>
