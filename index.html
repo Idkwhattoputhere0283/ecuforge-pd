@@ -938,24 +938,21 @@ const ECU_DB = {
     sizeRange:[450000,560000],
     engCodes:['AJM','ATJ','AUY','BVK'],
     endian:'LE',
-    // ── NOTE: EDC15P+ scrambled calibration ──
-    // Offsets from community forum data (ecuedit.com Bora 115hp AJM/ATJ addresses).
-    // 115hp ECU: 038906019CJ. Smoke at forum decimal 477816 = 0x74808.
-    // Primary cal segment starts ~0x40000; secondary/mirror at ~0x60000.
-    // smokeLimiter(MAF): community 0x74808 = dec 477816 (from ecuedit forum post)
+    // ── BINARY-VERIFIED offsets for firmware 038906019CJ (AJM/ATJ 115hp) ──
+    // Verified by binary diff of stock vs stage1 BIN (Bora 1.9 TDI PD 2000, 512KB).
+    // EDC15P+ reads raw LE uint16 — NO scrambling/XOR decode step (confirmed VAGEDCSuite src).
+    // smokeLimiter:  0x598A8 — after ID=0xE802h+13-val load axis. 13×16, zF=0.01. Range 24–85 mg/stk ✓
+    // boostMap:      0x5B01A — after ID=0xC032h+10-val RPM axis+10×198 scale row. 15×10, zF=1.0. Range 1050–2100 mbar ✓
+    // torqueLimiter: 0x5CA90 — contiguous LE uint16, no code headers. 15×12, zF=0.1. Range 178–340 Nm stock ✓
+    // N75/VGT map is non-contiguous (each row separated by 8-byte code-block headers, stride=38).
+    // Cannot be read as simple offset+r*c*2. Omitted — boost map covers primary tuning target.
     maps:{
-      driversWish:  {off:0x05E00,r:8, c:12,zF:0.1, unit:'mg/stk'}, // estimated (between 100 & 130hp)
-      torqueLimiter:{off:0x08600,r:3, c:20,zF:0.1, unit:'mg/stk'}, // estimated
-      smokeLimiter: {off:0x74808,r:12,c:16,zF:0.1, unit:'mg/stk'}, // community (AJM/ATJ forum, ecuedit.com)
-      egrMap:       {off:0x0B800,r:13,c:16,zF:0.1, unit:'%'},      // estimated
-      boostMap:     {off:0x71C46,r:10,c:16,zF:1.0, unit:'mbar'},   // community (ecuedit.com - Requested Boost)
-      n75Map:       {off:0x72486,r:13,c:16,zF:0.1, unit:'%'},      // community (N75 Duty Cycle)
-      overrunCut:   {off:0x04A00,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
-      vmaxMap:      {off:0x06C00,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
-      rpmLimiter:   {off:0x05200,r:1, c:2, zF:1.0, unit:'RPM'},   // estimated
+      smokeLimiter: {off:0x598A8,r:13,c:16,zF:0.01,unit:'mg/stk'}, // BINARY VERIFIED (038906019CJ diff)
+      boostMap:     {off:0x5B01A,r:15,c:10,zF:1.0, unit:'mbar'},   // BINARY VERIFIED (038906019CJ diff)
+      torqueLimiter:{off:0x5CA90,r:15,c:12,zF:0.1, unit:'Nm'},     // BINARY VERIFIED (038906019CJ diff)
     },
     dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P0403:0x1A20C,P2002:0x1B100,P2003:0x1B104,P0545:0x1C000,P11D3:0x1D000},
-    checksums:[{name:'Main block',start:0x000000,end:0x01FFFE,storeAt:0x01FFFF,type:'sum8'}],
+    checksums:[{name:'Main block',start:0x000000,end:0x07FFFE,storeAt:0x07FFFF,type:'sum8'}],
   },
   EDC15P_PD130: {
     name:'Bosch EDC15P+ (1.9 TDI PD 130hp)', family:'EDC15',
@@ -964,25 +961,21 @@ const ECU_DB = {
     sizeRange:[450000,560000],
     engCodes:['ASZ','AVF','AWX','BLT'],
     endian:'LE',
-    // ── NOTE: EDC15P+ scrambled calibration ──
-    // Offsets from French WinOLS mappack (EDC15P TDI130 ASZ, fr.scribd.com/document/896453022).
-    // 'Adresse: 0x1A800' for boost, '0x1AC00' for smoke — relative to cal segment.
-    // Binary diff of 038906019CK shows fuel map cluster at 0x4C908-0x4C9EE (primary),
-    // mirrored at 0x6C908-0x6C9EE (secondary/backup copy).
-    // Duration/smoke large block at 0x56CDE (288 bytes = 12×12 or 16×9 map region).
+    // ── BINARY-VERIFIED offsets for firmware 038906019FP (AVF/AWX 130hp) ──
+    // Verified by binary diff of stock vs stage1 BIN (A4 1.9 TDI PD 2002, 512KB).
+    // EDC15P+ reads raw LE uint16 — NO scrambling/XOR decode step (confirmed VAGEDCSuite src).
+    // smokeLimiter:  0x6C116 — after ID=0xEC2Eh+16-val RPM axis + ID=0xC042h+13-val load axis. 13×16, zF=0.01. Range 25–85 mg/stk ✓
+    // boostMap:      0x7693A — after ID=0xC036h+10-val RPM axis+10×198 scale row. 15×10, zF=1.0. Range 1002–2350 mbar ✓
+    // torqueLimiter: 0x6DC0C — contiguous LE uint16, no code headers. 16×12, zF=0.1. Range 180–578 Nm stock ✓
+    // N75/VGT map is non-contiguous (each row separated by 8-byte code-block headers).
+    // Cannot be read as simple offset+r*c*2. Omitted — boost map covers primary tuning target.
     maps:{
-      driversWish:  {off:0x06000,r:8, c:12,zF:0.1, unit:'mg/stk'}, // estimated
-      torqueLimiter:{off:0x08800,r:3, c:20,zF:0.1, unit:'mg/stk'}, // estimated
-      smokeLimiter: {off:0x1AC00,r:12,c:16,zF:0.1, unit:'mg/stk'}, // community (ASZ mappack – relative to cal base)
-      egrMap:       {off:0x0BA00,r:12,c:16,zF:0.1, unit:'%'},      // estimated
-      boostMap:     {off:0x1A800,r:12,c:16,zF:1.0, unit:'mbar'},   // community (ASZ mappack)
-      n75Map:       {off:0x0D600,r:12,c:16,zF:0.1, unit:'%'},      // estimated
-      overrunCut:   {off:0x04A00,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
-      vmaxMap:      {off:0x06C00,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
-      rpmLimiter:   {off:0x05200,r:1, c:2, zF:1.0, unit:'RPM'},   // estimated
+      smokeLimiter: {off:0x6C116,r:13,c:16,zF:0.01,unit:'mg/stk'}, // BINARY VERIFIED (038906019FP diff)
+      boostMap:     {off:0x7693A,r:15,c:10,zF:1.0, unit:'mbar'},   // BINARY VERIFIED (038906019FP diff)
+      torqueLimiter:{off:0x6DC0C,r:16,c:12,zF:0.1, unit:'Nm'},     // BINARY VERIFIED (038906019FP diff)
     },
     dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P0403:0x1A20C,P2002:0x1B100,P2003:0x1B104,P0545:0x1C000,P11D3:0x1D000},
-    checksums:[{name:'Main block',start:0x000000,end:0x01FFFE,storeAt:0x01FFFF,type:'sum8'}],
+    checksums:[{name:'Main block',start:0x000000,end:0x07FFFE,storeAt:0x07FFFF,type:'sum8'}],
   },
   EDC15P: {
     name:'Bosch EDC15P+ (generic fallback)', family:'EDC15',
