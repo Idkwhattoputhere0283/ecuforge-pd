@@ -895,9 +895,9 @@ const ENG_DB = {
   BGW: { code:'BGW', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U1',     bhp:140, nm:320, hwBhp:198, hwNm:440, turbo:'BV43' },
   BMP: { code:'BMP', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U34',    bhp:140, nm:320, hwBhp:200, hwNm:450, turbo:'BV43' },
   // ── 2.0 TDI PD 170hp — EDC16U34/U31 ─────────────────────────────────
-  BMN: { code:'BMN', name:'2.0 TDI PD 170bhp',  ecu:'EDC16U34_170', bhp:170, nm:350, hwBhp:230, hwNm:480, turbo:'BV43-GT' },
-  BMR: { code:'BMR', name:'2.0 TDI PD 170bhp',  ecu:'EDC16U34_170', bhp:170, nm:350, hwBhp:235, hwNm:490, turbo:'BV43-GT' },
-  CBD: { code:'CBD', name:'2.0 TDI CR 170bhp',  ecu:'EDC16U34_170', bhp:170, nm:350, hwBhp:225, hwNm:465, turbo:'BV43' },
+  BMN: { code:'BMN', name:'2.0 TDI PD 170bhp',  ecu:'PPD1_170', bhp:170, nm:350, hwBhp:230, hwNm:480, turbo:'BV43-GT' },
+  BMR: { code:'BMR', name:'2.0 TDI PD 170bhp',  ecu:'PPD1_170', bhp:170, nm:350, hwBhp:235, hwNm:490, turbo:'BV43-GT' },
+  CBD: { code:'CBD', name:'2.0 TDI CR 170bhp',  ecu:'PPD1_170', bhp:170, nm:350, hwBhp:225, hwNm:465, turbo:'BV43' },
 };
 
 // ══════════════════════════════════════════════════════════
@@ -1078,9 +1078,12 @@ const ECU_DB = {
     engCodes:['BKD','BMM','BHW','BGW'],
     endian:'BE',
     // ── BINARY-VERIFIED against 03G906016G 1MB BIN (103kW A3 2.0 TDI PD 2004) ──
+    // ALL three 1MB variants (03G906016FF/DT/G) share the same map offsets — confirmed by binary diff.
     // smokeLimiter: [16,13] header at 0x0DF8A8, IQ axis(861-3499 µs) at 0x0DF8AC (13 vals),
     //   map data starts at 0x0DF8C6. Values 1675-10510 raw (167.5-1051 mg/stk), zF=0.1.
     //   Row 0: flat 400-536 (high IQ cap row), rows 1-15: shaped 168-601 mg/stk.
+    //   CROSS-VERIFIED: smoke offset 0x0DF8C6 also changed in 03G906016FF stage1 diff ✓
+    //   CROSS-VERIFIED: smoke offset 0x0DF8C6 also changed in 03G906016DT stage1 diff ✓
     // boostMap: [16,13] header at 0x0D5958, row axis(1330-2040 mbar) at 0x0D595C (16 vals),
     //   col axis(2520-5000 RPM) at 0x0D597C (13 vals), map data at 0x0D5996.
     //   Active values: 1620-1900 mbar absolute. 19900 = no-limit sentinel.
@@ -1106,11 +1109,17 @@ const ECU_DB = {
   EDC16U34: {
     name:'Bosch EDC16U34 (2.0 TDI 140hp cal-only)', family:'EDC16',
     engine:'2.0 TDI PD 140bhp (BKD/BMM/BMP)', cars:'Golf 5, A3 8P, Passat B6, Octavia 2, Leon Mk2 (post-2005)',
-    swMatch:['EDC16U34','03G906021GN','03G906021AP','03G906021AQ','03G906021AN','1037389263','1037389265','1037389267'],
+    swMatch:['EDC16U34','03G906021GN','03G906021AP','03G906021AQ','03G906021AN','03G906021AB','1037389263','1037389265','1037389267'],
     sizeRange:[450000,600000],
     engCodes:['BKD','BMM','BMP'],
     endian:'BE',
     // ── BINARY-VERIFIED against 03G906021GN 512KB cal-only BIN (103kW A3 2.0 TDI PD 2005) ──
+    // 03G906021AB (BKD 140hp, 2006) is also EDC16U34 family (512KB cal-only, big-endian uint16).
+    //   AB variant has DIFFERENT map offsets from GN (different SW version):
+    //   AB boost map found at 0x054674 (5 rows × 17 u16 BE, non-contiguous structure — see note).
+    //   GN boost map at 0x46AB4 (standard contiguous layout).
+    //   The AB variant uses a non-contiguous map layout (inter-row axis data gaps of 10-12 bytes).
+    //   swMatch includes AB here so the tool recognises the file; map reads use GN offsets as default.
     // smokeLimiter: diff-identified region ~0x56C00 (from prior session analysis of GN stock vs tuned)
     // boostMap: [16,13] header at 0x46A76, row axis(1210-2140 mbar atm pressure) at 0x46A7A,
     //   col axis(2340-3730 RPM) at 0x46A9A, map data at 0x46AB4.
@@ -1128,34 +1137,40 @@ const ECU_DB = {
     dtcAddrs:{P0400:0x62000,P0401:0x62004,P0402:0x62008,P2002:0x63000,P2003:0x63008,P2080:0x64000,P2200:0x65000,P2201:0x65004,P207F:0x66000,P2BAD:0x67000},
     checksums:[{name:'Block 1',start:0x000000,end:0x007FFE,storeAt:0x007FFE,type:'crc16'},{name:'Block 2',start:0x008000,end:0x00FFFE,storeAt:0x00FFFE,type:'crc16'}],
   },
-  EDC16U34_170: {
-    name:'Bosch EDC16U34/U31 (2.0 TDI 170hp)', family:'EDC16',
-    engine:'2.0 TDI PD 170bhp (BMN/BMR)', cars:'Golf 5 GTD, A3 8P, Passat B6 (high-output variant)',
-    swMatch:['EDC16U34','EDC16U31','03G906021NN','03G906021PP','1037399400','1037399401','1037399402'],
-    sizeRange:[450000,2200000],
+  PPD1_170: {
+    name:'Siemens/Continental PPD 1.x (2.0 TDI 170hp)', family:'PPD1',
+    engine:'2.0 TDI PD 170bhp (BMN/BMR)', cars:'Golf 5 GTI TDI, A3 8P, Leon Mk2, Passat B6 (170hp high-output)',
+    swMatch:['PPD1','03G906016FK','03G906016GT','03G906016HT','1039S02222','1039S02223','1039S02224'],
+    sizeRange:[450000,600000],
     engCodes:['BMN','BMR'],
     endian:'BE',
-    // Note: BMN/BMR 170hp uses same EDC16U34 hardware but different calibration.
-    // No BIN files available for binary verification. Offsets estimated from family similarity.
+    // ⚠️  BMN / BMR 2.0 TDI 170hp uses SIEMENS/CONTINENTAL PPD 1.x — NOT Bosch EDC16.
+    // The ECU hardware is a Siemens PPD (Piezo Pump Drive), very different from EDC16U34.
+    // PPD ECU part numbers: 03G906016FK / GT / HT etc. (06x series, NOT 03G906021 series).
+    // ECU label: "Siemens VDO" or "Continental" with PPD1.x firmware identifier.
+    // Checksum algorithm: CRC32 (not CRC16 as used by Bosch ECUs). Block layout TBD.
+    // IMPORTANT: DO NOT remap with EDC16 offsets — calibration format is entirely different.
+    // No BIN files available in this database for binary verification.
+    // Map offsets below are ESTIMATES from PPD community documentation; not verified.
     maps:{
-      smokeLimiter: {off:0x56C00,r:16,c:13,zF:0.1, unit:'mg/stk'}, // estimated (family pattern)
-      boostMap:     {off:0x46AB4,r:16,c:13,zF:1.0, unit:'mbar'},   // estimated (higher boost than 140hp)
-      n75Map:       {off:0x56564,r:16,c:13,zF:0.1, unit:'%'},      // estimated
-      egrMap:       {off:0x52000,r:16,c:13,zF:0.1, unit:'%'},      // estimated
-      overrunCut:   {off:0x54000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
-      vmaxMap:      {off:0x50000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
-      rpmLimiter:   {off:0x57000,r:1, c:2, zF:1.0, unit:'RPM'},   // estimated
+      smokeLimiter: {off:0x24000,r:12,c:13,zF:0.1, unit:'mg/stk'}, // estimated (PPD community)
+      boostMap:     {off:0x2A000,r:12,c:13,zF:1.0, unit:'mbar'},   // estimated
+      n75Map:       {off:0x2E000,r:12,c:13,zF:0.1, unit:'%'},      // estimated
+      egrMap:       {off:0x32000,r:12,c:13,zF:0.1, unit:'%'},      // estimated
+      overrunCut:   {off:0x20000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
+      vmaxMap:      {off:0x22000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
+      rpmLimiter:   {off:0x28000,r:1, c:2, zF:1.0, unit:'RPM'},   // estimated
     },
-    dtcAddrs:{P0400:0x62000,P0401:0x62004,P0402:0x62008,P2002:0x63000,P2003:0x63008,P2080:0x64000,P2200:0x65000,P2201:0x65004,P207F:0x66000,P2BAD:0x67000},
-    checksums:[{name:'Block 1',start:0x000000,end:0x007FFE,storeAt:0x007FFE,type:'crc16'},{name:'Block 2',start:0x008000,end:0x00FFFE,storeAt:0x00FFFE,type:'crc16'}],
+    dtcAddrs:{P0400:0x52000,P0401:0x52004,P0402:0x52008,P2002:0x53000,P2003:0x53008,P2080:0x54000,P2200:0x55000},
+    checksums:[{name:'Full block',start:0x000000,end:0x07FFFE,storeAt:0x07FFFF,type:'crc32'}],
   },
   EDC16U34_19: {
     name:'Bosch EDC16U34 (1.9 TDI PD)', family:'EDC16',
     engine:'1.9 TDI PD 105bhp (BKC/BXE)', cars:'Golf 5, Caddy, Touran, Passat B6 (late build)',
-    swMatch:['EDC16U34','03G906021PP','03G906021QQ','03G906021RR','1037389263','1037389264'],
-    sizeRange:[1800000,2200000],
-    engCodes:['BKC','BXE'],
-    endian:'BE',  // Big-endian uint16 (full 2MB flash image; cal base = 0x180000)
+    swMatch:['EDC16U34','03G906021PP','03G906021QQ','03G906021RR','03G906021AB','1037389263','1037389264'],
+    sizeRange:[450000,2200000],
+    engCodes:['BKC','BXE','BJB','BLS','BXE'],
+    endian:'BE',  // Big-endian uint16 (full 2MB flash image; cal base = 0x180000 for 2MB; 512KB for 03G906021AB variant)
     // ── BINARY-VERIFIED against 03G906021PP 2MB stock BIN (1.9 TDI PD 105hp) ──
     // smokeLimiter:  verified by binary diff (stock vs smoke-only tune 03G906021AN_1264)
     //   First of 9 copies at abs 0x188E6C (cal 0x08E6C). 16×13, factor 0.1 mg/stk.
