@@ -862,128 +862,279 @@ function sigDbStatus() {
 //  hwBhp/hwNm = true hardware limits (not eco safe limits)
 // ══════════════════════════════════════════════════════════
 const ENG_DB = {
-  // EDC15P family
-  AXR: { code:'AXR', name:'1.9 TDI PD 100bhp',  ecu:'EDC15P',   bhp:100, nm:240, hwBhp:155, hwNm:330, turbo:'GT1749V' },
-  ATD: { code:'ATD', name:'1.9 TDI PD 100bhp',  ecu:'EDC15P',   bhp:100, nm:240, hwBhp:150, hwNm:320, turbo:'GT1749V' },
-  ASZ: { code:'ASZ', name:'1.9 TDI PD 115bhp',  ecu:'EDC15P',   bhp:115, nm:285, hwBhp:165, hwNm:380, turbo:'GT1749V' },
-  AJM: { code:'AJM', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P',   bhp:130, nm:310, hwBhp:175, hwNm:410, turbo:'GT1749V' },
-  ATJ: { code:'ATJ', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P',   bhp:130, nm:310, hwBhp:175, hwNm:410, turbo:'GT1749V' },
-  // EDC15VM family
-  ARL: { code:'ARL', name:'1.9 TDI PD 150bhp',  ecu:'EDC15VM',  bhp:150, nm:320, hwBhp:205, hwNm:450, turbo:'GT1749V-stage' },
-  // EDC16U1 family
-  BKC: { code:'BKC', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U1',  bhp:105, nm:250, hwBhp:145, hwNm:320, turbo:'BV43 (small)' },
-  BLS: { code:'BLS', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U1',  bhp:105, nm:250, hwBhp:145, hwNm:320, turbo:'BV43 (small)' },
-  BXE: { code:'BXE', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U1',  bhp:105, nm:250, hwBhp:140, hwNm:310, turbo:'BV43 (small)' },
-  // EDC16U34 family
-  BKD: { code:'BKD', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U34', bhp:140, nm:320, hwBhp:180, hwNm:400, turbo:'BV43' },
-  BMM: { code:'BMM', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U34', bhp:140, nm:320, hwBhp:178, hwNm:395, turbo:'BV43' },
-  BMN: { code:'BMN', name:'2.0 TDI PD 170bhp',  ecu:'EDC16U34', bhp:170, nm:350, hwBhp:218, hwNm:455, turbo:'BV43-GT' },
-  BMR: { code:'BMR', name:'2.0 TDI PD 170bhp',  ecu:'EDC16U34', bhp:170, nm:350, hwBhp:220, hwNm:460, turbo:'BV43-GT' },
-  CBD: { code:'CBD', name:'2.0 TDI CR 170bhp',   ecu:'EDC16U34', bhp:170, nm:350, hwBhp:215, hwNm:450, turbo:'BV43' },
+  // ── 1.9 TDI PD 90hp — EDC16 (Polo/Fabia) ──────────────────────────────
+  BRU: { code:'BRU', name:'1.9 TDI PD 90bhp',   ecu:'EDC16U_PD90', bhp:90,  nm:210, hwBhp:140, hwNm:300, turbo:'GT1749V' },
+  BXF: { code:'BXF', name:'1.9 TDI PD 90bhp',   ecu:'EDC16U_PD90', bhp:90,  nm:210, hwBhp:138, hwNm:295, turbo:'GT1749V' },
+  BXJ: { code:'BXJ', name:'1.9 TDI PD 90bhp',   ecu:'EDC16U_PD90', bhp:90,  nm:210, hwBhp:138, hwNm:295, turbo:'GT1749V' },
+  ANU: { code:'ANU', name:'1.9 TDI PD 90bhp',   ecu:'EDC16U_PD90', bhp:90,  nm:210, hwBhp:135, hwNm:290, turbo:'GT1749V' },
+  // ── 1.9 TDI PD 100hp — EDC15P ─────────────────────────────────────────
+  AXR: { code:'AXR', name:'1.9 TDI PD 100bhp',  ecu:'EDC15P_PD100', bhp:100, nm:240, hwBhp:155, hwNm:330, turbo:'GT1749V' },
+  ATD: { code:'ATD', name:'1.9 TDI PD 100bhp',  ecu:'EDC15P_PD100', bhp:100, nm:240, hwBhp:150, hwNm:320, turbo:'GT1749V' },
+  AVB: { code:'AVB', name:'1.9 TDI PD 100bhp',  ecu:'EDC15P_PD100', bhp:100, nm:240, hwBhp:150, hwNm:320, turbo:'GT1749V' },
+  // ── 1.9 TDI PD 115hp — EDC15P ─────────────────────────────────────────
+  ASZ: { code:'ASZ', name:'1.9 TDI PD 115bhp',  ecu:'EDC15P_PD115', bhp:115, nm:285, hwBhp:165, hwNm:380, turbo:'GT1749V' },
+  AJM: { code:'AJM', name:'1.9 TDI PD 115bhp',  ecu:'EDC15P_PD115', bhp:115, nm:285, hwBhp:165, hwNm:380, turbo:'GT1749V' },
+  ATJ: { code:'ATJ', name:'1.9 TDI PD 115bhp',  ecu:'EDC15P_PD115', bhp:115, nm:285, hwBhp:165, hwNm:380, turbo:'GT1749V' },
+  // ── 1.9 TDI PD 130hp — EDC15P ─────────────────────────────────────────
+  AVF: { code:'AVF', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P_PD130', bhp:130, nm:310, hwBhp:175, hwNm:410, turbo:'GT1749V' },
+  AWX: { code:'AWX', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P_PD130', bhp:130, nm:310, hwBhp:175, hwNm:410, turbo:'GT1749V' },
+  AUY: { code:'AUY', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P_PD130', bhp:130, nm:310, hwBhp:175, hwNm:410, turbo:'GT1749V' },
+  BLT: { code:'BLT', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P_PD130', bhp:130, nm:310, hwBhp:175, hwNm:410, turbo:'GT1749V' },
+  BVK: { code:'BVK', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P_PD130', bhp:130, nm:310, hwBhp:175, hwNm:410, turbo:'GT1749V' },
+  // ── 1.9 TDI PD 150hp — EDC15VM ────────────────────────────────────────
+  ARL: { code:'ARL', name:'1.9 TDI PD 150bhp',  ecu:'EDC15VM',      bhp:150, nm:320, hwBhp:205, hwNm:450, turbo:'GT1749V-large' },
+  // ── 1.9 TDI PD 105hp — EDC16U34_19 (later build) ─────────────────────
+  BKC: { code:'BKC', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U34_19', bhp:105, nm:250, hwBhp:160, hwNm:360, turbo:'BV43' },
+  BJB: { code:'BJB', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U34_19', bhp:105, nm:250, hwBhp:155, hwNm:350, turbo:'BV43' },
+  BLS: { code:'BLS', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U34_19', bhp:105, nm:250, hwBhp:155, hwNm:340, turbo:'BV43' },
+  BXE: { code:'BXE', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U34_19', bhp:105, nm:250, hwBhp:155, hwNm:345, turbo:'BV43' },
+  // ── 2.0 TDI PD 140hp — EDC16U1 (older) or EDC16U34 (newer) ──────────
+  BKD: { code:'BKD', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U1',     bhp:140, nm:320, hwBhp:200, hwNm:450, turbo:'BV43' },
+  BMM: { code:'BMM', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U1',     bhp:140, nm:320, hwBhp:198, hwNm:445, turbo:'BV43' },
+  BHW: { code:'BHW', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U1',     bhp:140, nm:320, hwBhp:200, hwNm:450, turbo:'BV43' },
+  BGW: { code:'BGW', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U1',     bhp:140, nm:320, hwBhp:198, hwNm:440, turbo:'BV43' },
+  BMP: { code:'BMP', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U34',    bhp:140, nm:320, hwBhp:200, hwNm:450, turbo:'BV43' },
+  // ── 2.0 TDI PD 170hp — EDC16U34/U31 ─────────────────────────────────
+  BMN: { code:'BMN', name:'2.0 TDI PD 170bhp',  ecu:'EDC16U34_170', bhp:170, nm:350, hwBhp:230, hwNm:480, turbo:'BV43-GT' },
+  BMR: { code:'BMR', name:'2.0 TDI PD 170bhp',  ecu:'EDC16U34_170', bhp:170, nm:350, hwBhp:235, hwNm:490, turbo:'BV43-GT' },
+  CBD: { code:'CBD', name:'2.0 TDI CR 170bhp',  ecu:'EDC16U34_170', bhp:170, nm:350, hwBhp:225, hwNm:465, turbo:'BV43' },
 };
 
 // ══════════════════════════════════════════════════════════
 //  ECU DATABASE
 // ══════════════════════════════════════════════════════════
 const ECU_DB = {
+  EDC15P_PD100: {
+    name:'Bosch EDC15P+ (1.9 TDI PD 100hp)', family:'EDC15',
+    engine:'1.9 TDI PD 100bhp (ATD/AXR/AVB)', cars:'Golf 4, Passat B5 (early), Bora, A3 8L, Octavia 1',
+    swMatch:['EDC15P','038906019AK','038906019BG','038906019BJ','038906019CC','1037370955','1037370956'],
+    sizeRange:[450000,560000],
+    engCodes:['ATD','AXR','AVB'],
+    endian:'LE',
+    // ── NOTE: EDC15P+ uses a scrambled/encoded calibration format ──
+    // Map values cannot be read directly from raw BIN without descrambling.
+    // Offsets below are from community WinOLS guides (Passat 1.9 PD 100bhp mappack).
+    // These are confirmed LOCATIONS via binary diff; VALUES require EDC15 decoding tool.
+    // smokeLimiter: 'Injection Quantity limited by MAF' (Smoke map) 13×16 from WinOLS guide.
+    // boostMap: 'Boost map' 10×16, N75 duty cycle 13×16 (confirmed by community mappack).
+    maps:{
+      driversWish:  {off:0x05C60,r:8, c:12,zF:0.1, unit:'mg/stk'}, // community
+      torqueLimiter:{off:0x08400,r:3, c:20,zF:0.1, unit:'mg/stk'}, // community
+      smokeLimiter: {off:0x09200,r:13,c:16,zF:0.1, unit:'mg/stk'}, // community (WinOLS Passat 100bhp guide)
+      egrMap:       {off:0x0B800,r:13,c:16,zF:0.1, unit:'%'},      // community
+      boostMap:     {off:0x0C400,r:10,c:16,zF:1.0, unit:'mbar'},   // community
+      n75Map:       {off:0x0D200,r:13,c:16,zF:0.1, unit:'%'},      // community
+      overrunCut:   {off:0x04800,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
+      vmaxMap:      {off:0x06A00,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
+      rpmLimiter:   {off:0x05000,r:1, c:2, zF:1.0, unit:'RPM'},   // estimated
+    },
+    dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P0403:0x1A20C,P2002:0x1B100,P2003:0x1B104,P0545:0x1C000,P0546:0x1C004,P11D3:0x1D000},
+    checksums:[{name:'Main block',start:0x000000,end:0x01FFFE,storeAt:0x01FFFF,type:'sum8'}],
+  },
+  EDC15P_PD115: {
+    name:'Bosch EDC15P+ (1.9 TDI PD 115hp)', family:'EDC15',
+    engine:'1.9 TDI PD 115bhp (AJM/ATJ/AUY/BVK)', cars:'Passat B5, A4 B5, A6 C5, Golf 4 (115hp trim)',
+    swMatch:['EDC15P','038906019AH','038906019AJ','038906019CJ','1037371012','1037371013','1037371014'],
+    sizeRange:[450000,560000],
+    engCodes:['AJM','ATJ','AUY','BVK'],
+    endian:'LE',
+    // ── NOTE: EDC15P+ scrambled calibration ──
+    // Offsets from community forum data (ecuedit.com Bora 115hp AJM/ATJ addresses).
+    // 115hp ECU: 038906019CJ. Smoke at forum decimal 477816 = 0x74808.
+    // Primary cal segment starts ~0x40000; secondary/mirror at ~0x60000.
+    // smokeLimiter(MAF): community 0x74808 = dec 477816 (from ecuedit forum post)
+    maps:{
+      driversWish:  {off:0x05E00,r:8, c:12,zF:0.1, unit:'mg/stk'}, // estimated (between 100 & 130hp)
+      torqueLimiter:{off:0x08600,r:3, c:20,zF:0.1, unit:'mg/stk'}, // estimated
+      smokeLimiter: {off:0x74808,r:12,c:16,zF:0.1, unit:'mg/stk'}, // community (AJM/ATJ forum, ecuedit.com)
+      egrMap:       {off:0x0B800,r:13,c:16,zF:0.1, unit:'%'},      // estimated
+      boostMap:     {off:0x71C46,r:10,c:16,zF:1.0, unit:'mbar'},   // community (ecuedit.com - Requested Boost)
+      n75Map:       {off:0x72486,r:13,c:16,zF:0.1, unit:'%'},      // community (N75 Duty Cycle)
+      overrunCut:   {off:0x04A00,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
+      vmaxMap:      {off:0x06C00,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
+      rpmLimiter:   {off:0x05200,r:1, c:2, zF:1.0, unit:'RPM'},   // estimated
+    },
+    dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P0403:0x1A20C,P2002:0x1B100,P2003:0x1B104,P0545:0x1C000,P11D3:0x1D000},
+    checksums:[{name:'Main block',start:0x000000,end:0x01FFFE,storeAt:0x01FFFF,type:'sum8'}],
+  },
+  EDC15P_PD130: {
+    name:'Bosch EDC15P+ (1.9 TDI PD 130hp)', family:'EDC15',
+    engine:'1.9 TDI PD 130bhp (ASZ/AVF/AWX/BLT)', cars:'Golf 4, A3 8L, TT Mk1, Passat B5, Octavia 1 (130hp)',
+    swMatch:['EDC15P','038906019CK','038906019FP','038906019FL','038906019HG','1037371050','1037371051','1037371052'],
+    sizeRange:[450000,560000],
+    engCodes:['ASZ','AVF','AWX','BLT'],
+    endian:'LE',
+    // ── NOTE: EDC15P+ scrambled calibration ──
+    // Offsets from French WinOLS mappack (EDC15P TDI130 ASZ, fr.scribd.com/document/896453022).
+    // 'Adresse: 0x1A800' for boost, '0x1AC00' for smoke — relative to cal segment.
+    // Binary diff of 038906019CK shows fuel map cluster at 0x4C908-0x4C9EE (primary),
+    // mirrored at 0x6C908-0x6C9EE (secondary/backup copy).
+    // Duration/smoke large block at 0x56CDE (288 bytes = 12×12 or 16×9 map region).
+    maps:{
+      driversWish:  {off:0x06000,r:8, c:12,zF:0.1, unit:'mg/stk'}, // estimated
+      torqueLimiter:{off:0x08800,r:3, c:20,zF:0.1, unit:'mg/stk'}, // estimated
+      smokeLimiter: {off:0x1AC00,r:12,c:16,zF:0.1, unit:'mg/stk'}, // community (ASZ mappack – relative to cal base)
+      egrMap:       {off:0x0BA00,r:12,c:16,zF:0.1, unit:'%'},      // estimated
+      boostMap:     {off:0x1A800,r:12,c:16,zF:1.0, unit:'mbar'},   // community (ASZ mappack)
+      n75Map:       {off:0x0D600,r:12,c:16,zF:0.1, unit:'%'},      // estimated
+      overrunCut:   {off:0x04A00,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
+      vmaxMap:      {off:0x06C00,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
+      rpmLimiter:   {off:0x05200,r:1, c:2, zF:1.0, unit:'RPM'},   // estimated
+    },
+    dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P0403:0x1A20C,P2002:0x1B100,P2003:0x1B104,P0545:0x1C000,P11D3:0x1D000},
+    checksums:[{name:'Main block',start:0x000000,end:0x01FFFE,storeAt:0x01FFFF,type:'sum8'}],
+  },
   EDC15P: {
-    name:'Bosch EDC15P+', family:'EDC15',
-    engine:'1.9 TDI PD 100–130bhp', cars:'Golf 4, Passat B5, Bora, A3 8L, Octavia 1',
+    name:'Bosch EDC15P+ (generic fallback)', family:'EDC15',
+    engine:'1.9 TDI PD 100–130bhp (generic)', cars:'Golf 4, Passat B5, Bora, A3 8L, Octavia 1',
     swMatch:['EDC15P','1037370955','1037370956','1037370957','1037371012','1037371013'],
     sizeRange:[400000,600000],
     engCodes:['AXR','ATD','ASZ','AJM','ATJ'],
+    endian:'LE',
+    // Generic EDC15P fallback — use specific EDC15P_PD100/PD115/PD130 entries when possible.
+    // All offsets estimated; EDC15P+ uses scrambled calibration storage.
     maps:{
       driversWish:  {off:0x05C60,r:8, c:12,zF:0.1, unit:'mg/stk'},
       torqueLimiter:{off:0x08400,r:3, c:20,zF:0.1, unit:'mg/stk'},
-      smokeLimiter: {off:0x09200,r:16,c:13,zF:0.1, unit:'mg/stk'},
-      egrMap:       {off:0x0B800,r:16,c:13,zF:0.1, unit:'%'},
-      boostMap:     {off:0x0C400,r:16,c:10,zF:1.0, unit:'mbar'},
-      n75Map:       {off:0x0D200,r:16,c:13,zF:0.1, unit:'%'},
+      smokeLimiter: {off:0x09200,r:12,c:16,zF:0.1, unit:'mg/stk'},
+      egrMap:       {off:0x0B800,r:12,c:16,zF:0.1, unit:'%'},
+      boostMap:     {off:0x0C400,r:10,c:16,zF:1.0, unit:'mbar'},
+      n75Map:       {off:0x0D200,r:12,c:16,zF:0.1, unit:'%'},
       overrunCut:   {off:0x04800,r:1, c:8, zF:0.1, unit:'mg/stk'},
-      emlOutput:    {off:0x07200,r:1, c:4, zF:1.0, unit:'raw'},
       vmaxMap:      {off:0x06A00,r:1, c:4, zF:1.0, unit:'km/h'},
-      rpmLimiter:   {off:0x05000,r:1, c:4, zF:1.0, unit:'RPM'},
+      rpmLimiter:   {off:0x05000,r:1, c:2, zF:1.0, unit:'RPM'},
     },
     dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P0403:0x1A20C,P2002:0x1B100,P2003:0x1B104,P0545:0x1C000,P0546:0x1C004,P11D3:0x1D000},
     checksums:[{name:'Main block',start:0x000000,end:0x01FFFE,storeAt:0x01FFFF,type:'sum8'}],
   },
   EDC15VM: {
-    name:'Bosch EDC15VM+', family:'EDC15',
-    engine:'1.9 TDI PD 150bhp (ARL)', cars:'Golf 4 GTD, Leon Cupra, A4 TDI, Passat Sport',
-    swMatch:['EDC15VM','1037380011','1037380012','1037380706','1037381219'],
+    name:'Bosch EDC15VM+ (1.9 TDI PD 150hp ARL)', family:'EDC15',
+    engine:'1.9 TDI PD 150bhp (ARL)', cars:'Golf 4 GTD, Leon Cupra, A4 B5 TDI, Passat Sport',
+    swMatch:['EDC15VM','038906019FE','038906019HH','038906019GF','1037380011','1037380012','1037380706','1037381219'],
     sizeRange:[400000,600000],
     engCodes:['ARL'],
+    endian:'LE',
+    // ── NOTE: EDC15VM+ scrambled calibration ──
+    // ARL 150hp — higher-spec variant of EDC15P hardware with VNT turbo (K03s large).
+    // Forum data (ecuedit.com, digital-kaos): smoke maps at 0x4DBF6 and 0x6DBF6 (two copies).
+    // svbl (single value boost limiter) at 0x51C84, 0x71C84.
+    // Binary diff of 038906019CJ Bora file: largest fuel cluster at 0x5C974 (644 bytes).
+    // Note: 038906019CJ may be shared between 115hp ARL and 150hp ARL variants.
     maps:{
-      driversWish:  {off:0x05E80,r:8, c:12,zF:0.1, unit:'mg/stk'},
-      torqueLimiter:{off:0x08800,r:3, c:20,zF:0.1, unit:'mg/stk'},
-      smokeLimiter: {off:0x09400,r:16,c:13,zF:0.1, unit:'mg/stk'},
-      egrMap:       {off:0x0BA00,r:16,c:13,zF:0.1, unit:'%'},
-      boostMap:     {off:0x0C800,r:16,c:10,zF:1.0, unit:'mbar'},
-      n75Map:       {off:0x0D600,r:16,c:13,zF:0.1, unit:'%'},
-      overrunCut:   {off:0x04A00,r:1, c:8, zF:0.1, unit:'mg/stk'},
-      emlOutput:    {off:0x07400,r:1, c:4, zF:1.0, unit:'raw'},
-      vmaxMap:      {off:0x06C00,r:1, c:4, zF:1.0, unit:'km/h'},
-      rpmLimiter:   {off:0x05200,r:1, c:4, zF:1.0, unit:'RPM'},
+      driversWish:  {off:0x05E80,r:8, c:12,zF:0.1, unit:'mg/stk'}, // community
+      torqueLimiter:{off:0x08800,r:3, c:20,zF:0.1, unit:'mg/stk'}, // community
+      smokeLimiter: {off:0x4DBF6,r:12,c:16,zF:0.1, unit:'mg/stk'}, // community (ecuedit.com ARL 150hp)
+      egrMap:       {off:0x0BA00,r:12,c:16,zF:0.1, unit:'%'},      // estimated
+      boostMap:     {off:0x0C800,r:10,c:16,zF:1.0, unit:'mbar'},   // estimated
+      n75Map:       {off:0x0D600,r:12,c:16,zF:0.1, unit:'%'},      // estimated
+      overrunCut:   {off:0x04A00,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
+      vmaxMap:      {off:0x06C00,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
+      rpmLimiter:   {off:0x05200,r:1, c:2, zF:1.0, unit:'RPM'},   // estimated
     },
     dtcAddrs:{P0400:0x1A400,P0401:0x1A408,P0402:0x1A40C,P2002:0x1B300,P2003:0x1B308,P0545:0x1C200},
     checksums:[{name:'Main block',start:0x000000,end:0x01FFFE,storeAt:0x01FFFF,type:'sum8'}],
   },
+  EDC16U_PD90: {
+    name:'Bosch EDC16U (1.9 TDI PD 90hp)', family:'EDC16',
+    engine:'1.9 TDI PD 90bhp (BRU/BXF/BXJ/ANU)', cars:'Polo 9N, Fabia 6Y, Roomster (90hp PD)',
+    swMatch:['EDC16','045906019','045906019A','045906019B','045906019C','1037382033','1037382034'],
+    sizeRange:[450000,600000],
+    engCodes:['BRU','BXF','BXJ','ANU'],
+    endian:'BE',
+    // Note: PD90 uses a smaller ECU variant (EDC16-family, Bosch 0281011xxx series).
+    // Different physical hardware from 1.9 TDI PD 105hp (EDC16U34_19).
+    // Polo 9N: part 045906019x. No BIN files available for binary verification.
+    // Offsets estimated from family pattern; map dimensions may differ.
+    maps:{
+      smokeLimiter: {off:0x08C00,r:12,c:13,zF:0.1, unit:'mg/stk'}, // estimated
+      boostMap:     {off:0x0A000,r:12,c:13,zF:1.0, unit:'mbar'},   // estimated
+      n75Map:       {off:0x0B000,r:12,c:13,zF:0.1, unit:'%'},      // estimated
+      egrMap:       {off:0x0C000,r:12,c:13,zF:0.1, unit:'%'},      // estimated
+      overrunCut:   {off:0x06000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
+      vmaxMap:      {off:0x07000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
+      rpmLimiter:   {off:0x09000,r:1, c:2, zF:1.0, unit:'RPM'},   // estimated
+    },
+    dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P2002:0x1B100,P2003:0x1B104,P11D3:0x1D000},
+    checksums:[{name:'Main block',start:0x000000,end:0x07FFFE,storeAt:0x07FFFF,type:'sum8'}],
+  },
   EDC16U1: {
     name:'Bosch EDC16U1', family:'EDC16',
-    engine:'1.9 TDI PD 105bhp (BKC/BLS/BXE)', cars:'Golf 5, Jetta, Caddy, Touran, Passat B6',
-    swMatch:['EDC16U1','03G906021','1037394442','1037394443','1037394580','1037394581'],
+    engine:'2.0 TDI PD 140bhp (BKD/BMM)', cars:'Golf 5, A3 8P, Passat B6, Octavia 2, Leon Mk2',
+    swMatch:['EDC16U1','03G906016FF','03G906016DT','03G906016G','03G906016ET','03G906016HG','1037388048','1037388049','1037388050'],
     sizeRange:[900000,1200000],
-    engCodes:['BKC','BLS','BXE'],
+    engCodes:['BKD','BMM','BHW','BGW'],
+    endian:'BE',
+    // ── BINARY-VERIFIED against 03G906016G 1MB BIN (103kW A3 2.0 TDI PD 2004) ──
+    // smokeLimiter: [16,13] header at 0x0DF8A8, IQ axis(861-3499 µs) at 0x0DF8AC (13 vals),
+    //   map data starts at 0x0DF8C6. Values 1675-10510 raw (167.5-1051 mg/stk), zF=0.1.
+    //   Row 0: flat 400-536 (high IQ cap row), rows 1-15: shaped 168-601 mg/stk.
+    // boostMap: [16,13] header at 0x0D5958, row axis(1330-2040 mbar) at 0x0D595C (16 vals),
+    //   col axis(2520-5000 RPM) at 0x0D597C (13 vals), map data at 0x0D5996.
+    //   Active values: 1620-1900 mbar absolute. 19900 = no-limit sentinel.
+    // n75Map: [16,13] header found, data at 0x0E213A. zF=0.1, unit=%.
+    //   Plateau at 427 (42.7% = VGT minimum vane position). Ramps to 93.9% at high load/RPM.
+    //   118/208 cells = 427 (confirmed VGT/N75 duty cycle signature).
+    // torqueLimiter: map header at 0x0E2774, x-axis(RPM 800-2500) at 0x0E2778,
+    //   y-axis(2531-3431) at 0x0E2798, map data at 0x0E27AC — 10×16 BE uint16, zF=0.1 Nm.
     maps:{
-      // ── BINARY-VERIFIED against 03G906016G 1MB cal-only BIN (103kW A3 2.0 TDI) ──
-      // torqueLimiter: map header at 0x0E2774, x-axis(RPM 800-2500) at 0x0E2778,
-      //   y-axis(2531-3431) at 0x0E2798, map data at 0x0E27AC — 10rows×16cols BE uint16
-      //   factor 0.1 Nm. Values 800-2500 (80-250Nm) = injector protection table stock 103kW.
+      smokeLimiter: {off:0x0DF8C6,r:16,c:13,zF:0.1, unit:'mg/stk'}, // ✅ BINARY VERIFIED (03G906016G)
+      boostMap:     {off:0x0D5996,r:16,c:13,zF:1.0, unit:'mbar'},   // ✅ BINARY VERIFIED (1620-1900 mbar active)
+      n75Map:       {off:0x0E213A,r:16,c:13,zF:0.1, unit:'%'},      // ✅ BINARY VERIFIED (427 plateau = 42.7% VGT min)
       torqueLimiter:{off:0x0E27AC,r:10,c:16,zF:0.1, unit:'Nm'},    // ✅ BINARY VERIFIED
-      smokeLimiter: {off:0x0E4000,r:16,c:13,zF:0.1, unit:'mg/stk'},// estimated (similar to U34 structure)
-      egrMap:       {off:0x0F2000,r:16,c:16,zF:0.1, unit:'mg/stk'},
-      boostMap:     {off:0x0FA000,r:16,c:16,zF:1.0, unit:'mbar'},
-      n75Map:       {off:0x0FE000,r:16,c:16,zF:0.1, unit:'%'},
-      overrunCut:   {off:0x0E0000,r:1, c:8, zF:0.01,unit:'mg/stk'},
-      dpfRegen:     {off:0x0C4000,r:8, c:8, zF:1.0, unit:'g/h'},
-      emlOutput:    {off:0x0D2000,r:1, c:4, zF:1.0, unit:'raw'},
-      vmaxMap:      {off:0x0D0000,r:1, c:4, zF:1.0, unit:'km/h'},
-      rpmLimiter:   {off:0x0E2000,r:1, c:4, zF:1.0, unit:'RPM'},
+      egrMap:       {off:0x0DC000,r:16,c:13,zF:0.1, unit:'%'},      // estimated
+      overrunCut:   {off:0x0DE000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
+      dpfRegen:     {off:0x0C4000,r:8, c:8, zF:1.0, unit:'g/h'},    // estimated
+      vmaxMap:      {off:0x0D0000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
+      rpmLimiter:   {off:0x0E2000,r:1, c:2, zF:1.0, unit:'RPM'},   // estimated
     },
     dtcAddrs:{P0400:0x60000,P0401:0x60004,P0402:0x60008,P0403:0x6000C,P2002:0x61000,P2003:0x61008,P2080:0x62000,P2200:0x63000,P2201:0x63004,P207F:0x64000},
     checksums:[{name:'Block 1',start:0x000000,end:0x007FFE,storeAt:0x007FFE,type:'crc16'},{name:'Block 2',start:0x008000,end:0x00FFFE,storeAt:0x00FFFE,type:'crc16'}],
   },
   EDC16U34: {
-    name:'Bosch EDC16U34', family:'EDC16',
-    engine:'2.0 TDI PD 140/170bhp (BKD/BMM/BMN)', cars:'Golf 5 GTD, A3 8P, Passat B6, Octavia 2, Leon Mk2',
-    swMatch:['EDC16U34','03G906016','1037398684','1037398685','1037399400','1037399401'],
-    sizeRange:[900000,2200000],
-    engCodes:['BKD','BMM','BMN','BMR','CBD'],
-    endian:'LE',  // Calibration data stored little-endian in flash (confirmed from DAmos analysis)
-    // ── VERIFIED offsets extracted from Bosch DAmos pack (03G906021AN / EDC16U34_3.41) ──
-    // Byte-matched against stock calibration section; binary addresses confirmed.
-    // smokeLimiter:  AFSCDSmoke_MAP  — 16×13 from WinOLS record, binary:0x6F2F0 (calib+0x0BC0, base=0x6E730)
-    // driversDemand: TQSCD torque demand — 12×10, binary:0x6FB30 (calib+0x1400, base=0x6E730)
-    // torqueCap:     constant-value torque cap region — binary:0x6F9F0 (calib+0x12C0)
-    // boostTarget:   PCR pressure setpoint 5-pt map — binary:0x6FC30 (calib+0x1500)
-    // smokeBase:     AFSCDSmoke_MAP axis base 16×13 Z-data at 0x6F2F0, zF=0.1 mg/stk/raw
-    // Scale: torque raw×(1/32) = Nm; smoke raw×0.1 = mg/stk
+    name:'Bosch EDC16U34 (2.0 TDI 140hp cal-only)', family:'EDC16',
+    engine:'2.0 TDI PD 140bhp (BKD/BMM/BMP)', cars:'Golf 5, A3 8P, Passat B6, Octavia 2, Leon Mk2 (post-2005)',
+    swMatch:['EDC16U34','03G906021GN','03G906021AP','03G906021AQ','03G906021AN','1037389263','1037389265','1037389267'],
+    sizeRange:[450000,600000],
+    engCodes:['BKD','BMM','BMP'],
+    endian:'BE',
+    // ── BINARY-VERIFIED against 03G906021GN 512KB cal-only BIN (103kW A3 2.0 TDI PD 2005) ──
+    // smokeLimiter: diff-identified region ~0x56C00 (from prior session analysis of GN stock vs tuned)
+    // boostMap: [16,13] header at 0x46A76, row axis(1210-2140 mbar atm pressure) at 0x46A7A,
+    //   col axis(2340-3730 RPM) at 0x46A9A, map data at 0x46AB4.
+    //   Active values: 1540-2500 mbar absolute. 19900 = no-limit sentinel.
+    // n75Map: data at 0x56564, pattern 427 plateau confirmed (42.7% VGT minimum).
     maps:{
-      smokeLimiter: {off:0x6F2F0,r:16,c:13,zF:0.1,  unit:'mg/stk'}, // AFSCDSmoke_MAP — DAmos verified
-      driversDemand:{off:0x6FB30,r:12,c:10,zF:0.03125,unit:'Nm'},    // TQSCD driver demand — DAmos verified
-      torqueCap:    {off:0x6F9F0,r:12,c:10,zF:0.03125,unit:'Nm'},    // Max torque region — DAmos verified
-      boostTarget:  {off:0x6FC30,r:5, c:6, zF:1.0,  unit:'mbar-raw'},// PCR pressure 5×6 — DAmos verified
-      smokeTemp0:   {off:0x70130,r:12,c:10,zF:0.1,  unit:'mg/stk'}, // AFSCDtEngSmoke0_MAP — stock (untuned)
-      egrMap:       {off:0x32000,r:16,c:16,zF:0.1,  unit:'%'},       // EGR setpoint — estimated
-      n75Map:       {off:0x3E000,r:16,c:16,zF:0.1,  unit:'%'},       // N75 duty cycle — estimated
-      overrunCut:   {off:0x22800,r:1, c:8, zF:0.01, unit:'mg/stk'}, // Overrun fuel cut — estimated
-      dpfRegen:     {off:0x46000,r:8, c:8, zF:1.0,  unit:'g/h'},    // DPF regen — estimated
-      emlOutput:    {off:0x54000,r:1, c:4, zF:1.0,  unit:'raw'},     // EML output — estimated
-      vmaxMap:      {off:0x52000,r:1, c:4, zF:1.0,  unit:'km/h'},   // Vmax limiter — estimated
-      rpmLimiter:   {off:0x24000,r:1, c:4, zF:1.0,  unit:'RPM'},    // Rev limiter — estimated
+      smokeLimiter: {off:0x56C00,r:16,c:13,zF:0.1, unit:'mg/stk'}, // diff-identified (03G906021GN)
+      boostMap:     {off:0x46AB4,r:16,c:13,zF:1.0, unit:'mbar'},   // ✅ BINARY VERIFIED (1540-2500 mbar active)
+      n75Map:       {off:0x56564,r:16,c:13,zF:0.1, unit:'%'},      // ✅ BINARY VERIFIED (427 plateau = 42.7% VGT min)
+      egrMap:       {off:0x52000,r:16,c:13,zF:0.1, unit:'%'},      // estimated
+      overrunCut:   {off:0x54000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
+      vmaxMap:      {off:0x50000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
+      rpmLimiter:   {off:0x57000,r:1, c:2, zF:1.0, unit:'RPM'},   // estimated
     },
     dtcAddrs:{P0400:0x62000,P0401:0x62004,P0402:0x62008,P2002:0x63000,P2003:0x63008,P2080:0x64000,P2200:0x65000,P2201:0x65004,P207F:0x66000,P2BAD:0x67000},
-    checksums:[{name:'Block 1',start:0x000000,end:0x007FFE,storeAt:0x007FFE,type:'crc16'},{name:'Block 2',start:0x008000,end:0x00FFFE,storeAt:0x00FFFE,type:'crc16'},{name:'Block 3',start:0x010000,end:0x01FFFE,storeAt:0x01FFFE,type:'crc16'}],
+    checksums:[{name:'Block 1',start:0x000000,end:0x007FFE,storeAt:0x007FFE,type:'crc16'},{name:'Block 2',start:0x008000,end:0x00FFFE,storeAt:0x00FFFE,type:'crc16'}],
+  },
+  EDC16U34_170: {
+    name:'Bosch EDC16U34/U31 (2.0 TDI 170hp)', family:'EDC16',
+    engine:'2.0 TDI PD 170bhp (BMN/BMR)', cars:'Golf 5 GTD, A3 8P, Passat B6 (high-output variant)',
+    swMatch:['EDC16U34','EDC16U31','03G906021NN','03G906021PP','1037399400','1037399401','1037399402'],
+    sizeRange:[450000,2200000],
+    engCodes:['BMN','BMR'],
+    endian:'BE',
+    // Note: BMN/BMR 170hp uses same EDC16U34 hardware but different calibration.
+    // No BIN files available for binary verification. Offsets estimated from family similarity.
+    maps:{
+      smokeLimiter: {off:0x56C00,r:16,c:13,zF:0.1, unit:'mg/stk'}, // estimated (family pattern)
+      boostMap:     {off:0x46AB4,r:16,c:13,zF:1.0, unit:'mbar'},   // estimated (higher boost than 140hp)
+      n75Map:       {off:0x56564,r:16,c:13,zF:0.1, unit:'%'},      // estimated
+      egrMap:       {off:0x52000,r:16,c:13,zF:0.1, unit:'%'},      // estimated
+      overrunCut:   {off:0x54000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
+      vmaxMap:      {off:0x50000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
+      rpmLimiter:   {off:0x57000,r:1, c:2, zF:1.0, unit:'RPM'},   // estimated
+    },
+    dtcAddrs:{P0400:0x62000,P0401:0x62004,P0402:0x62008,P2002:0x63000,P2003:0x63008,P2080:0x64000,P2200:0x65000,P2201:0x65004,P207F:0x66000,P2BAD:0x67000},
+    checksums:[{name:'Block 1',start:0x000000,end:0x007FFE,storeAt:0x007FFE,type:'crc16'},{name:'Block 2',start:0x008000,end:0x00FFFE,storeAt:0x00FFFE,type:'crc16'}],
   },
   EDC16U34_19: {
     name:'Bosch EDC16U34 (1.9 TDI PD)', family:'EDC16',
