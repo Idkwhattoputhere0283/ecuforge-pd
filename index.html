@@ -9,23 +9,24 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap');
 :root {
-  --bg:     #0b0c0e;
-  --bg2:    #111317;
-  --bg3:    #17191e;
-  --bg4:    #1d2026;
-  --border: #1f2229;
-  --bord2:  #262b34;
-  --text:   #d4cfc8;
-  --dim:    #4a5160;
-  --mid:    #7a8394;
-  --accent: #ff6b00;
-  --acc2:   #cc5500;
-  --green:  #39d353;
-  --amber:  #f0a500;
-  --red:    #e53e3e;
+  --bg:     #0d0e10;
+  --bg2:    #121418;
+  --bg3:    #18191f;
+  --bg4:    #1e2028;
+  --border: #21242c;
+  --bord2:  #2a2f3a;
+  --text:   #ccc8c0;
+  --dim:    #454c5e;
+  --mid:    #6e7889;
+  --accent: #e85d04;
+  --acc2:   #b84a03;
+  --green:  #4ade80;
+  --amber:  #f59e0b;
+  --red:    #f87171;
   --purple: #a78bfa;
   --mono:   'IBM Plex Mono', monospace;
   --sans:   'Barlow Condensed', sans-serif;
+  --surface2: #15171c;
 }
 *{box-sizing:border-box;margin:0;padding:0;}
 html,body{height:100%;overflow:hidden;}
@@ -33,21 +34,21 @@ body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:13
 
 /* ── TOPBAR ── */
 #topbar{
-  height:46px;min-height:46px;
+  height:44px;min-height:44px;
   background:var(--bg2);border-bottom:1px solid var(--border);
   display:flex;align-items:center;padding:0 16px;gap:12px;
   flex-shrink:0;
 }
-#logo{font-family:var(--mono);font-weight:600;font-size:15px;color:var(--accent);letter-spacing:-.5px;}
-#logo span{color:var(--dim);font-weight:300;}
-#logo sub{font-size:10px;color:var(--amber);font-weight:500;}
-.vsep{width:1px;height:20px;background:var(--bord2);flex-shrink:0;}
-#ecu-pill{font-family:var(--mono);font-size:10px;padding:3px 10px;border-radius:20px;background:rgba(245,158,11,.12);color:var(--amber);border:1px solid rgba(245,158,11,.25);}
-#ecu-pill.ok{background:rgba(255,107,0,.12);color:var(--accent);border-color:rgba(255,107,0,.3);}
-#ecu-pill.warn{background:rgba(239,68,68,.12);color:var(--red);border-color:rgba(239,68,68,.25);}
+#logo{font-family:var(--mono);font-weight:600;font-size:14px;color:var(--text);letter-spacing:1px;text-transform:uppercase;}
+#logo span{color:var(--accent);}
+#logo sub{font-size:9px;color:var(--dim);font-weight:400;letter-spacing:0;margin-left:2px;}
+.vsep{width:1px;height:16px;background:var(--bord2);flex-shrink:0;}
+#ecu-pill{font-family:var(--mono);font-size:10px;padding:2px 10px;border-radius:3px;background:rgba(245,158,11,.1);color:var(--amber);border:1px solid rgba(245,158,11,.2);}
+#ecu-pill.ok{background:rgba(232,93,4,.1);color:var(--accent);border-color:rgba(232,93,4,.25);}
+#ecu-pill.warn{background:rgba(248,113,113,.1);color:var(--red);border-color:rgba(248,113,113,.2);}
 #top-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
 #patch-count{font-family:var(--mono);font-size:10px;color:var(--dim);}
-#btn-newjob{font-family:var(--mono);font-size:10px;color:var(--mid);background:var(--bg3);border:1px solid var(--bord2);padding:3px 10px;border-radius:4px;cursor:pointer;display:none;}
+#btn-newjob{font-family:var(--mono);font-size:10px;color:var(--mid);background:transparent;border:1px solid var(--bord2);padding:3px 10px;border-radius:3px;cursor:pointer;display:none;}
 #btn-newjob:hover{color:var(--accent);border-color:var(--accent);}
 
 /* ── MAIN WRAP ── */
@@ -73,22 +74,23 @@ body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:13
 #dz{
   flex-shrink:0;
   margin:10px;
-  border:2px dashed var(--bord2);
-  border-radius:6px;
-  padding:20px 14px;
+  border:1px dashed var(--bord2);
+  border-radius:5px;
+  padding:18px 14px;
   display:flex;flex-direction:column;align-items:center;gap:5px;
   cursor:pointer;text-align:center;transition:all .2s;
+  background:var(--bg2);
 }
-#dz:hover,#dz.over{border-color:var(--accent);background:rgba(255,107,0,.04);}
-#dz .dz-ic{font-size:28px;opacity:.25;}
-#dz h3{font-family:var(--mono);font-size:12px;color:var(--mid);font-weight:400;}
-#dz p{font-size:10px;color:var(--dim);}
-#dz.loaded{padding:8px 10px;flex-direction:row;gap:8px;border-style:solid;border-color:var(--bord2);}
-#dz.loaded .dz-ic{font-size:14px;opacity:.6;}
-#dz.loaded h3{font-size:10px;}
+#dz:hover,#dz.over{border-color:var(--accent);background:rgba(232,93,4,.05);}
+#dz .dz-ic{font-size:24px;opacity:.2;color:var(--accent);}
+#dz h3{font-family:var(--mono);font-size:11px;color:var(--mid);font-weight:400;letter-spacing:.03em;}
+#dz p{font-size:9px;color:var(--dim);}
+#dz.loaded{padding:7px 10px;flex-direction:row;gap:8px;border-style:solid;border-color:rgba(232,93,4,.3);background:rgba(232,93,4,.05);}
+#dz.loaded .dz-ic{font-size:13px;opacity:.7;}
+#dz.loaded h3{font-size:10px;color:var(--accent);}
 #dz.loaded p,.fmts{display:none;}
 .fmts{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:2px;}
-.fmt{font-family:var(--mono);font-size:9px;color:var(--dim);background:var(--bg3);border:1px solid var(--bord2);padding:1px 5px;}
+.fmt{font-family:var(--mono);font-size:9px;color:var(--dim);background:var(--bg3);border:1px solid var(--bord2);padding:1px 5px;border-radius:2px;}
 #file-input{display:none;}
 
 /* Scrollable lower section of left */
@@ -103,12 +105,12 @@ body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:13
 }
 
 /* ECU info card */
-#tuned-warn{display:none;margin:0 10px 8px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);border-radius:5px;padding:8px 10px;font-family:var(--mono);font-size:10px;color:var(--red);line-height:1.5;}
+#tuned-warn{display:none;margin:0 10px 8px;background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.25);border-radius:4px;padding:7px 10px;font-family:var(--mono);font-size:10px;color:var(--red);line-height:1.5;}
 #ecu-card{display:none;margin:0 10px 8px;background:var(--bg2);border:1px solid var(--border);border-radius:5px;overflow:hidden;}
-.ec-head{background:var(--bg3);padding:6px 10px;display:flex;align-items:center;justify-content:space-between;}
-.ec-name{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600;}
-.ec-body{padding:7px 10px;display:flex;flex-direction:column;gap:3px;}
-.ec-row{display:flex;justify-content:space-between;font-size:10px;}
+.ec-head{background:var(--bg3);padding:5px 10px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+.ec-name{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600;letter-spacing:.03em;}
+.ec-body{padding:7px 10px;display:flex;flex-direction:column;gap:4px;}
+.ec-row{display:flex;justify-content:space-between;font-size:10px;padding:1px 0;}
 .ec-row .k{color:var(--dim);font-family:var(--mono);}
 .ec-row .v{color:var(--text);font-family:var(--mono);font-size:9px;text-align:right;max-width:160px;}
 
@@ -119,42 +121,43 @@ body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:13
 #eng-sel:focus{border-color:var(--accent);}
 
 /* Power box */
-#pwr-box{display:none;margin:0 10px 8px;background:var(--bg2);border:1px solid var(--bord2);border-radius:5px;overflow:visible;}
+#pwr-box{display:none;margin:0 10px 8px;background:var(--bg2);border:1px solid var(--border);border-radius:5px;overflow:visible;}
 #pwr-box.show{display:block;}
-.pwr-head{background:var(--bg3);padding:5px 10px;font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.06em;border-bottom:1px solid var(--border);}
-#gauge-wrap{padding:8px 10px 6px;display:flex;align-items:center;gap:10px;}
+.pwr-head{background:var(--bg3);padding:5px 10px;font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.08em;border-bottom:1px solid var(--border);text-transform:uppercase;}
+#gauge-wrap{padding:10px 10px 6px;display:flex;align-items:center;gap:12px;}
 #gauge-svg{flex-shrink:0;overflow:visible;}
-#gauge-nums{flex:1;display:flex;flex-direction:column;gap:4px;}
-.gn-row{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;}
-.gn-lbl{color:var(--dim);}
-.gn-stock{color:var(--mid);}
-.gn-tuned{color:var(--green);font-weight:600;}
-#pwr-gain-pill{margin:0 10px 6px;font-family:var(--mono);font-size:10px;font-weight:600;color:var(--amber);background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);border-radius:3px;padding:2px 7px;display:none;}
-#pwr-hw-warn{margin:0 10px 6px;font-family:var(--mono);font-size:9px;color:var(--red);display:none;}
+#gauge-nums{flex:1;display:flex;flex-direction:column;gap:5px;}
+.gn-row{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;align-items:center;}
+.gn-lbl{color:var(--dim);font-size:9px;text-transform:uppercase;letter-spacing:.04em;}
+.gn-stock{color:var(--mid);font-size:11px;}
+.gn-tuned{color:var(--green);font-weight:600;font-size:12px;}
+#pwr-gain-pill{margin:0 10px 6px;font-family:var(--mono);font-size:10px;font-weight:600;color:var(--accent);background:rgba(232,93,4,.1);border:1px solid rgba(232,93,4,.2);border-radius:3px;padding:3px 8px;display:none;letter-spacing:.02em;}
+#pwr-hw-warn{margin:0 10px 6px;font-family:var(--mono);font-size:9px;color:var(--red);display:none;padding:0 0 2px;}
 
 /* ── SECTION DIVIDER ── */
 .sect-label{
-  font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.08em;
+  font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.1em;
   padding:8px 12px 5px;border-top:1px solid var(--border);
   background:var(--bg2);
   flex-shrink:0;
+  text-transform:uppercase;
 }
 
 /* ── TUNE OPTIONS ── */
 .opt-grp{padding:0 10px 8px;}
-.opt-grp-title{font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.06em;padding:7px 0 5px;border-bottom:1px solid var(--border);margin-bottom:7px;}
+.opt-grp-title{font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.08em;padding:7px 0 5px;border-bottom:1px solid var(--border);margin-bottom:6px;text-transform:uppercase;}
 
-.opt-row{display:flex;align-items:flex-start;gap:9px;padding:5px 0;cursor:pointer;}
-.opt-row+.opt-row{border-top:1px solid var(--border);}
-.tog{position:relative;width:32px;height:17px;flex-shrink:0;margin-top:1px;}
+.opt-row{display:flex;align-items:flex-start;gap:9px;padding:6px 0;cursor:pointer;}
+.opt-row+.opt-row{border-top:1px solid rgba(255,255,255,.04);}
+.tog{position:relative;width:30px;height:16px;flex-shrink:0;margin-top:2px;}
 .tog input{opacity:0;width:0;height:0;position:absolute;}
-.tog-t{position:absolute;inset:0;background:var(--bg4);border:1px solid var(--bord2);cursor:pointer;transition:background .15s,border-color .15s;}
-.tog-t::after{content:'';position:absolute;top:2px;left:2px;width:11px;height:11px;background:var(--dim);transition:transform .15s,background .15s;}
-.tog input:checked+.tog-t{background:rgba(255,107,0,.15);border-color:var(--accent);}
-.tog input:checked+.tog-t::after{transform:translateX(15px);background:var(--accent);}
+.tog-t{position:absolute;inset:0;background:var(--bg4);border:1px solid var(--bord2);cursor:pointer;border-radius:2px;transition:background .15s,border-color .15s;}
+.tog-t::after{content:'';position:absolute;top:2px;left:2px;width:10px;height:10px;background:var(--dim);border-radius:1px;transition:transform .15s,background .15s;}
+.tog input:checked+.tog-t{background:rgba(232,93,4,.18);border-color:var(--accent);}
+.tog input:checked+.tog-t::after{transform:translateX(14px);background:var(--accent);}
 .opt-info{flex:1;min-width:0;}
-.opt-label{font-size:12px;color:var(--text);font-weight:500;line-height:1.3;}
-.opt-desc{font-size:9px;color:var(--dim);line-height:1.4;margin-top:2px;}
+.opt-label{font-family:var(--mono);font-size:11px;color:var(--text);font-weight:500;line-height:1.3;letter-spacing:.01em;}
+.opt-desc{font-size:9px;color:var(--dim);line-height:1.4;margin-top:2px;font-family:var(--mono);}
 
 /* Sliders / RPM controls inside opt groups */
 .sl-wrap{display:none;padding:6px 0 2px 41px;flex-direction:column;gap:5px;}
@@ -170,14 +173,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
 .rpm-input:focus{border-color:var(--accent);}
 .rpm-unit{font-family:var(--mono);font-size:9px;color:var(--dim);}
 
-/* Natural language input */
-.nlp-box{margin:0 10px 8px;}
-#custom-input{width:100%;background:var(--bg3);border:1px solid var(--bord2);color:var(--text);font-family:var(--sans);font-size:11px;padding:7px 9px;border-radius:4px;resize:none;outline:none;min-height:48px;line-height:1.5;}
-#custom-input:focus{border-color:var(--accent);}
-#custom-input::placeholder{color:var(--dim);}
-#parse-btn{margin-top:5px;font-family:var(--mono);font-size:10px;color:var(--mid);background:var(--bg3);border:1px solid var(--bord2);padding:3px 9px;border-radius:3px;cursor:pointer;width:100%;}
-#parse-btn:hover{color:var(--accent);border-color:var(--accent);}
-#parse-result{margin-top:4px;font-family:var(--mono);font-size:10px;color:var(--green);min-height:12px;}
 
 /* ── ACTION BUTTONS — always at bottom of left ── */
 #action-wrap{
@@ -449,14 +444,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
           </div>
           <div id="target-bhp-result" style="margin-top:6px;font-family:var(--mono);font-size:10px;line-height:1.5;"></div>
         </div>
-      </div>
-
-      <!-- Natural language input -->
-      <div class="sect-label">QUICK INPUT</div>
-      <div class="nlp-box">
-        <textarea id="custom-input" placeholder="e.g. stage 1, full reek, egr off, hardcut 4500…" rows="2"></textarea>
-        <button id="parse-btn" onclick="parseText()">↵ Parse Options</button>
-        <div id="parse-result"></div>
       </div>
 
       <!-- Hidden stubs -->
@@ -948,16 +935,20 @@ const ECU_DB = {
     sizeRange:[900000,1200000],
     engCodes:['BKC','BLS','BXE'],
     maps:{
-      torqueLimiter:{off:0x24000,r:4, c:24,zF:0.5,  unit:'Nm'},
-      smokeLimiter: {off:0x28000,r:16,c:16,zF:0.01, unit:'mg/stk'},
-      egrMap:       {off:0x30000,r:16,c:16,zF:0.1,  unit:'mg/stk'},
-      boostMap:     {off:0x38000,r:16,c:16,zF:1.0,  unit:'mbar'},
-      n75Map:       {off:0x3C000,r:16,c:16,zF:0.1,  unit:'%'},
-      overrunCut:   {off:0x20800,r:1, c:8, zF:0.01, unit:'mg/stk'},
-      dpfRegen:     {off:0x44000,r:8, c:8, zF:1.0,  unit:'g/h'},
-      emlOutput:    {off:0x52000,r:1, c:4, zF:1.0,  unit:'raw'},
-      vmaxMap:      {off:0x50000,r:1, c:4, zF:1.0,  unit:'km/h'},
-      rpmLimiter:   {off:0x22000,r:1, c:4, zF:1.0,  unit:'RPM'},
+      // ── BINARY-VERIFIED against 03G906016G 1MB cal-only BIN (103kW A3 2.0 TDI) ──
+      // torqueLimiter: map header at 0x0E2774, x-axis(RPM 800-2500) at 0x0E2778,
+      //   y-axis(2531-3431) at 0x0E2798, map data at 0x0E27AC — 10rows×16cols BE uint16
+      //   factor 0.1 Nm. Values 800-2500 (80-250Nm) = injector protection table stock 103kW.
+      torqueLimiter:{off:0x0E27AC,r:10,c:16,zF:0.1, unit:'Nm'},    // ✅ BINARY VERIFIED
+      smokeLimiter: {off:0x0E4000,r:16,c:13,zF:0.1, unit:'mg/stk'},// estimated (similar to U34 structure)
+      egrMap:       {off:0x0F2000,r:16,c:16,zF:0.1, unit:'mg/stk'},
+      boostMap:     {off:0x0FA000,r:16,c:16,zF:1.0, unit:'mbar'},
+      n75Map:       {off:0x0FE000,r:16,c:16,zF:0.1, unit:'%'},
+      overrunCut:   {off:0x0E0000,r:1, c:8, zF:0.01,unit:'mg/stk'},
+      dpfRegen:     {off:0x0C4000,r:8, c:8, zF:1.0, unit:'g/h'},
+      emlOutput:    {off:0x0D2000,r:1, c:4, zF:1.0, unit:'raw'},
+      vmaxMap:      {off:0x0D0000,r:1, c:4, zF:1.0, unit:'km/h'},
+      rpmLimiter:   {off:0x0E2000,r:1, c:4, zF:1.0, unit:'RPM'},
     },
     dtcAddrs:{P0400:0x60000,P0401:0x60004,P0402:0x60008,P0403:0x6000C,P2002:0x61000,P2003:0x61008,P2080:0x62000,P2200:0x63000,P2201:0x63004,P207F:0x64000},
     checksums:[{name:'Block 1',start:0x000000,end:0x007FFE,storeAt:0x007FFE,type:'crc16'},{name:'Block 2',start:0x008000,end:0x00FFFE,storeAt:0x00FFFE,type:'crc16'}],
@@ -1336,8 +1327,13 @@ function scanFileLimits(){
   if(maps.driversDemand){ torqPeakNm = mapPeak(maps.driversDemand); }
   else if(maps.torqueCap){ torqPeakNm = mapPeak(maps.torqueCap); }
   else if(maps.torqueLimiter){
-    const tPeak = mapPeak(maps.torqueLimiter); // mg/stk
-    if(tPeak !== null) torqPeakNm = tPeak / 1.9; // mg/stk → Nm (PD empirical ratio)
+    const tPeak = mapPeak(maps.torqueLimiter);
+    if(tPeak !== null){
+      // EDC16U1: torqueLimiter is Nm directly (binary-verified, factor 0.1 Nm)
+      // EDC15P/VM: torqueLimiter is in mg/stk, convert via ~1.9 mg/stk per Nm at peak
+      const isNmDirect = (maps.torqueLimiter.unit === 'Nm');
+      torqPeakNm = isNmDirect ? tPeak : tPeak / 1.9;
+    }
   }
 
   // ── Smoke → BHP correlation ──
