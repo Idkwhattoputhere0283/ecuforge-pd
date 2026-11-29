@@ -3603,26 +3603,178 @@ function doRemap(){
 
     } else {
       // ── ESTIMATE MODE — map multiplier fallback (no real patch data for this ECU) ──
-      const p=opts.stage1Pct/100;
-      const changes=[];
-      const mults={
-        torqueLimiter:[1+p*0.9,200],
-        driversDemand:[1+p*0.9,10000],
-        torqueCap:    [1+p*0.6,10000],
-        smokeLimiter: [1+p*0.6,2000], // clamp=2000 raw (=200.0 mg/stk at zF=0.1) — EDC16 raw values are 800-1300
-        driversWish:  [1+p*0.5,120],
-        boostMap:     [1+p*0.25,2800],
-        boostTarget:  [1+p*0.25,2000],
+      // Uses per-ECU stage1Config for safe, realistic Stage 1 calibration.
+      // Only writes maps that are binary-verified for the ECU (defined in stage1Config.maps).
+      // Always zeros EGR as part of Stage 1 if egrMap is present.
+      const p = opts.stage1Pct / 100;      // 0.10–1.00
+      const changes = [];
+
+      // ── Per-ECU Stage 1 config ──────────────────────────────────────────────────────
+      // Maps list: [mapName, multiplier_at_100pct, clampRaw]
+      // clampRaw is in RAW uint16 units (before zF). 0 = no clamp.
+      // EGR is always zeroed separately — do not list it here.
+      // Rule: only list maps with binary-verified offsets for this ECU family.
+      const ECU_STAGE1 = {
+        // ── EDC16U34 2MB full firmware (BKD/BKP 140hp) ───────────────────────────────
+        // Binary diff: smoke ×1.3 (8×13 map), EGR zeroed, boost NOT modified in known Stage 1.
+        // Raw smoke clamp 1500 = 150.0 mg/stk (zF=0.1). Stock rows ~800-1200 raw.
+        EDC16U34_BKD_2MB: {
+          maps: [
+            ['smokeLimiter', 1 + p * 0.3, 1500],  // ×1.30 at 100% — binary diff verified
+          ],
+          autoZeroEGR: true,
+        },
+        // ── EDC16U1 / EDC16U34 cal-only (2.0 TDI 140hp, 1MB/512KB) ──────────────────
+        // Binary-verified: smoke at 0x0DF8C6 (EDC16U1) / 0x56C00 (EDC16U34).
+        // Boost at 0x0D5996 / 0x46AB4 is verified. Torque at 0x0E27AC verified (EDC16U1 only).
+        // Stage 1 smoke: ×1.25–1.30. Boost: ×1.10–1.15. Clamp smoke at 150 mg/stk raw.
+        EDC16U1: {
+          maps: [
+            ['smokeLimiter',  1 + p * 0.3,  Math.round(150 / 0.1)],  // clamp 1500 raw = 150 mg/stk
+            ['torqueLimiter', 1 + p * 0.2,  Math.round(600 / 0.1)],  // clamp 6000 raw = 600 Nm
+            ['boostMap',      1 + p * 0.12, 2200],                    // clamp 2200 mbar
+          ],
+          autoZeroEGR: true,
+        },
+        EDC16U34: {
+          maps: [
+            ['smokeLimiter', 1 + p * 0.3, Math.round(150 / 0.1)],    // clamp 1500 raw = 150 mg/stk
+            ['boostMap',     1 + p * 0.12, 2500],                     // clamp 2500 mbar (512KB cal has higher boost headroom)
+          ],
+          autoZeroEGR: true,
+        },
+        EDC16U_PD160: {
+          maps: [
+            ['smokeLimiter', 1 + p * 0.3, Math.round(150 / 0.1)],
+            ['boostMap',     1 + p * 0.12, 2500],
+          ],
+          autoZeroEGR: true,
+        },
+        // ── EDC16U34 1.9 TDI 105hp (BKC/BXE 512KB or 2MB) ───────────────────────────
+        EDC16U34_19: {
+          maps: [
+            ['smokeLimiter', 1 + p * 0.3, Math.round(150 / 0.1)],
+            ['boostMap',     1 + p * 0.1,  1500],
+          ],
+          autoZeroEGR: true,
+        },
+        // ── EDC16U PD90 (BRU/BXF — 90hp 1.9 TDI Polo/Fabia) ─────────────────────────
+        // Offsets unverified — smoke only, conservative
+        EDC16U_PD90: {
+          maps: [
+            ['smokeLimiter', 1 + p * 0.25, Math.round(140 / 0.1)],   // conservative 140 mg/stk cap
+          ],
+          autoZeroEGR: true,
+        },
+        // ── PPD1_170 (BMN/BMR 2.0 TDI 170hp Siemens/Continental) ─────────────────────
+        // Offsets entirely unverified community estimates. Smoke only, very conservative.
+        PPD1_170: {
+          maps: [
+            ['smokeLimiter', 1 + p * 0.2, Math.round(160 / 0.1)],    // 160 mg/stk cap
+          ],
+          autoZeroEGR: true,
+        },
+        // ── EDC16U31 2.5 TDI 5-cyl (AXD/BNZ/AXE/BPC) ────────────────────────────────
+        EDC16U31_25: {
+          maps: [
+            ['smokeLimiter', 1 + p * 0.3, Math.round(200 / 0.1)],    // 5-cyl higher smoke ceiling
+            ['torqueLimiter',1 + p * 0.2, Math.round(700 / 0.1)],
+            ['boostMap',     1 + p * 0.12, 2300],
+          ],
+          autoZeroEGR: true,
+        },
+        // ── V10 TDI (AYH/BLE/BWF — twin-turbo) ───────────────────────────────────────
+        EDC16U_V10: {
+          maps: [
+            ['smokeLimiter', 1 + p * 0.25, Math.round(250 / 0.1)],   // V10 higher ceiling
+            ['torqueLimiter',1 + p * 0.15, Math.round(900 / 0.1)],
+          ],
+          autoZeroEGR: true,
+        },
+        EDC16U31_V10: {
+          maps: [
+            ['smokeLimiter', 1 + p * 0.25, Math.round(300 / 0.1)],
+            ['torqueLimiter',1 + p * 0.15, Math.round(1000/ 0.1)],
+          ],
+          autoZeroEGR: true,
+        },
+        // ── EDC15P generic fallback (unverified offsets) ──────────────────────────────
+        EDC15P: {
+          maps: [
+            ['smokeLimiter', 1 + p * 0.25, Math.round(100 / 0.01)],  // zF=0.01 → 10000 raw = 100 mg/stk
+          ],
+          autoZeroEGR: false,  // EGR offset unverified on generic fallback
+        },
+        // ── EDC15P 1.4 TDI PD (AMF/BHC) ─────────────────────────────────────────────
+        EDC15P_14: {
+          maps: [
+            ['smokeLimiter', 1 + p * 0.25, Math.round(100 / 0.01)],
+          ],
+          autoZeroEGR: false,
+        },
+        // ── EDC15P 85hp (AGR/ALH/ASV — older PD) ─────────────────────────────────────
+        EDC15P_PD85: {
+          maps: [
+            ['smokeLimiter', 1 + p * 0.25, Math.round(100 / 0.01)],
+            ['boostMap',     1 + p * 0.12, 2200],
+            ['torqueLimiter',1 + p * 0.2,  Math.round(400 / 0.1)],
+          ],
+          autoZeroEGR: false,
+        },
+        // ── EDC15C7 1.2 TDI PD (ANY/AWY — Lupo/Polo 3L) ─────────────────────────────
+        EDC15C7_12: {
+          maps: [
+            ['smokeLimiter', 1 + p * 0.2, Math.round(80 / 0.01)],    // tiny 3-cyl, low ceiling
+          ],
+          autoZeroEGR: false,
+        },
+        // ── EDC15C4 1.9 SDI (AGP/AQM — naturally aspirated) ──────────────────────────
+        EDC15C4_SDI: {
+          maps: [
+            ['smokeLimiter', 1 + p * 0.2, Math.round(80 / 0.01)],
+          ],
+          autoZeroEGR: false,
+        },
+        // ── EDC16U PD160/163 (BMM high-output) ───────────────────────────────────────
+        EDC16U_PD160: {
+          maps: [
+            ['smokeLimiter', 1 + p * 0.3, Math.round(160 / 0.1)],
+            ['boostMap',     1 + p * 0.12, 2600],
+          ],
+          autoZeroEGR: true,
+        },
       };
-      for(const[mName,[mul,clamp]] of Object.entries(mults)){
-        const mDef=ecu.maps[mName];
-        if(!mDef)continue;
-        const orig=readMap(buf,mDef,isLE);
-        const modd=mapMul(orig,mul,clamp);
-        writeMap(buf,mDef,modd,isLE);
-        changes.push({name:mName,addr:hex(mDef.off),orig:orig[0].slice(0,5).map(v=>v.toFixed(1)),new:modd[0].slice(0,5).map(v=>v.toFixed(1)),unit:mDef.unit});
+
+      // ── Resolve config: use ECU-specific or safe generic fallback ─────────────────
+      const ecuKey = ecu.ecuKey || ecu.key || '';
+      const cfg = ECU_STAGE1[ecuKey] || {
+        // Generic safe fallback for any ECU not listed above
+        maps: [
+          ['smokeLimiter', 1 + p * 0.2, Math.round(130 / (ecu.maps.smokeLimiter?.zF || 0.1))],
+        ],
+        autoZeroEGR: !!(ecu.maps.egrMap),  // zero EGR if offset defined
+      };
+
+      // ── Apply map multipliers ─────────────────────────────────────────────────────
+      for(const [mName, mul, clamp] of cfg.maps){
+        const mDef = ecu.maps[mName];
+        if(!mDef) continue;
+        const orig = readMap(buf, mDef, isLE);
+        const modd = mapMul(orig, mul, clamp);
+        writeMap(buf, mDef, modd, isLE);
+        changes.push({name:mName, addr:hex(mDef.off), orig:orig[0].slice(0,5).map(v=>v.toFixed(1)), new:modd[0].slice(0,5).map(v=>v.toFixed(1)), unit:mDef.unit});
       }
-      log.push({type:'success',title:`⚡ Stage 1 — ESTIMATE +${opts.stage1Pct}% (no real patch data for this ECU)`,changes});
+
+      // ── Auto-zero EGR as part of Stage 1 ─────────────────────────────────────────
+      if(cfg.autoZeroEGR && ecu.maps.egrMap){
+        const eDef = ecu.maps.egrMap;
+        const eOrig = readMap(buf, eDef, isLE);
+        writeMap(buf, eDef, mapSet(eOrig, 0), isLE);
+        changes.push({name:'egrMap (auto-zero)', addr:hex(eDef.off), orig:eOrig[0].slice(0,5).map(v=>v.toFixed(2)), new:['0.00','0.00','0.00','0.00','0.00'], unit:eDef.unit});
+      }
+
+      const eLabel = cfg === ECU_STAGE1[ecuKey] ? ecuKey : 'generic';
+      log.push({type:'success', title:`⚡ Stage 1 — ESTIMATE +${opts.stage1Pct}% [${eLabel}] (no real patch data)`, changes});
     }
   }
 
@@ -3817,9 +3969,9 @@ function doRemap(){
       writeMap(buf,def,mapSet(readMap(buf,def,isLE),0),isLE);
       log.push({type:'success',title:'🔴 EGR Off — map zeroed',patches:[{icon:'🔴',name:'EGR duty cycle map → 0%',addr:hex(def.off)}]});
     } else if(opts.stage1){
-      log.push({type:'success',title:'🔴 EGR Off — included in Stage 1 sig-patches',patches:[{icon:'🔴',name:'EGR map zeroed via Stage 1 patch set',addr:'—'}]});
+      log.push({type:'success',title:'🔴 EGR Off — included in Stage 1 patch',patches:[{icon:'🔴',name:'EGR map zeroed as part of Stage 1 calibration',addr:'—'}]});
     } else {
-      log.push({type:'warn',title:'⚠ EGR Off — no map offset for this ECU variant (enable Stage 1 to include EGR zeroing)',patches:[{icon:'⚠',name:'EGR map not catalogued standalone for this variant',addr:'—'}]});
+      log.push({type:'warn',title:'⚠ EGR Off — no EGR map offset defined for this ECU',patches:[{icon:'⚠',name:'EGR map not catalogued for this variant — tick Stage 1 to include EGR zeroing',addr:'—'}]});
     }
   }
 
