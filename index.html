@@ -2712,7 +2712,8 @@ const ECU_DB = {
       // Popcorn Limiter is NOT supported for PPD1_170 — requires full torque map restructure.
     },
     dtcAddrs:{P0400:0x52000,P0401:0x52004,P0402:0x52008,P2002:0x53000,P2003:0x53008,P2080:0x54000,P2200:0x55000},
-    checksums:[{name:'Full block',start:0x000000,end:0x07FFFE,storeAt:0x07FFFF,type:'crc32'}],
+    // CRC32: standard IEEE 802.3, computed over 0x000000–0x07FFFB, stored LE at 0x07FFFC–0x07FFFF
+    checksums:[{name:'Full block',start:0x000000,end:0x07FFFB,storeAt:0x07FFFC,type:'crc32'}],
   },
   EDC16U31_25: {
     name:'Bosch EDC16U31 (2.5 TDI PD 5-cyl)', family:'EDC16',
@@ -3434,6 +3435,17 @@ function mapMulAboveRPM(grid, factor, clampMax, totalRows, rpmThresholdFraction,
 // ══════════════════════════════════════════════════════════
 //  CHECKSUM
 // ══════════════════════════════════════════════════════════
+// Pre-build CRC32 lookup table (IEEE 802.3 / PKZIP, poly 0xEDB88320)
+const CRC32_TABLE=(()=>{
+  const t=new Uint32Array(256);
+  for(let i=0;i<256;i++){
+    let c=i;
+    for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);
+    t[i]=c;
+  }
+  return t;
+})();
+
 function fixChecksums(buf,ecuDef){
   for(const reg of(ecuDef.checksums||[])){
     const end=Math.min(reg.end,buf.length-1);
@@ -3451,6 +3463,20 @@ function fixChecksums(buf,ecuDef){
         crc&=0xFFFF;
       }
       buf[reg.storeAt]=(crc>>8)&0xFF; buf[reg.storeAt+1]=crc&0xFF;
+    } else if(reg.type==='crc32'){
+      // Standard IEEE 802.3 CRC32 (reflected, init=0xFFFFFFFF, final XOR=0xFFFFFFFF)
+      // Skip the 4 storage bytes at storeAt..storeAt+3 during calculation
+      let crc=0xFFFFFFFF;
+      for(let i=reg.start;i<=end;i++){
+        if(i>=reg.storeAt&&i<=reg.storeAt+3)continue;
+        crc=(crc>>>8)^CRC32_TABLE[(crc^buf[i])&0xFF];
+      }
+      crc=(crc^0xFFFFFFFF)>>>0;
+      // Store little-endian (standard CRC32 convention)
+      buf[reg.storeAt]  = crc        &0xFF;
+      buf[reg.storeAt+1]=(crc>>>8)   &0xFF;
+      buf[reg.storeAt+2]=(crc>>>16)  &0xFF;
+      buf[reg.storeAt+3]=(crc>>>24)  &0xFF;
     }
   }
 }
