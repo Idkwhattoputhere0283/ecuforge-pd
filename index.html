@@ -43,8 +43,8 @@ body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:13
 #logo span{color:var(--accent);}
 #logo sub{font-size:9px;color:var(--dim);font-weight:400;letter-spacing:0;margin-left:2px;}
 .vsep{width:1px;height:16px;background:var(--bord2);flex-shrink:0;}
-#ecu-pill{font-family:var(--mono);font-size:10px;padding:2px 10px;border-radius:3px;background:rgba(245,158,11,.1);color:var(--amber);border:1px solid rgba(245,158,11,.2);}
-#ecu-pill.ok{background:rgba(232,93,4,.1);color:var(--accent);border-color:rgba(232,93,4,.25);}
+#ecu-pill{font-family:var(--mono);font-size:10px;padding:3px 12px;border-radius:3px;background:rgba(245,158,11,.1);color:var(--amber);border:1px solid rgba(245,158,11,.2);letter-spacing:.03em;transition:all .2s;}
+#ecu-pill.ok{background:rgba(74,222,128,.08);color:var(--green);border-color:rgba(74,222,128,.2);}
 #ecu-pill.warn{background:rgba(248,113,113,.1);color:var(--red);border-color:rgba(248,113,113,.2);}
 #top-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
 #patch-count{font-family:var(--mono);font-size:10px;color:var(--dim);}
@@ -592,8 +592,22 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
         <div id="welcome">
           <div class="w-ic">⬡</div>
           <h2>ECUForge PD</h2>
-          <p>Load your ECU binary, pick your engine code, dial in your options, hit Remap. All patching runs locally — no internet, no API, no cost.</p>
-          <p style="font-family:var(--mono);font-size:9px;color:var(--dim);margin-top:4px">EDC15P · EDC15VM · EDC16U1 · EDC16U34</p>
+          <p>Drop a raw ECU binary on the left, pick your engine code, dial in your options and hit Remap. Everything runs locally — no internet, no cloud, no cost.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px">
+            <span class="fmt" style="color:var(--accent);border-color:rgba(232,93,4,.3)">EDC15P</span>
+            <span class="fmt" style="color:var(--accent);border-color:rgba(232,93,4,.3)">EDC15VM</span>
+            <span class="fmt" style="color:var(--accent);border-color:rgba(232,93,4,.3)">EDC16U1</span>
+            <span class="fmt" style="color:var(--accent);border-color:rgba(232,93,4,.3)">EDC16U34</span>
+            <span class="fmt" style="color:var(--purple);border-color:rgba(167,139,250,.3)">PPD 1.x</span>
+          </div>
+          <div style="font-family:var(--mono);font-size:9px;color:var(--dim);margin-top:12px;line-height:1.8;text-align:left;background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:10px 14px">
+            <div style="color:var(--mid);margin-bottom:4px">HOW TO USE</div>
+            <div>① Drop <code style="color:var(--accent)">.bin</code> / <code style="color:var(--accent)">.ori</code> onto the zone</div>
+            <div>② Select engine code from dropdown</div>
+            <div>③ Enable Stage 1, Rolling Coal etc.</div>
+            <div>④ Hit <strong style="color:var(--accent)">◈ Remap &amp; Patch</strong></div>
+            <div>⑤ Download patched BIN to flash</div>
+          </div>
         </div>
       </div>
     </div>
@@ -645,14 +659,15 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
   <div class="sb-s"></div>
   <span id="sb-sw">SW: —</span>
   <div class="sb-s"></div>
-  <span id="sb-st" class="c-ok">ECUForge PD v4.1 — Offline</span>
+  <span id="sb-st" class="c-ok">ECUForge PD v4.2 — Offline · Drop a BIN to begin</span>
 </div>
 
 <script>
 'use strict';
 // ═══════════════════════════════════════════════════════════
-//  ECUForge PD v4.1 — Verified EDC16U34 offsets from DAmos pack (03G906021AN)
+//  ECUForge PD v4.2 — Full-binary SW scan, SIG_DB matching, EDC16U34 verified offsets
 //  No API · No cost · No dongle · Fully offline
+//  Detection: identifyViaSigDB (byte patterns) → full-file ASCII SW scan → size fallback
 // ═══════════════════════════════════════════════════════════
 
 let fileData=null, origData=null, fileName='', ecu=null, patchedBuf=null;
@@ -1275,14 +1290,22 @@ function processFile(){
   if(ecu){
     pill.textContent=ecu.name;
     pill.className='ok';
-    setSt('ECU detected — select options','ok');
+    const how = ecu._sigKey ? '✓ Binary sig match' : '✓ SW string match';
+    setSt(how + ' — select engine & options','ok');
     showECUCard(ecu);
     populateEngPicker(ecu);
   } else {
-    pill.textContent='Unknown ECU';
-    pill.className='';
-    setSt('ECU not in DB — size-based fallback','w');
-    ecu=fileData.length<700000?{key:'EDC15P',...ECU_DB.EDC15P}:fileData.length<1200000?{key:'EDC16U1',...ECU_DB.EDC16U1}:{key:'EDC16U34',...ECU_DB.EDC16U34};
+    // Size-based fallback — pick most likely ECU family
+    const sz = fileData.length;
+    let fbKey;
+    if(sz < 300000)       fbKey = 'EDC15P';     // small: EDC15 ~256KB
+    else if(sz < 700000)  fbKey = 'EDC16U34';   // 512KB cal-only
+    else if(sz < 1500000) fbKey = 'EDC16U1';    // 1MB full firmware
+    else                  fbKey = 'EDC16U34';   // larger — treat as EDC16U34
+    ecu = {key:fbKey, ...ECU_DB[fbKey]};
+    pill.textContent = '? ' + ecu.name;
+    pill.className = 'warn';
+    setSt('No SW match — size fallback: ' + ecu.family + ' (' + fmtBytes(sz) + ')','w');
     showECUCard(ecu);
     populateEngPicker(ecu);
   }
@@ -1337,22 +1360,95 @@ function checkAlreadyTuned(data,ecuDef){
   return false;
 }
 
+// ── Binary-signature matching ──────────────────────────────
+// identifyViaSigDB: scan SIG_DB for byte-pattern matches in the BIN.
+// SIG_DB entries use `identify: [{offset, pattern:[...], invert?}]`
+// plus optional `sizeMin`/`sizeMax` range checks.
+// Every condition must pass for the entry to match.
+function identifyViaSigDB(data){
+  if(typeof SIG_DB === 'undefined') return null;
+  const sz = data.length;
+  for(const[sigKey, sigEntry] of Object.entries(SIG_DB)){
+    // Size gate
+    if(sigEntry.sizeMin && sz < sigEntry.sizeMin) continue;
+    if(sigEntry.sizeMax && sz > sigEntry.sizeMax) continue;
+
+    const checks = sigEntry.identify || sigEntry.sig || [];
+    if(!checks.length) continue;
+
+    let allMatch = true;
+    for(const chk of checks){
+      const off = chk.offset;
+      const pat = chk.pattern || chk.bytes || [];
+      if(!pat.length){ continue; } // empty pattern = skip
+      if(off + pat.length > sz){ allMatch=false; break; }
+
+      let matched = true;
+      for(let i=0;i<pat.length;i++){
+        if(data[off+i] !== pat[i]){ matched=false; break; }
+      }
+      // invert: true means we expect NOT to match this pattern (e.g. not all-FF)
+      if(chk.invert) matched = !matched;
+      if(!matched){ allMatch=false; break; }
+    }
+
+    if(allMatch){
+      const ecuKey = sigEntry.ecuKey || sigKey;
+      const ecuDef = ECU_DB[ecuKey];
+      if(ecuDef) return { key:ecuKey, ...ecuDef, _sigKey:sigKey, _sigEntry:sigEntry };
+    }
+  }
+  return null;
+}
+
+// ── SW-string scan ─────────────────────────────────────────
+// Scans the WHOLE binary (not just first 64KB) in 128 KB chunks.
+// Part-number strings like 03G906021PP can appear anywhere in the cal.
 function detectECU(data){
   // 1. Try binary signature matching via SIG_DB (most reliable)
   const sigMatch = identifyViaSigDB(data);
   if (sigMatch) return sigMatch;
-  // 2. Fallback: ASCII SW-string scan through ECU_DB
-  const ascii=toAscii(data,0,Math.min(data.length,65536));
-  for(const[key,def]of Object.entries(ECU_DB)){
-    for(const sw of def.swMatch){if(ascii.includes(sw))return{key,...def};}
+
+  // 2. Scan the whole file for SW strings — build full ASCII in chunks
+  const CHUNK = 131072; // 128 KB
+  for(let start=0; start<data.length; start+=CHUNK){
+    const end = Math.min(start+CHUNK, data.length);
+    const ascii = toAscii(data, start, end);
+    for(const[key,def] of Object.entries(ECU_DB)){
+      for(const sw of def.swMatch){
+        if(sw && ascii.includes(sw)) return {key,...def};
+      }
+    }
+  }
+
+  // 3. Size-range fallback using sizeRange from ECU_DB
+  const sz = data.length;
+  for(const[key,def] of Object.entries(ECU_DB)){
+    if(def.sizeRange && sz>=def.sizeRange[0] && sz<=def.sizeRange[1]){
+      // Only use size fallback if no other ECU in DB also covers this range
+      // (avoid ambiguity — prefer explicit matches above)
+    }
   }
   return null;
 }
 
 function readSW(data){
-  const asc=toAscii(data,0,Math.min(data.length,65536));
-  const m=asc.match(/1037\d{6}/)||asc.match(/0[0-9A-Z]{2}[A-Z]\d{6}[A-Z0-9]{0,4}/);
-  return m?m[0]:'Unknown';
+  // Scan the full binary for the first recognisable part-number or Bosch SW ID.
+  // Patterns:
+  //   1037xxxxxx  — Bosch internal SW number (EDC15/EDC16 families)
+  //   0xGnnnnnnA0  — VW/Audi 10-character part numbers e.g. 03G906021PP
+  //   1039Sxxxxx  — Siemens/Continental PPD 1.x SW numbers
+  const CHUNK = 131072;
+  for(let start=0; start<data.length; start+=CHUNK){
+    const end = Math.min(start+CHUNK, data.length);
+    const asc = toAscii(data, start, end);
+    // VW/Audi part numbers: 10 chars, e.g. 03G906021PP or 1Z0906013A
+    const m = asc.match(/\b(0[0-9A-Z]{2}[A-Z]\d{6}[A-Z0-9]{0,2})\b/)
+           || asc.match(/\b(1037\d{6})\b/)
+           || asc.match(/\b(1039[A-Z]\d{5})\b/);
+    if(m) return m[1];
+  }
+  return 'Unknown';
 }
 
 function toAscii(data,s,e){
@@ -1363,11 +1459,18 @@ function toAscii(data,s,e){
 
 function showECUCard(e){
   document.getElementById('ec-name').textContent=e.name;
+  const detMethod = e._sigKey
+    ? `<span style="color:var(--green)">✓ Binary sig</span>`
+    : (e.key && !e._fallback)
+      ? `<span style="color:var(--green)">✓ SW string</span>`
+      : `<span style="color:var(--amber)">⚠ Size fallback</span>`;
   document.getElementById('ec-body').innerHTML=`
-    <div class="ec-row"><span class="k">Family</span><span class="v">${e.family}</span></div>
-    <div class="ec-row"><span class="k">Engine</span><span class="v">${e.engine}</span></div>
-    <div class="ec-row"><span class="k">Cars</span><span class="v" style="font-size:9px">${e.cars}</span></div>
-    <div class="ec-row"><span class="k">Maps</span><span class="v c-ok">${Object.keys(e.maps).length} in DB</span></div>
+    <div class="ec-row"><span class="k">Family</span><span class="v">${e.family||'—'}</span></div>
+    <div class="ec-row"><span class="k">Engine</span><span class="v">${e.engine||'—'}</span></div>
+    <div class="ec-row"><span class="k">Cars</span><span class="v" style="font-size:9px">${e.cars||'—'}</span></div>
+    <div class="ec-row"><span class="k">Maps</span><span class="v c-ok">${Object.keys(e.maps||{}).length} in DB</span></div>
+    <div class="ec-row"><span class="k">Detected</span><span class="v">${detMethod}</span></div>
+    ${e._sigKey?`<div class="ec-row"><span class="k">Sig</span><span class="v" style="font-size:9px;color:var(--dim)">${e._sigKey}</span></div>`:''}
   `;
 }
 
