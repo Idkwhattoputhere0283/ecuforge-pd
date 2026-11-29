@@ -4404,7 +4404,8 @@ function runValidate(){
     return;
   }
 
-  const identified = identifyViaSigDB(stockArr);
+  // Use full detection chain (sig → SW string → size), same as main tool
+  const identified = detectECU(stockArr);
   if(!identified){
     document.getElementById('val-results').innerHTML = '<div style="color:#f87171;padding:16px;font-family:var(--mono);font-size:11px">⚠ Could not identify ECU type from stock file</div>';
     return;
@@ -4412,7 +4413,30 @@ function runValidate(){
 
   const patched = new Uint8Array(stockArr);
   const EDC15P_KEYS = ['EDC15P_1.9TDI_130','EDC15P_1.9TDI_100','EDC15P_1.9TDI_115','EDC15P_1.9TDI_150','EDC15P_1.9TDI_85'];
-  const sigDbKey = identified._sigKey;
+
+  // _sigKey is set when identified via binary sig; for SW/size matches, find best SIG_DB entry by ecuKey
+  let sigDbKey = identified._sigKey || null;
+  if(!sigDbKey){
+    // Find the first SIG_DB entry whose ecuKey matches and size fits
+    const sz = stockArr.length;
+    for(const[k,e] of Object.entries(SIG_DB)){
+      if(e.ecuKey !== identified.key) continue;
+      if(e.sizeMin && sz < e.sizeMin) continue;
+      if(e.sizeMax && sz > e.sizeMax) continue;
+      sigDbKey = k; break;
+    }
+    // Still null → pick any entry with matching ecuKey (ignore size gate for large/unusual files)
+    if(!sigDbKey){
+      for(const[k,e] of Object.entries(SIG_DB)){
+        if(e.ecuKey === identified.key){ sigDbKey = k; break; }
+      }
+    }
+  }
+  if(!sigDbKey){
+    document.getElementById('val-results').innerHTML = '<div style="color:#f87171;padding:16px;font-family:var(--mono);font-size:11px">⚠ ECU identified as '+identified.key+' but no matching SIG_DB entry found</div>';
+    return;
+  }
+
   const isEDC15P = EDC15P_KEYS.includes(sigDbKey);
   const keysToTry = isEDC15P ? [...new Set([sigDbKey, ...EDC15P_KEYS])] : [sigDbKey];
 
