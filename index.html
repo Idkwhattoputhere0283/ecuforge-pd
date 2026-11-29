@@ -701,16 +701,18 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
       </div>
       <div id="validate-body">
         <div id="val-drop-area" style="display:flex;gap:12px;padding:14px;flex-shrink:0">
-          <div class="val-drop-zone" id="val-drop-stock" ondragover="event.preventDefault()" ondrop="valDrop(event,'stock')">
+          <input type="file" id="val-input-stock" accept=".bin,.ori,.hex" style="display:none" onchange="valFileInput(event,'stock')">
+          <input type="file" id="val-input-ref" accept=".bin,.ori,.hex" style="display:none" onchange="valFileInput(event,'ref')">
+          <div class="val-drop-zone" id="val-drop-stock" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="valDrop(event,'stock')" onclick="document.getElementById('val-input-stock').click()" style="cursor:pointer">
             <div class="val-dz-icon">📂</div>
             <div class="val-dz-label">Stock BIN</div>
-            <div class="val-dz-sub" id="val-stock-name">Drop original .bin here</div>
+            <div class="val-dz-sub" id="val-stock-name">Drop or click to browse</div>
           </div>
           <div style="display:flex;align-items:center;color:var(--dim);font-size:18px;flex-shrink:0">→</div>
-          <div class="val-drop-zone" id="val-drop-ref" ondragover="event.preventDefault()" ondrop="valDrop(event,'ref')">
+          <div class="val-drop-zone" id="val-drop-ref" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="valDrop(event,'ref')" onclick="document.getElementById('val-input-ref').click()" style="cursor:pointer">
             <div class="val-dz-icon">🎯</div>
             <div class="val-dz-label">Reference Stage1</div>
-            <div class="val-dz-sub" id="val-ref-name">Drop known-good Stage1 .bin here</div>
+            <div class="val-dz-sub" id="val-ref-name">Drop or click to browse</div>
           </div>
         </div>
         <div id="val-results" style="flex:1;overflow-y:auto;padding:0 14px 14px"></div>
@@ -4360,29 +4362,35 @@ renderJobList();
 // ══════════════════════════════════════════════════════════
 const valState = { stock: null, ref: null };
 
-function valDrop(e, which){
-  e.preventDefault();
-  const file = e.dataTransfer.files[0];
+function valLoadFile(file, which){
   if(!file) return;
-  const zone = document.getElementById('val-drop-' + which);
-  zone.addEventListener('dragover', ev => { ev.preventDefault(); zone.classList.add('drag-over'); });
-  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
   const reader = new FileReader();
   reader.onload = ev => {
     valState[which] = new Uint8Array(ev.target.result);
     document.getElementById('val-' + which + '-name').textContent = file.name + ' (' + (file.size/1024).toFixed(1) + ' KB)';
-    zone.classList.remove('drag-over');
-    zone.classList.add('has-file');
+    document.getElementById('val-drop-' + which).classList.remove('drag-over');
+    document.getElementById('val-drop-' + which).classList.add('has-file');
     document.getElementById('val-run-btn').disabled = !(valState.stock && valState.ref);
   };
   reader.readAsArrayBuffer(file);
+}
+
+function valFileInput(e, which){
+  valLoadFile(e.target.files[0], which);
+}
+
+function valDrop(e, which){
+  e.preventDefault();
+  valLoadFile(e.dataTransfer.files[0], which);
 }
 
 function valClear(){
   valState.stock = null; valState.ref = null;
   ['stock','ref'].forEach(w => {
     document.getElementById('val-drop-' + w).classList.remove('has-file','drag-over');
-    document.getElementById('val-' + w + '-name').textContent = w === 'stock' ? 'Drop original .bin here' : 'Drop known-good Stage1 .bin here';
+    document.getElementById('val-' + w + '-name').textContent = 'Drop or click to browse';
+    const inp = document.getElementById('val-input-' + w);
+    if(inp) inp.value = '';
   });
   document.getElementById('val-run-btn').disabled = true;
   document.getElementById('val-results').innerHTML = '';
