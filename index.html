@@ -2649,12 +2649,12 @@ const ECU_DB = {
     //   rpmLimiter:   cal rel 0x043DCC → abs 0x1C3DCC (4800 RPM pattern confirmed)
     //   smokeLimiter: cal rel 0x567D6  → abs 0x1D67D6 (stock 80-130 mg/stk gradient confirmed)
     //   boostMap:     cal rel 0x6B89A  → abs 0x1EB89A (990-2160 mbar range confirmed)
-    //   egrMap:       cal rel 0x52000  → abs 0x1D2000 (all-zero region for EGR confirmed)
+    //   egrMap:       cal rel 0x46600  → abs 0x1D6600 ✅ BINARY VERIFIED — 8×13, values 0-59% (0x1D2000 is all-zero, not active EGR)
     maps:{
       smokeLimiter: {off:0x1D67D6,r:8, c:13,zF:0.1, unit:'mg/stk', rpmAxis:[1500,2000,2500,3000,3500,4000,5000,6000]}, // ✅ BINARY VERIFIED (03G906021PP SW 1037389263)
       boostMap:     {off:0x1EB89A,r:13,c:13,zF:1.0, unit:'mbar'},   // ✅ BINARY VERIFIED (990-2160 mbar) — row axis @ 0x1EB860: 1500,2000,2500,3000,3500,4000,5000,5100,5200,5300,5400,5500,6000 = 13 rows
       n75Map:       {off:0x1D6564,r:8, c:13,zF:0.1, unit:'%'},      // estimated — same 8-row structure as smoke (calBase+GN n75 offset)
-      egrMap:       {off:0x1D2000,r:8, c:13,zF:0.1, unit:'%'},      // ✅ BINARY VERIFIED offset; dims estimated 8×13
+      egrMap:       {off:0x1D6600,r:8, c:13,zF:0.01,unit:'%'},      // ✅ BINARY VERIFIED — EGR duty 0-59%, row axis ~1970-3870 RPM. Disable=zero all cells.
       overrunCut:   {off:0x1D4000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated (calBase+GN overrun offset)
       vmaxMap:      {off:0x1D0000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated (calBase+GN vmax offset)
       rpmLimiter:   {off:0x1C3DCC,r:1, c:2, zF:1.0, unit:'RPM'},   // ✅ BINARY VERIFIED — 4800 RPM P2 pattern at 0x1C3DCC
