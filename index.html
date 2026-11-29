@@ -273,33 +273,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
 
 /* DTC */
 #panel-dtc{padding:14px;gap:10px;}
-#panel-validate{padding:0;gap:0;display:none;flex:1;overflow:hidden;flex-direction:column;min-height:0;}
-#panel-validate.active{display:flex;}
-#validate-toolbar{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg2);}
-#validate-body{display:flex;flex-direction:column;flex:1;overflow:hidden;}
-#val-results{font-family:var(--mono);font-size:11px;}
-.val-drop-zone{flex:1;border:2px dashed var(--border);border-radius:6px;padding:14px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;}
-.val-drop-zone.has-file{border-color:var(--accent);background:rgba(232,93,4,.06);}
-.val-drop-zone.drag-over{border-color:var(--accent);background:rgba(232,93,4,.1);}
-.val-dz-icon{font-size:22px;margin-bottom:4px;}
-.val-dz-label{font-weight:600;font-size:11px;color:var(--mid);letter-spacing:.05em;}
-.val-dz-sub{font-size:10px;color:var(--dim);margin-top:3px;font-family:var(--mono);}
-.val-score{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border);background:var(--bg2);flex-shrink:0;}
-.val-score-pct{font-size:28px;font-weight:700;font-family:var(--mono);}
-.val-score-pct.good{color:#4ade80;}
-.val-score-pct.warn{color:#facc15;}
-.val-score-pct.bad{color:#f87171;}
-.val-score-detail{font-size:10px;color:var(--mid);line-height:1.8;font-family:var(--mono);}
-.val-bar-wrap{flex:1;height:8px;background:var(--bg3);border-radius:4px;overflow:hidden;}
-.val-bar{height:100%;border-radius:4px;transition:width .4s;}
-.val-section{margin:10px 0 4px;color:var(--mid);font-size:9px;letter-spacing:.08em;text-transform:uppercase;}
-.val-row{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid var(--bg3);font-size:10px;}
-.val-row:last-child{border:none;}
-.val-status{width:16px;text-align:center;flex-shrink:0;}
-.val-label{flex:1;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.val-addr{color:var(--dim);flex-shrink:0;}
-.val-extra{color:var(--mid);font-size:9px;flex-shrink:0;}
-.val-missed-row{color:var(--dim);font-style:italic;}
 #dtc-search-wrap{display:flex;gap:7px;flex-shrink:0;}
 #dtc-input{flex:1;background:var(--bg3);border:1px solid var(--bord2);color:var(--text);font-family:var(--mono);font-size:12px;padding:7px 10px;border-radius:4px;outline:none;text-transform:uppercase;}
 #dtc-input:focus{border-color:var(--accent);}
@@ -626,7 +599,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
       <div class="tab active" onclick="switchTab('log')">📋 Remap Log</div>
       <div class="tab" onclick="switchTab('dtc')">🔍 DTC Lookup</div>
       <div class="tab" onclick="switchTab('diff')">🔬 BIN Diff</div>
-      <div class="tab" onclick="switchTab('validate')">✅ Validate</div>
       <div class="tab" onclick="switchTab('jobs')">📁 Job Sheet</div>
     </div>
 
@@ -689,33 +661,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
       </div>
       <div id="diff-area">
         <div style="font-family:var(--mono);font-size:10px;color:var(--dim);padding:20px;text-align:center;">Run ◈ Remap to generate a diff</div>
-      </div>
-    </div>
-
-    <!-- VALIDATE -->
-    <div id="panel-validate">
-      <div id="validate-toolbar">
-        <span class="tb-label">✅ PATCH VALIDATOR</span>
-        <button class="tb-btn primary" id="val-run-btn" onclick="runValidate()" disabled>▶ Run Validation</button>
-        <button class="tb-btn" onclick="valClear()">✕ Clear</button>
-      </div>
-      <div id="validate-body">
-        <div id="val-drop-area" style="display:flex;gap:12px;padding:14px;flex-shrink:0">
-          <input type="file" id="val-input-stock" accept=".bin,.ori,.hex" style="display:none" onchange="valFileInput(event,'stock')">
-          <input type="file" id="val-input-ref" accept=".bin,.ori,.hex" style="display:none" onchange="valFileInput(event,'ref')">
-          <div class="val-drop-zone" id="val-drop-stock" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="valDrop(event,'stock')" onclick="document.getElementById('val-input-stock').click()" style="cursor:pointer">
-            <div class="val-dz-icon">📂</div>
-            <div class="val-dz-label">Stock BIN</div>
-            <div class="val-dz-sub" id="val-stock-name">Drop or click to browse</div>
-          </div>
-          <div style="display:flex;align-items:center;color:var(--dim);font-size:18px;flex-shrink:0">→</div>
-          <div class="val-drop-zone" id="val-drop-ref" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="valDrop(event,'ref')" onclick="document.getElementById('val-input-ref').click()" style="cursor:pointer">
-            <div class="val-dz-icon">🎯</div>
-            <div class="val-dz-label">Reference Stage1</div>
-            <div class="val-dz-sub" id="val-ref-name">Drop or click to browse</div>
-          </div>
-        </div>
-        <div id="val-results" style="flex:1;overflow-y:auto;padding:0 14px 14px"></div>
       </div>
     </div>
 
@@ -1086,7 +1031,7 @@ const SIG_DB = {
       // 512KB full-firmware: starts with live code (not all-FF)
       { offset: 0x000000, pattern: [0x00,0x00,0x00,0x58,0x00,0x81,0xBF,0x80] },
     ],
-    sizeMin: 400000, sizeMax: 2200000,
+    sizeMin: 400000, sizeMax: 600000,
     sigPatches: [
       { label: 'EDC16U34_140_0x542d2', sig: '07c607f80802080208020802080208020802080207fd07fd', replacement: '086608e809120912091209120912091209120912091209120912091208fa08cc08a00857080b07af073e' },
       { label: 'EDC16U34_140_0x54774', sig: '0b680ca80cda0cda0cb20c800c4e0be00b540abe0a4609b0', replacement: '0cfb0ea70f070f270eff0edd0eb80e6a0e010d7e0d040c510bf10b7009e80500' },
@@ -1244,117 +1189,6 @@ const SIG_DB = {
       { label: 'EDC16_140_A3_AB06_m021', sig: '06a406a406a406a406a406a406a406a400020002000008ca', replacement: '070b070b070b070b070b070b070b070b' },
     ],
     notes: 'Real Stage1 sig-scan patches for EDC16U34 2.0 TDI PD 140bhp. 33 map blocks from BIN diff (Golf5 03G906021QE). Works across SW versions via signature scan.',
-  },
-
-  // ── EDC16U34 2.0 TDI PD 140bhp SW 1037389263 (03G906021PP .1264, verified MAP TEST pair) ──
-    "EDC16U34_2.0TDI_140_PP1264": {
-    ecuKey: "EDC16U34",
-    identify: [
-      // 2MB full firmware OR 512KB cal-only: SW version 1037389263 (03G906021PP .1264)
-      // Identified via SW string scan when binary sig at 0x1D42D2 differs
-    ],
-    sizeMin: 400000, sizeMax: 2200000,
-    notes: 'Real Stage1 sig-scan patches for EDC16U34 2.0 TDI PD 140bhp SW 1037389263 (03G906021PP .1264). 98 patches verified from matched stock/Stage1 pair (MAP TESTS).',
-    sigPatches: [
-      { label: 'edc16_140pp_1264_0x18b654', sig: '0b400b400c800c800c800dac0ed80ed80ed80ed80cbc0cbc', replacement: '00000000000000000000000000000000000000000000000000000000' },
-      { label: 'edc16_140pp_1264_0x18b746', sig: 'ffffffff0adc0adc0c1c0c1c0c1c0d480e740e740e740e74', replacement: '00000000000000000000000000000000000000000000000000000000000000000000000000000000' },
-      { label: 'edc16_140pp_1264_0x1c9dd8', sig: '0d480d480d480d480d480ed80f3c0f3c0f3c0ed80d200d20', replacement: '00000000000000000000000000000000000000000000000000000000' },
-      { label: 'edc16_140pp_1264_0x1c9eca', sig: 'ffffffff0ce40ce40ce40ce40ce40e740ed80ed80ed80e74', replacement: '00000000000000000000000000000000000000000000000000000000000000000000000000000000' },
-      { label: 'edc16_140pp_1264_0x1d6278', sig: '086608b10a0f0ad70cfd0e100ed81004125c15e016da16da', replacement: '096009b00b0e0bd60e100ed81004113012c0183819321aa41aa4092e09c40b360bb80e740fa010cc125c1482186a19461aa41aa4' },
-      { label: 'edc16_140pp_1264_0x1d62b2', sig: '0adc0b900bb80c350e01104f13ec168a173e177007c108a2', replacement: '0ba40ed810681194132416581a181e281f181f18' },
-      { label: 'edc16_140pp_1264_0x1d62ca', sig: '09c40aaa0b310b360c4e0e1010bd146416c1173e177007b2', replacement: '0a8c0b720ed810681194132416581a901e641f181f1807b2094c0a3c0adc0c8a0c080da2111214321aae1e961f181f1807a8091a0a140a820c1c0bae0da211bc14dc1a9a1ebe1f181f18076208e8097e0a0a0ba40bae0e6a118a14c81a181ea01f181f18074e08ca096009740b220ba40e6a11581482196e1e281f0e1f0e0721088e092e09600abe0c3a0f961126143219641cf21efa1efa06b808020898092e09600bea0d480f5a10fe11f8191e19d219be' },
-      { label: 'edc16_140pp_1264_0x1d6390', sig: '12d913a613a605aa060e068b0708079e0866092e0a8c0d48', replacement: '191e19e619e6060e067206f4076c0802092e09f60b540dac10fe193219dc19dc' },
-      { label: 'edc16_140pp_1264_0x1d6513', sig: 'd80fc810a411301130073a085c091a0a820b9a0c8a0d7a0e', replacement: 'f60fe610c2114e114e' },
-      { label: 'edc16_140pp_1264_0x1d652c', sig: '0ffa12981388145a145a0776085c092e0a780b9a0c990d48', replacement: '101812b613a614781478' },
-      { label: 'edc16_140pp_1264_0x1d6560', sig: '1063131014be1702170207b2087a09600a870bae0c800da2', replacement: '126614be166c18921892' },
-      { label: 'edc16_140pp_1264_0x1d6579', sig: 'd81077130615041757175707b2087a09740aa00bae0c760d', replacement: 'f613b0155e179819f019f0' },
-      { label: 'edc16_140pp_1264_0x1d658a', sig: '0aa00bae0c760dde0ef1106812d415401752175207b20898', replacement: '0bcc0cda0da20f0a1126196e1d601d601d601d60' },
-      { label: 'edc16_140pp_1264_0x1d65a4', sig: '0ad20bd10c940e1a0f1e105912ac157c172a172a07b20898', replacement: '0bfe0d02136a136a16b21a041f221f221f221f22' },
-      { label: 'edc16_140pp_1264_0x1d65bc', sig: '09920b040c300cee0e740f82107212bb15cc1734173407d0', replacement: '0abe0c300d5c136a136a16b21aa41f221f221f221f22' },
-      { label: 'edc16_140pp_1264_0x1d65d6', sig: '09f60b8b0cda0da20f3c102c10fe131a15ea1734173407d0', replacement: '0b220cbc0e06136a136a17161cca1f221f221f221f22' },
-      { label: 'edc16_140pp_1264_0x1d65f0', sig: '09ee0b870cfa0dfa0f7e107c116b137415e017161716076c', replacement: '0b180cb20e24136a136a17161cca1f221f221f221f22076c09240a780c120d980fdc110815e01dec1f221f221f221f2206e008ac09ec0b860d020e2e107c14c81e821f0e1f0e1f0e1f0e066807d009100a780c080d2a0e5613921a221d4c1d4c1d7e1d7e' },
-      { label: 'edc16_140pp_1264_0x1d7321', sig: '5c147815e016f81bc20000018b02c803b60500062c076c08', replacement: 'c014dc164418501aca' },
-      { label: 'edc16_140pp_1264_0x1d7337', sig: '6c08ac0a140b540c800e100fa010e012c013d815401b0900', replacement: 'd009100a780bb80ce40e74100411441324143c19861ad9' },
-      { label: 'edc16_140pp_1264_0x1d735c', sig: '089809f60b5e0c620d980ed8103611a812c0141e1a6a0000', replacement: '09600abe0c260d2a0e6010cc122a1464157c19861cae' },
-      { label: 'edc16_140pp_1264_0x1d7381', sig: '8409ec0b180c3a0d840eb00fd2113a125c13ba19e2000001', replacement: 'e80ab40be00dca1040116c141e164e177019ea1ef2' },
-      { label: 'edc16_140pp_1264_0x1d73a5', sig: '7a09d80b180c260d5c0e9c0fb410ea1216138819cc000001', replacement: 'de0aa00be00db610181158140015fe172a1c881ef2' },
-      { label: 'edc16_140pp_1264_0x1d73c9', sig: '5209ba0b180c1c0d5c0e740faa10ea11f8138819b6000001', replacement: 'b60a820be00dac1018113013f615fe170c1ee01ef2' },
-      { label: 'edc16_140pp_1264_0x1d73ed', sig: '4809c40ae60bcc0d480e600fa010cc11f8138819eb000001', replacement: 'ac0a8c0bae0d5c1004111c13ec15e017521ee01ef2' },
-      { label: 'edc16_140pp_1264_0x1d7411', sig: '34099c0aa00ba40d2a0e600f8c10cc11f813d81a57000001', replacement: '980a640b680d340fe6111c13d8174817521ee01ef2' },
-      { label: 'edc16_140pp_1264_0x1d7435', sig: '3409560a6e0ba40d0c0e560f8c10ea125c143c1aef000001', replacement: '980a1e0b360d340fc8111213d81766191e1ee01ef2' },
-      { label: 'edc16_140pp_1264_0x1d7460', sig: '0d340e740fb4114412c014821bc10000015f02780302046a', replacement: '0e600fa01270163017f21ee01ef2' },
-      { label: 'edc16_140pp_1264_0x1d7484', sig: '0d480eb0100411b2136015181c70000001640281030c049c', replacement: '0e740fdc12c0169e18921e041e16' },
-      { label: 'edc16_140pp_1264_0x1d74a8', sig: '0d5c0ed81068122a140015b81cc6000001690289030c04b0', replacement: '0e8810041324171618ec1e041e16' },
-      { label: 'edc16_140pp_1264_0x1d74cc', sig: '0d700f1e10d612ac148216441d1c000001770297033404c4', replacement: '0e9c104a1392163018061c601c72' },
-      { label: 'edc16_140pp_1264_0x1d74f0', sig: '0d8e0f5a1130132414fa16d01dc41d4c00000000000001f4', replacement: '0eba1086125c151816ee1c741c72' },
-      { label: 'edc16_140pp_1264_0x1e4f62', sig: '11941388157c1770019401c80201023b026b029702b802dc', replacement: '138817701b582134' },
-      { label: 'edc16_140pp_1264_0x1e4f9e', sig: '02e40306032b0349015a018c01ed024102b102fa0339036d', replacement: '030d0363038103b8' },
-      { label: 'edc16_140pp_1264_0x1e4fc6', sig: '03ae040004360465011e01990210026002db034303ab040f', replacement: '0405046b04a304f4' },
-      { label: 'edc16_140pp_1264_0x1e4fda', sig: '03ab040f047b04ad00bc01810211027c02d7034f03c70436', replacement: '040d04b004fd055f' },
-      { label: 'edc16_140pp_1264_0x1e4fee', sig: '03c70436049f04eb009701680206028302e9035d03cc0449', replacement: '043404d6051f058a' },
-      { label: 'edc16_140pp_1264_0x1e5002', sig: '03cc0449047605030041010201d3026c02fc037e03d90449', replacement: '044904ac054505b4' },
-      { label: 'edc16_140pp_1264_0x1e5016', sig: '03d9044904a904f3ffe700b101a0023f02d40340039403e4', replacement: '044904df0552058a' },
-      { label: 'edc16_140pp_1264_0x1e5125', sig: 'd4030803180322033d009c00fe01050112013c017b01c102', replacement: 'eb03080323039203b8' },
-      { label: 'edc16_140pp_1264_0x1e5142', sig: '02ff0310032d03490375007f00cc00ed010e0134016901b4', replacement: '03160310034903c90401' },
-      { label: 'edc16_140pp_1264_0x1e5160', sig: '02eb032a0354037e03ad004c009600bb00df012e0161019c', replacement: '0300032a037c04160467' },
-      { label: 'edc16_140pp_1264_0x1e517e', sig: '02fc033e037d03b103e3001d0065008c00b8011b016701a4', replacement: '0311033e03b0045a04ce' },
-      { label: 'edc16_140pp_1264_0x1e519d', sig: '18036003aa03ec0425ffff003b00580091010b016901b401', replacement: '2b038903eb049a0512' },
-      { label: 'edc16_140pp_1264_0x1e51bb', sig: '37038a03d40419045cffdd000e002c005d00e9016801b902', replacement: '4d03b4041a04d20552' },
-      { label: 'edc16_140pp_1264_0x1e51d9', sig: '19037203ee043d0483ffbfffe80001002d00c3015c01cb02', replacement: '5a03c5043c04fd0585' },
-      { label: 'edc16_140pp_1264_0x1e51f7', sig: '37038d03dd043d04a7ff9bffc6ffdbfff9008d014101ce02', replacement: '6303e3043c05050596' },
-      { label: 'edc16_140pp_1264_0x1e5215', sig: '4003ae03fe046a04c8ff7dffa8ffb7ffd1005a012801c102', replacement: '6b0405046b053d05d7' },
-      { label: 'edc16_140pp_1264_0x1e5233', sig: '4703ac0404047804e9ff6fff9affadffc4001800ea01a602', replacement: '6f0401047805630617' },
-      { label: 'edc16_140pp_1264_0x1e5251', sig: '4403ad041b04a50500ff65ff92ffa9ffc7fffb00a9018602', replacement: '6f040104a305960652' },
-      { label: 'edc16_140pp_1264_0x1e526f', sig: '4f03cb042504ba051aff37ff57ff79ffabffec0070015301', replacement: '78041f04b805c5069b' },
-      { label: 'edc16_140pp_1264_0x1e528d', sig: '61041c048604dc0537fe8cfebcfee3ff26ff91002800e701', replacement: '8d047004db058e060afe50fe7ffea6feeaff55ffea00aa018d022b02bc036f0409047404d2054e' },
-      { label: 'edc16_140pp_1264_0x1e53c6', sig: '02fd03350368037e007300b100c900ef0128015a019901e1', replacement: '0309036703fc041f' },
-      { label: 'edc16_140pp_1264_0x1e541e', sig: '02e50336037003b403f5fff4001a0034006500d401440191', replacement: '030d035e03b4049a051f' },
-      { label: 'edc16_140pp_1264_0x1e543c', sig: '02e60337038a03c20411ffd0fff8000a003c00b201270189', replacement: '0311038d03c104b8054e' },
-      { label: 'edc16_140pp_1264_0x1e545a', sig: '02eb034c03a603f30435ffa4ffd3ffe7000f007501170194', replacement: '031603a303f404db055f' },
-      { label: 'edc16_140pp_1264_0x1e5478', sig: '02fa035a03b203f9044fff83ffadffc9ffeb002c00e50179', replacement: '032303b003f804f4058e' },
-      { label: 'edc16_140pp_1264_0x1e5496', sig: '02fc035303b10403048bff66ff88ffa4ffcbfff3008a0137', replacement: '032703a70401052305e3' },
-      { label: 'edc16_140pp_1264_0x1e54b5', sig: '00035b03ac03ff0492ff43ff61ff7fffa3ffd10039010501', replacement: '2b03b00401052c05f4' },
-      { label: 'edc16_140pp_1264_0x1e54d2', sig: '02e40347039f04360496ff26ff47ff63ff86ffb9000700e9', replacement: '030d039a04340530059f' },
-      { label: 'edc16_140pp_1264_0x1e54f0', sig: '02eb034b03df042f0490fedcff05ff26ff44ff8cffda007b', replacement: '0316039e0430052705bd' },
-      { label: 'edc16_140pp_1264_0x1e550e', sig: '02fe037203d2042c0480fef0fef1ff0aff28ff64ffa9fffc', replacement: '032703c5042b05010574feb2feb7feccfeeaff26ff6effbffffb0119020d02d6036f041604850512' },
-      { label: 'edc16_140pp_1264_0x1e5665', sig: 'd20318037303ab03d6004f008c00a000c90121016701a201', replacement: 'eb031803ab047d04db' },
-      { label: 'edc16_140pp_1264_0x1e5683', sig: 'e2033a037903c403f90028003f0060009800f1015601a401', replacement: 'fc033a03c5049f0505' },
-      { label: 'edc16_140pp_1264_0x1e56a1', sig: 'e1033c038003be03fb0003001a0035005c00cc0137019401', replacement: 'fc033c03bc04a30527' },
-      { label: 'edc16_140pp_1264_0x1e56bf', sig: 'd8032e038303d70410ffe800080020003700a4011a018101', replacement: 'ef032e03d604b40530' },
-      { label: 'edc16_140pp_1264_0x1e56db', sig: '8a02d80339039303ec0432ffc3ffe70000001c0066010001', replacement: '9a02ef033903eb04d6055f' },
-      { label: 'edc16_140pp_1264_0x1e56f9', sig: '9302e0032d039303e8044dffa3ffc2ffe10003002d00c801', replacement: 'a202f8032d03e704f4059f' },
-      { label: 'edc16_140pp_1264_0x1e5717', sig: '7e02eb032e03a203e9044dff8cffaaffcaffee000b005e01', replacement: '8d0305032e03e704ec058e' },
-      { label: 'edc16_140pp_1264_0x1e5735', sig: '6902c60321037503b50449ff6dff8dffadffcbffe8001c00', replacement: '7802ef032103b404e705b9' },
-      { label: 'edc16_140pp_1264_0x1e5753', sig: '5702d002f0032e037003bfff5aff71ff8bffa2ffc2fffd00', replacement: '6702fc02f0036f045f04ec' },
-      { label: 'edc16_140pp_1264_0x1e5771', sig: '4a02b90329038e03e40438ff33ff3aff50ff66ff7dffde00', replacement: '5a02e2032903e304d60567' },
-      { label: 'edc16_140pp_1264_0x1e578f', sig: '4a02ca0316037103d0041cfeefff00ff00ff00ff19ff53ff', replacement: '5a02f4031603d2041a0481feb2fec3fec3fec3feddff15ff4cffc80066016f024402af039a03e70452' },
-      { label: 'edc16_140pp_1264_0x1e57f8', sig: '11941388157c177000ba00f20102011101280144017901ae', replacement: '138817701b582134' },
-      { label: 'edc16_140pp_1264_0x1e58ac', sig: '02d503130325035c00a400d600e6010a011c0151018d01c0', replacement: '0311032303da041f' },
-      { label: 'edc16_140pp_1264_0x1e58c7', sig: '6102a302ef032c0362037e008700c900d800f8011d014901', replacement: '9602da032b036303fc0423' },
-      { label: 'edc16_140pp_1264_0x1e58e5', sig: '6a02aa02ec0348039103d500690083009300b5010a014701', replacement: '9e02e203490392047d04f4' },
-      { label: 'edc16_140pp_1264_0x1e5903', sig: '5c02b202f8035103a603f7002800460054008100b7011c01', replacement: '8d02eb035203a7049f0523' },
-      { label: 'edc16_140pp_1264_0x1e5921', sig: '5402ad02fe035903a203d1000a001f00290047008300f601', replacement: '8902e2035a03a3047804db' },
-      { label: 'edc16_140pp_1264_0x1e593f', sig: '4a02ad02fc034f03a103f7fff3000f001b0023005d00dc01', replacement: '7c02e2034d039e049f053d' },
-      { label: 'edc16_140pp_1264_0x1e595d', sig: '4902aa02ff036803a80412ffd5ffdeffea0005003500bd01', replacement: '7c02e2036703a704b80567' },
-      { label: 'edc16_140pp_1264_0x1e597b', sig: '6202bc031a036e03cb0411ffc1ffcaffd3ffe10008007601', replacement: '9602f4036f03c904b80545' },
-      { label: 'edc16_140pp_1264_0x1e5999', sig: '4502ad0306037103c3040dff99ffafffbdffc6ffda002400', replacement: '7802e2036f03c104ac0534' },
-      { label: 'edc16_140pp_1264_0x1e59b7', sig: '38029903060350038903deff49ff62ff70ff80ffa1ffd200', replacement: '6b02d103520389047d050e' },
-      { label: 'edc16_140pp_1264_0x1e59d4', sig: '01d9024a02c4033503b5040fff2aff4fff59ff64ff7bffb6', replacement: '020d0280033403b404ac0541' },
-      { label: 'edc16_140pp_1264_0x1e59f3', sig: 'c5023f02b1032a03ad040eff07ff3bff50ff5aff64ff85ff', replacement: 'f80278032b03ab04ac054a' },
-      { label: 'edc16_140pp_1264_0x1e5a11', sig: '8c022102ba033903970402feefff00ff0cff21ff34ff54ff', replacement: 'c0025a0338039604010509feb2fec3fed0fee6fef7ff19ff3fff8cffee009501a202c5033403a30430' },
-      { label: 'edc16_140pp_1264_0x1ea077', sig: 'a91b6c1a5e1a2c19c8197f18271b581964196419641b581b', replacement: 'a81b6c199619641900185616da' },
-      { label: 'edc16_140pp_1264_0x1ea092', sig: '186416d416f516c415ba1b581964196419641b581b5819fa', replacement: '179816081630159a146e' },
-      { label: 'edc16_140pp_1264_0x1ea0aa', sig: '183815e015ae154a14821b581964196419641a181a181964', replacement: '1770151814e6141e1338' },
-      { label: 'edc16_140pp_1264_0x1ea0c2', sig: '1670144a13ec13b912f11b5819641964196419c819c81900', replacement: '15a4137e1324128e11a8' },
-      { label: 'edc16_140pp_1264_0x1eb181', sig: '90072107ee089d092e0415043304bf055a05fb06bd076708', replacement: '95072b07b20875099c' },
-      { label: 'edc16_140pp_1264_0x1eb195', sig: 'bd0767082008a7092e0415043804bf055f05f006c2076c08', replacement: 'c20771081108e809a2' },
-      { label: 'edc16_140pp_1264_0x1eb1a7', sig: 'f006c2076c082008a7092e041f047904f1057805f5069a07', replacement: 'f506c707760857090409b1' },
-      { label: 'edc16_140pp_1264_0x1eb1bb', sig: 'f5069a072b07d5088408e8042404c90528059105f5066d06', replacement: 'fa069f073507f008d40984' },
-      { label: 'edc16_140pp_1264_0x1eb1cd', sig: '9105f5066d06ef078f086108c0044c04c9053205a5060406', replacement: '9605fa067206f907a308cf0932' },
-      { label: 'edc16_140pp_1264_0x1eb1e1', sig: 'a50604068b06f4078a081b084d046004c9053205a5060406', replacement: 'a70606068d06fb079108180836' },
-      { label: 'edc16_140pp_1264_0x1eb29e', sig: '08fc08fc092e092e05af066b0729078507ee089808fc08fc', replacement: '092e093009f80a2a' },
-      { label: 'edc16_140pp_1264_0x1eb2b2', sig: '08fc08fc092e092e053205e4069f06f90758083408ac08ca', replacement: '092e093009f80a2a' },
-    ],
   },
 
   // ── PPD 2.0 TDI PD 170bhp (BMN, Golf5/Jetta, 256KB Siemens PPD ECU) ──
@@ -4330,15 +4164,13 @@ function switchLTab(name){
 }
 
 function switchTab(name){
-  const tabNames=['log','dtc','diff','validate','jobs'];
+  const tabNames=['log','dtc','diff','jobs'];
   document.querySelectorAll('.tab').forEach((t,i)=>{
     t.className='tab'+(tabNames[i]===name?' active':'');
   });
-  document.querySelectorAll('#panel-log,#panel-dtc,#panel-diff,#panel-validate,#panel-jobs').forEach(p=>{
-    p.classList.remove('active');
-  });
+  document.querySelectorAll('#panel-log,#panel-dtc,#panel-diff,#panel-jobs').forEach(p=>{p.className=p.className.replace(' active','');});
   const panel=document.getElementById('panel-'+name);
-  if(panel){panel.classList.add('active');}
+  if(panel){panel.className+=' active';}
   if(name==='jobs')renderJobList();
   if(name==='diff')renderDiff();
 }
@@ -4467,152 +4299,4 @@ const _origDoRemap = doRemap;
 
 // Init
 renderJobList();
-
-// ══════════════════════════════════════════════════════════
-//  PATCH VALIDATOR
-// ══════════════════════════════════════════════════════════
-const valState = { stock: null, ref: null };
-
-function valLoadFile(file, which){
-  if(!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    valState[which] = new Uint8Array(ev.target.result);
-    document.getElementById('val-' + which + '-name').textContent = file.name + ' (' + (file.size/1024).toFixed(1) + ' KB)';
-    document.getElementById('val-drop-' + which).classList.remove('drag-over');
-    document.getElementById('val-drop-' + which).classList.add('has-file');
-    document.getElementById('val-run-btn').disabled = !(valState.stock && valState.ref);
-  };
-  reader.readAsArrayBuffer(file);
-}
-
-function valFileInput(e, which){
-  valLoadFile(e.target.files[0], which);
-}
-
-function valDrop(e, which){
-  e.preventDefault();
-  valLoadFile(e.dataTransfer.files[0], which);
-}
-
-function valClear(){
-  valState.stock = null; valState.ref = null;
-  ['stock','ref'].forEach(w => {
-    document.getElementById('val-drop-' + w).classList.remove('has-file','drag-over');
-    document.getElementById('val-' + w + '-name').textContent = 'Drop or click to browse';
-    const inp = document.getElementById('val-input-' + w);
-    if(inp) inp.value = '';
-  });
-  document.getElementById('val-run-btn').disabled = true;
-  document.getElementById('val-results').innerHTML = '';
-}
-
-function runValidate(){
-  const stockArr = valState.stock;
-  const refArr   = valState.ref;
-  if(stockArr.length !== refArr.length){
-    document.getElementById('val-results').innerHTML = '<div style="color:#f87171;padding:16px;font-family:var(--mono);font-size:11px">⚠ File sizes differ ('+stockArr.length+' vs '+refArr.length+' bytes) — must be same ECU type</div>';
-    return;
-  }
-
-  // Use full detection chain (sig → SW string → size), same as main tool
-  const identified = detectECU(stockArr);
-  if(!identified){
-    document.getElementById('val-results').innerHTML = '<div style="color:#f87171;padding:16px;font-family:var(--mono);font-size:11px">⚠ Could not identify ECU type from stock file</div>';
-    return;
-  }
-
-  const patched = new Uint8Array(stockArr);
-  const EDC15P_KEYS = ['EDC15P_1.9TDI_130','EDC15P_1.9TDI_100','EDC15P_1.9TDI_115','EDC15P_1.9TDI_150','EDC15P_1.9TDI_85'];
-
-  // _sigKey is set when identified via binary sig; for SW/size matches, find best SIG_DB entry by ecuKey
-  let sigDbKey = identified._sigKey || null;
-  if(!sigDbKey){
-    const sz = stockArr.length;
-    // Pass 1: find entry with matching ecuKey AND file size within range (most accurate)
-    for(const[k,e] of Object.entries(SIG_DB)){
-      if(e.ecuKey !== identified.key) continue;
-      if(e.sizeMin && sz < e.sizeMin) continue;
-      if(e.sizeMax && sz > e.sizeMax) continue;
-      sigDbKey = k; break;
-    }
-    // Pass 2: same ecuKey, pick entry with most sigPatches (most complete for this family)
-    if(!sigDbKey){
-      let best = null, bestCount = -1;
-      for(const[k,e] of Object.entries(SIG_DB)){
-        if(e.ecuKey !== identified.key) continue;
-        const cnt = (e.sigPatches || []).length;
-        if(cnt > bestCount){ bestCount = cnt; best = k; }
-      }
-      sigDbKey = best;
-    }
-  }
-  if(!sigDbKey){
-    document.getElementById('val-results').innerHTML = '<div style="color:#f87171;padding:16px;font-family:var(--mono);font-size:11px">⚠ ECU identified as '+identified.key+' but no matching SIG_DB entry found</div>';
-    return;
-  }
-
-  const isEDC15P = EDC15P_KEYS.includes(sigDbKey);
-  const keysToTry = isEDC15P ? [...new Set([sigDbKey, ...EDC15P_KEYS])] : [sigDbKey];
-
-  const patchResults = [];
-  for(const tryKey of keysToTry){
-    const entry = SIG_DB[tryKey];
-    if(!entry || !entry.sigPatches || !entry.sigPatches.length) continue;
-    for(const p of entry.sigPatches){
-      const sigBytes  = hexToBytes(p.sig);
-      const replBytes = hexToBytes(p.replacement);
-      const off = sigScan(patched, sigBytes);
-      if(off === -1){ patchResults.push({ label: p.label, key: tryKey, found: false }); continue; }
-      for(let i = 0; i < replBytes.length && (off+i) < patched.length; i++) patched[off+i] = replBytes[i];
-      let matchesRef = true;
-      for(let i = 0; i < replBytes.length && (off+i) < refArr.length; i++){
-        if(refArr[off+i] !== replBytes[i]){ matchesRef = false; break; }
-      }
-      patchResults.push({ label: p.label, key: tryKey, found: true, offset: off, matchesRef });
-    }
-  }
-
-  let totalDiff = 0, covered = 0;
-  const size = Math.min(stockArr.length, refArr.length);
-  for(let i = 0; i < size; i++){
-    if(refArr[i] !== stockArr[i]){ totalDiff++; if(patched[i] === refArr[i]) covered++; }
-  }
-
-  const pct     = totalDiff === 0 ? 100 : Math.round(covered / totalDiff * 100);
-  const applied = patchResults.filter(r => r.found);
-  const missed  = patchResults.filter(r => !r.found);
-  const correct = applied.filter(r => r.matchesRef);
-  const wrong   = applied.filter(r => !r.matchesRef);
-  const pctCls  = pct >= 90 ? 'good' : pct >= 70 ? 'warn' : 'bad';
-  const barCol  = pct >= 90 ? '#4ade80' : pct >= 70 ? '#facc15' : '#f87171';
-
-  let html = `<div class="val-score">
-    <div><div class="val-score-pct ${pctCls}">${pct}%</div><div style="font-size:9px;color:var(--dim);font-family:var(--mono)">byte coverage</div></div>
-    <div style="flex:1">
-      <div class="val-bar-wrap"><div class="val-bar" style="width:${pct}%;background:${barCol}"></div></div>
-      <div class="val-score-detail" style="margin-top:6px">
-        ECU: <span style="color:var(--accent)">${sigDbKey}</span>${isEDC15P?' (multi-variant scan)':''}<br>
-        Applied: ${applied.length}/${patchResults.length} &nbsp;│&nbsp; ✓ correct: ${correct.length} &nbsp;│&nbsp; ⚠ wrong val: ${wrong.length} &nbsp;│&nbsp; ○ not found: ${missed.length}<br>
-        Diff bytes covered: ${covered}/${totalDiff}
-      </div>
-    </div>
-  </div><div style="padding:10px 14px;overflow-y:auto">`;
-
-  if(correct.length){
-    html += `<div class="val-section">✓ Applied & Matching Reference (${correct.length})</div>`;
-    correct.forEach(r => { html += `<div class="val-row"><span class="val-status" style="color:#4ade80">✓</span><span class="val-label">${r.label}</span><span class="val-addr">0x${r.offset.toString(16).toUpperCase().padStart(6,'0')}</span></div>`; });
-  }
-  if(wrong.length){
-    html += `<div class="val-section" style="color:#facc15">⚠ Applied but Differs from Reference (${wrong.length})</div>`;
-    wrong.forEach(r => { html += `<div class="val-row"><span class="val-status" style="color:#facc15">⚠</span><span class="val-label">${r.label}</span><span class="val-addr">0x${r.offset.toString(16).toUpperCase().padStart(6,'0')}</span><span class="val-extra">[${r.key}]</span></div>`; });
-  }
-  if(missed.length){
-    html += `<div class="val-section" style="color:var(--dim)">○ Sig Not Found in Stock File (${missed.length})</div>`;
-    missed.slice(0,50).forEach(r => { html += `<div class="val-row val-missed-row"><span class="val-status" style="color:var(--dim)">○</span><span class="val-label">${r.label}</span><span class="val-extra">[${r.key}]</span></div>`; });
-    if(missed.length > 50) html += `<div style="color:var(--dim);font-size:9px;padding:4px 24px">… and ${missed.length-50} more</div>`;
-  }
-  html += '</div>';
-  document.getElementById('val-results').innerHTML = html;
-}
 </script>
