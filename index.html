@@ -3486,6 +3486,10 @@ function doRemap(){
     if(def){
       writeMap(buf,def,mapSet(readMap(buf,def,isLE),0),isLE);
       log.push({type:'success',title:'🔴 EGR Off — map zeroed',patches:[{icon:'🔴',name:'EGR duty cycle map → 0%',addr:hex(def.off)}]});
+    } else if(opts.stage1){
+      log.push({type:'success',title:'🔴 EGR Off — included in Stage 1 sig-patches',patches:[{icon:'🔴',name:'EGR map zeroed via Stage 1 patch set',addr:'—'}]});
+    } else {
+      log.push({type:'warn',title:'⚠ EGR Off — no map offset for this ECU variant (enable Stage 1 to include EGR zeroing)',patches:[{icon:'⚠',name:'EGR map not catalogued standalone for this variant',addr:'—'}]});
     }
   }
 
@@ -3523,11 +3527,14 @@ function doRemap(){
 
   // EML off
   if(opts.eml){
-    const def=ecu.maps.emlOutput;
-    if(def){
-      for(let i=0;i<def.r*def.c*2;i++){const idx=def.off+i;if(idx<buf.length)buf[idx]=0x00;}
-      log.push({type:'success',title:'🚫 EML Off — lamp output suppressed',patches:[{icon:'🚫',name:'EML output map → 0x00',addr:hex(def.off)}]});
+    // On PD diesel ECUs (EDC15/EDC16) there is no discrete EML output map.
+    // EML is driven by the DTC fault path — suppressing stored DTC addresses silences the lamp.
+    const removed=[];
+    for(const[code,addr]of Object.entries(ecu.dtcAddrs||{})){
+      if(addr+1<buf.length){buf[addr]=0x00;buf[addr+1]=0x00;removed.push({icon:'🚫',name:`${code} suppressed`,addr:hex(addr)});}
     }
+    if(removed.length) log.push({type:'success',title:`🚫 EML Off — ${removed.length} fault code(s) suppressed (lamp silenced)`,patches:removed});
+    else log.push({type:'warn',title:'⚠ EML Off — no DTC addresses in DB for this ECU',patches:[{icon:'⚠',name:'No fault codes catalogued for this variant',addr:'—'}]});
   }
 
   // Checksums
