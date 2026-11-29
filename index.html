@@ -829,22 +829,9 @@ const SIG_DB = {
     ],
     sizeMin: 1900000, sizeMax: 2200000,
     notes: 'EDC16U34 2MB full firmware (03G906021PP/AB/AN — BKD/BKP 2.0 TDI PD 140bhp). Cal area starts at 0x180000. Map offsets are absolute (calBase=0x180000 already included). SW 1037389263 binary-verified.',
-    sigPatches: [
-      // Reuse all BKD_369819 sig patches — they scan the whole file for the 24-byte stock sig
-      // so they work regardless of cal base address
-      { label: 'BKD_369819_m001', sig: '0546067207c607f808020802080208020802080208020802', replacement: '07a609590b460b8e0b9d0b9d0b9d0b9d0b9d0b9d0b9d0b9d0b960b960b960b4d0aef0a4f09f80a8e094f092608c8' },
-      { label: 'BKD_369819_m002', sig: '0aa00ce40e380e240e240e240e240d980cf80c8a0b7c0b18', replacement: '0d48120c13e813cc13cc13cc13cc13081228118e10140f880f500e460bc207e0' },
-      { label: 'BKD_369819_m003', sig: '0aa00ce40e380e240e240e240e240d980cf80c8a0bf40b90', replacement: '0d48120c13e813cc13cc13cc13cc13081228118e10140f880f500e460bc20828' },
-      { label: 'BKD_369819_m004', sig: '0aa00ce40e380e240e240e240e240d980cf80c8a0c300bcc', replacement: '0d48120c13e813cc13cc13cc13cc13081228118e10140f880f500e460bc20ab00000138813881388138813881388138813881388138813881388138813881388138813881388138813881388138813881388138813881388138813881388138813881388138813881388138813881388138813881388' },
-      { label: 'BKD_369819_m006', sig: 'ab02c902f502f502f50240024002400240026c029602c202', replacement: 'b70309033903390339' },
-      { label: 'BKD_369819_m016', sig: '02f502f502f502f502f502f502f50240024002400240026c', replacement: '0300030103010335033903390339' },
-      { label: 'BKD_369819_m017', sig: '3c03a203d503d503d503d501ab01c001da02090280030d03', replacement: '9804090442044204420442' },
-      { label: 'BKD_369819_m018', sig: 'bc04d504d504d504d50002000203200dac00001194000000', replacement: 'ea0504050405040504' },
-      { label: 'BKD_369819_m019', sig: '6d06ef078f086108ca043804c90532059b05fa068606f407', replacement: '9e07240875095309b4' },
-      { label: 'BKD_369819_m020', sig: '8606f4078a08610889044c04c9053205a50604068b06f407', replacement: 'b8072908500913098d' },
-      { label: 'BKD_369819_m021', sig: '068b06f4075d07d007d0047d04c9053005a50604068606bd', replacement: '073307a6081a08980898' },
-      { label: 'BKD_369819_m022', sig: '9808fc08fc067206d6073a079e0834089808fc08fc092e09', replacement: 'd6093b093b0717078507f308610906090209b109b1' },
-    ],
+    // No sigPatches for 2MB PP variant — GN-derived BKD_369819 sigs only match 2/12 maps.
+    // Smoke rows 5-7 have duplicate sigs (11×) and boost rows are 2× — not safe for sig scan.
+    // Estimate mode (map multiplier) is used instead, with binary-verified offsets.
   },
 
   // ── EDC16U1 (1.9 TDI PD 105bhp BKC/BLS/BXE, TriCore, ~1MB flash) ──
@@ -3619,7 +3606,7 @@ function doRemap(){
         torqueLimiter:[1+p*0.9,200],
         driversDemand:[1+p*0.9,10000],
         torqueCap:    [1+p*0.6,10000],
-        smokeLimiter: [1+p*0.6,150],
+        smokeLimiter: [1+p*0.6,2000], // clamp=2000 raw (=200.0 mg/stk at zF=0.1) — EDC16 raw values are 800-1300
         driversWish:  [1+p*0.5,120],
         boostMap:     [1+p*0.25,2800],
         boostTarget:  [1+p*0.25,2000],
@@ -3643,15 +3630,18 @@ function doRemap(){
     const def=ecu.maps.smokeLimiter;
     if(def){
       const orig=readMap(buf,def,isLE);
+      // Clamp to 200 display-units (mg/stk) → raw max = 200 / zF
+      // e.g. zF=0.1 → rawMax=2000; zF=1.0 → rawMax=200
+      const reekRawMax = Math.round(200 / (def.zF || 0.1));
       // rpm threshold: use actual RPM axis if available in map def, else linear fraction fallback
       let modd;
       if(def.rpmAxis && def.rpmAxis.length === orig.length){
         // Pass actual RPM threshold and axis — precise row selection
-        modd=mapMulAboveRPM(orig,mul,200,def.r,opts.reekRpm,def.rpmAxis);
+        modd=mapMulAboveRPM(orig,mul,reekRawMax,def.r,opts.reekRpm,def.rpmAxis);
       } else {
         const maxRpm=6000, minRpm=800;
         const rpmFrac=Math.max(0,Math.min(1,(opts.reekRpm-minRpm)/(maxRpm-minRpm)));
-        modd=mapMulAboveRPM(orig,mul,200,def.r,rpmFrac);
+        modd=mapMulAboveRPM(orig,mul,reekRawMax,def.r,rpmFrac);
       }
       writeMap(buf,def,modd,isLE);
       const sO=orig[orig.length-1].slice(0,5).map(v=>v.toFixed(1));
