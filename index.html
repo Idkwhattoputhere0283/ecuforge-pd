@@ -492,6 +492,52 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
         </div>
       </div>
 
+      <!-- STAGE 2+ HARDWARE -->
+      <div class="sect-label">STAGE 2+ HARDWARE</div>
+      <div class="opt-grp">
+        <label class="opt-row">
+          <div class="tog"><input type="checkbox" id="o-turbo" onchange="optCh()"><div class="tog-t"></div></div>
+          <div class="opt-info">
+            <div class="opt-label">Hybrid / Uprated Turbo</div>
+            <div class="opt-desc">GT1749V/BV43 hybrid or full frame swap. Requires fuelling & boost map changes.</div>
+          </div>
+        </label>
+        <div class="sl-wrap" id="sl-turbo-wrap">
+          <div class="sl-row">
+            <label>Turbo size</label>
+            <select id="sel-turbo" onchange="updatePwr()" style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:11px;padding:3px 6px;">
+              <option value="hybrid">Hybrid (GT1749V/BV43+)</option>
+              <option value="gt2052">GT2052 / KP39 swap</option>
+              <option value="gt2256">GT2256 / large frame</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="opt-row">
+          <div class="tog"><input type="checkbox" id="o-inj" onchange="optCh()"><div class="tog-t"></div></div>
+          <div class="opt-info">
+            <div class="opt-label">Uprated Injectors</div>
+            <div class="opt-desc">Higher-flow PD injectors (e.g. 150bhp ARL units in a 105bhp engine). Unlocks fuel headroom.</div>
+          </div>
+        </label>
+
+        <label class="opt-row">
+          <div class="tog"><input type="checkbox" id="o-fmic" onchange="optCh()"><div class="tog-t"></div></div>
+          <div class="opt-info">
+            <div class="opt-label">Uprated Intercooler</div>
+            <div class="opt-desc">FMIC or uprated SMIC. Denser charge air, stable boost under sustained load.</div>
+          </div>
+        </label>
+
+        <label class="opt-row">
+          <div class="tog"><input type="checkbox" id="o-fuelpump" onchange="optCh()"><div class="tog-t"></div></div>
+          <div class="opt-info">
+            <div class="opt-label">Uprated Fuel Pump</div>
+            <div class="opt-desc">Higher-output CP1/CP3 or tandem pump. Required above ~170bhp on PD.</div>
+          </div>
+        </label>
+      </div>
+
       <!-- EMISSIONS -->
       <div class="sect-label">EMISSIONS DELETE</div>
       <div class="opt-grp">
@@ -1526,10 +1572,30 @@ function updatePwr(){
     tuNm  = Math.round(eng.nm  + tNorm * (s1Nm  - eng.nm));
   }
 
-  // EGR off: ~3–5 bhp from reduced charge dilution on PD engines
+  // ── Stage 2+ hardware mods ──────────────────────────────────────────
+  // Turbo upgrade: flat BHP/Nm added on top, varies by size chosen
+  if(opts.turbo){
+    const turboGain = { hybrid:{bhp:30,nm:60}, gt2052:{bhp:55,nm:100}, gt2256:{bhp:80,nm:140} };
+    const tg = turboGain[opts.turboSize] || turboGain.hybrid;
+    tuBhp += tg.bhp; tuNm += tg.nm;
+  }
+
+  // Uprated injectors: unlocks fuel headroom — real gain only when turbo fitted too
+  if(opts.injectors){
+    tuBhp += opts.turbo ? 20 : 8;
+    tuNm  += opts.turbo ? 40 : 15;
+  }
+
+  // Intercooler upgrade: denser charge, modest flat gain
+  if(opts.fmic){ tuBhp += 8; tuNm += 15; }
+
+  // Uprated fuel pump: required above ~170bhp; unlocks headroom, minor flat gain
+  if(opts.fuelpump){ tuBhp += 5; tuNm += 10; }
+
+  // EGR off: ~4 bhp from reduced charge dilution on PD engines
   if(opts.egr){ tuBhp += 4; tuNm += 8; }
 
-  // DPF off: ~3–5 bhp from reduced exhaust backpressure
+  // DPF off: ~4 bhp from reduced exhaust backpressure
   if(opts.dpf){ tuBhp += 4; tuNm += 8; }
 
   // Hardcut: not a power mod — no gain
@@ -1717,6 +1783,11 @@ function setChk(id,val){document.getElementById(id).checked=val;optCh();}
 function getOpts(){
   return{
     stage1:document.getElementById('o-s1').checked,
+    turbo:document.getElementById('o-turbo').checked,
+    turboSize:document.getElementById('sel-turbo')?.value || 'hybrid',
+    injectors:document.getElementById('o-inj').checked,
+    fmic:document.getElementById('o-fmic').checked,
+    fuelpump:document.getElementById('o-fuelpump').checked,
     stage1Pct:parseInt(document.getElementById('sl-s1').value),
     reek:document.getElementById('o-reek').checked,
     reekLvl:parseInt(document.getElementById('sl-reek').value),
@@ -2561,6 +2632,7 @@ function optCh(){
   document.getElementById('sl-s1-wrap').className='sl-wrap'+(document.getElementById('o-s1').checked?' show':'');
   document.getElementById('sl-hc-wrap').className='sl-wrap'+(document.getElementById('o-hc').checked?' show':'');
   document.getElementById('sl-reek-wrap').className='sl-wrap'+(document.getElementById('o-reek').checked?' show':'');
+  document.getElementById('sl-turbo-wrap').className='sl-wrap'+(document.getElementById('o-turbo').checked?' show':'');
   checkReady();
   updatePwr();
 }
