@@ -1212,8 +1212,10 @@ const SIG_DB = {
   "EDC15P_1.9TDI_130": {
     ecuKey: "EDC15P_PD130",
     identify: [
-      // 512KB EDC15P 130bhp - starts with specific header bytes
-      { offset: 0x000000, pattern: [0x0A,0x01,0x04,0x00,0x05,0x00,0x0B,0x00] },
+      // 512KB EDC15P 130bhp — DD 00 header is predominantly 130bhp (95.6/96.4KW).
+      // 0x0A 01 and EB 00 headers are shared with other bhp; handled by multi-entry sig-scan.
+      { offset: 0x000000, pattern: [0xDD,0x00,0x04,0x00,0x05,0x00,0x0B,0x00] },
+      { offset: 0x010030, pattern: [0x36,0x36,0x4C,0x48,0x6F,0x69,0x00,0x00] },
     ],
     sizeMin: 400000, sizeMax: 600000,
     sigPatches: [
@@ -1393,8 +1395,41 @@ const SIG_DB = {
       { label: 'edc15p_130_vw_golf4_HJ_366272_m026', sig: 'd007e907e907e907b7072107bd065906a406d00702081b08', replacement: '34084e084e084e081a087c' },
       { label: 'edc15p_130_vw_golf4_HJ_366272_m027', sig: '9808b108c008c008b1082508d0076c076c079808ca08e308', replacement: '060920093009300920098d' },
       { label: 'edc15p_130_vw_golf4_HJ_366272_m028', sig: '9808ca08e308e308e308e30898083408d0079e07ca08fc08', replacement: '06093a09550955095509550906099d' },
+    
+      { label: 'EDC15P_130_A3_96_CK_m010', sig: 'cb0cd80efe103d137c157c15d6064e07e90775084709280a', replacement: '5a0fd011641465195c1c5c1c' },
+      { label: 'EDC15P_130_A3_96_CK_m011', sig: 'cb0cd80efe103d1363156315d6065307da0766084709280a', replacement: '5a0fd011641465193b1c3b1c' },
+      { label: 'EDC15P_130_A3_96_CK_m012', sig: 'cb0cd80efe103d1363156315b8065307cb0766084709280a', replacement: '5a0fd011641465193b1c3b1c' },
+      { label: 'EDC15P_130_A3_96_CK_m013', sig: 'cb0cd80efe103d1363156315a4063a07c60766084709280a', replacement: '5a0fd011641465193b1c3b1c' },
+      { label: 'EDC15P_130_A3_96_CK_m016', sig: 'c3054a0608070208ca08ea036a04ba041e057305eb057c06', replacement: '56062607620886096d0a' },
+      { label: 'EDC15P_130_A3_96_CK_m017', sig: 'eb057c0644074308fc08ea037404c40428058705ff059506', replacement: '82065f07a808d009a50a' },
+      { label: 'EDC15P_130_A3_96_CK_m025', sig: '6d06f406ad0716085c08b004c9042d059505fa057706ef06', replacement: '1207e30719099e09030a' },
+      { label: 'EDC15P_130_A3_96_CK_m026', sig: '9505fa057706ef066c079e079e072cc0090058028a02bc02', replacement: '240693061c07df07d0080c092209' },
+      { label: 'EDC15P_130_A3_96_CK_m027', sig: '40066c079e07b707b707b7078507d60672060e0672069e07', replacement: '3c079808d008ef08ef08ef08b408e907760701077607d0080b09280928092809ef084108cd075907b0070b09450962096209620928097a0807089307e90745097f099c099c099c096209d0087a08070823087f09ba09d609d609d6099c092809d0085d085d08ba09f309100a100a100af3099c094509d0089808f3092c0a490a490a490a490a100aba094509d0082c0a670aa10aa10aa10aa10a670a100a9c090b09670aa10ada0ada0ada0ada0aa10a490ad6090b09670aa10ada0ada0ada0ada0aa10a490ad609' },
+      { label: 'EDC15P_130_A4_96_FP_m001', sig: 'c409c409c409860bac0dee11ba1340158016ca175e1a461e', replacement: '34213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421342134213421' },
+      { label: 'EDC15P_130_A4_96_FP_m002', sig: '501450145014501450145613f212a7122a12c611cc100a0f', replacement: '5415b0171419371937193719371914191419a917a917a9172413' },
+      { label: 'EDC15P_130_A4_96_FP_m003', sig: '501450145014501450141e1488133d13c0125c1230113c0f', replacement: '5415b0171419371937193719371914191419a917a917a9175c12' },
+      { label: 'EDC15P_130_A4_96_FP_m005', sig: '5e0b800cc00d1e0fd610e8129b1459151207b20784082e09', replacement: '780cc50d350fc810c21223154218411a' },
+      { label: 'EDC15P_130_A4_96_FP_m006', sig: 'e60a0d0c570d970e18106b129614121608079e075c080609', replacement: '890cdc0d580fc81082122f15bc19b11c' },
+      { label: 'EDC15P_130_A4_96_FP_m007', sig: 'c00aef0b2f0d6a0ec30f9911f6139916080794075208f208', replacement: '5d0cba0d2a0f941021123d14f418611d' },
+      { label: 'EDC15P_130_A4_96_FP_m008', sig: 'b60adb0b110d5b0ea00f6c117e13a816080794074808e808', replacement: '520ca30d070f8310f81109145e18741d' },
+      { label: 'EDC15P_130_A4_96_FP_m009', sig: 'a00ad10b0c0d600ea00f6c1174139416080794074808e808', replacement: '380c970d010f8810f811091451185a1d' },
+      { label: 'EDC15P_130_A4_96_FP_m010', sig: 'a20acc0b0c0d600ea00f6c1179136c161207a8074808e808', replacement: '3b0c910d010f8810f81109145818261d' },
+      { label: 'EDC15P_130_A4_96_FP_m011', sig: 'a00acc0b0c0d600ea00f6c116a13e0151c07b7075208e808', replacement: '380c910d010f8810f81109144518701c' },
+      { label: 'EDC15P_130_A4_96_FP_m012', sig: '9b0ad10b070d600ea00f6711561372151207ad074808e808', replacement: '330c970dfc0e8810f81104142c18e11b' },
+      { label: 'EDC15P_130_A4_96_FP_m013', sig: '6e0aae0bd50c380e820f44113d13ff140e067206ef068507', replacement: 'ff0b6f0dc20e5a10d611db130d184c1b' },
+      { label: 'EDC15P_130_A4_96_FP_m014', sig: '0109320a5e0bd00c1a0e780f7b113d130000000000000000', replacement: '5b0aba0b130dbc0e3810ca11da150319' },
+      { label: 'EDC15P_130_A4_96_FP_m016', sig: '8c04bd04d404dd04ee04f804110310031103de02e202bf02', replacement: '0105360550055a056d057805' },
+      { label: 'EDC15P_130_A4_96_FP_m017', sig: 'cc03d403f003fb0325031b03ab02a702c302fb0224034f03', replacement: '07040f042d043904' },
+      { label: 'EDC15P_130_A4_96_FP_m018', sig: '4c1d581b641964196419641964196419881394117c1550c0', replacement: '401f401f401f401f401f401f401f' },
+      { label: 'EDC15P_130_A4_96_FP_m019', sig: 'd70572066c079e07ea035b04ab0400055505c3054a060807', replacement: '6d0617072a084d08' },
+      { label: 'EDC15P_130_A4_96_FP_m020', sig: '8705ff05950658076b08e308f4038804d8043c05a0051d06', replacement: '150699063e07140843099209' },
+      { label: 'EDC15P_130_A4_96_FP_m027', sig: '7c15b414d013a412dc119410b00fb00fbe16be169616e015', replacement: '21165315691434136612141129102910' },
+      { label: 'EDC15P_130_A4_96_FP_m028', sig: 'f609f609f609f609ee115e100a0fd40df80c4e0cc409c409', replacement: '430a430a430a430a' },
+      { label: 'EDC15P_130_A4_96_FP_m029', sig: 'c409c409c409c409c409c409c4099cc10700e909b00a100b', replacement: '0f0a0f0a0f0a0f0a0f0a0f0a0f0a' },
+      { label: 'EDC15P_130_A4_96_FP_m032', sig: '66087f087f087f084d08e9079e073a073a0766089808b108', replacement: '2809430943094309fc' },
+      { label: 'EDC15P_130_A4_96_FP_m034', sig: '6c079808ca08e308e308e308e308b108660802089e07ca08', replacement: '17080d099509cb09cb09cb09b6096409fc0843084e084309e7091d0a1d0a1d0a070acb096f09d60884087a09020a380a380a380a380a020ab009330984087a09020a380a380a380a380a020ab0093309' },
     ],
-    notes: 'Real Stage1 sig-scan patches for EDC15P 1.9 TDI PD 130bhp ARL/AVF/ASZ. 54 map blocks from BIN diff (Golf4 038906019KJ). Works across SW versions via signature scan.',
+    notes: 'Real Stage1 sig-scan patches for EDC15P 1.9 TDI PD 130bhp (207 patches from 8 pairs: VW Golf4, Passat, Audi A3/A4). Multi-variant sig-scan auto-detects this bhp even with shared headers. ARL/AVF/ASZ. 54 map blocks from BIN diff (Golf4 038906019KJ). Works across SW versions via signature scan.',
   },
   // ── EDC15P 1.9 TDI PD 85bhp (ALH, Golf4/Bora/Passat, 512KB) ──
   // Real Stage1 patches from real_patch_db.json (BIN diff)
@@ -3061,16 +3096,24 @@ function sigScan(buf, pattern, searchFrom, searchTo){
 // Check whether any patched (tuned) signatures are present in buf.
 // ecuOrKey: either a SIG_DB key string or an ecu object with _sigKey property.
 // Returns truthy string (matched label) if tuned, or null if stock.
+// For EDC15P variants: checks ALL EDC15P entries since headers don't discriminate bhp.
 function checkAlreadyTuned(buf, ecuOrKey){
   const sigDbKey = (typeof ecuOrKey === 'string') ? ecuOrKey : (ecuOrKey && ecuOrKey._sigKey);
   if(!sigDbKey) return null;
-  const entry = SIG_DB[sigDbKey];
-  if(!entry || !entry.sigPatches) return null;
-  for(const p of entry.sigPatches){
-    // sig_patched = first 24 bytes of the replacement (tuned) region
-    const patchedSig = hexToBytes(p.replacement ? p.replacement.substring(0, 48) : '');
-    if(patchedSig.length < 8) continue;
-    if(sigScan(buf, patchedSig) !== -1) return p.label;
+
+  const EDC15P_KEYS = ['EDC15P_1.9TDI_130','EDC15P_1.9TDI_100','EDC15P_1.9TDI_115','EDC15P_1.9TDI_150','EDC15P_1.9TDI_85'];
+  const isEDC15P = EDC15P_KEYS.includes(sigDbKey);
+  const keysToCheck = isEDC15P ? EDC15P_KEYS : [sigDbKey];
+
+  for(const tryKey of keysToCheck){
+    const entry = SIG_DB[tryKey];
+    if(!entry || !entry.sigPatches) continue;
+    for(const p of entry.sigPatches){
+      // sig_patched = first 24 bytes of the replacement (tuned) region
+      const patchedSig = hexToBytes(p.replacement ? p.replacement.substring(0, 48) : '');
+      if(patchedSig.length < 8) continue;
+      if(sigScan(buf, patchedSig) !== -1) return p.label;
+    }
   }
   return null;
 }
@@ -3280,11 +3323,36 @@ function doRemap(){
 
     if(hasSigPatches){
       // ── SIGNATURE SCAN MODE — find each map anywhere in the BIN by its 24-byte stock sig ──
-      const { applied, notFound, changes } = applySigPatches(buf, sigDbKey);
+      // For EDC15P variants: also try all other EDC15P SIG_DB entries.
+      // Headers cannot reliably discriminate bhp on EDC15P — sigs are specific to stock cal bytes
+      // so wrong-bhp sigs simply won't match (safe to try all, correct ones will apply).
+      const EDC15P_KEYS = ['EDC15P_1.9TDI_130','EDC15P_1.9TDI_100','EDC15P_1.9TDI_115','EDC15P_1.9TDI_150','EDC15P_1.9TDI_85'];
+      const isEDC15P = EDC15P_KEYS.includes(sigDbKey);
+
+      let totalApplied = 0, totalChanges = [], keysTriedCount = 0;
+      const keysToTry = isEDC15P
+        ? [...new Set([sigDbKey, ...EDC15P_KEYS])]  // primary first, then rest (deduplicated)
+        : [sigDbKey];
+
+      for(const tryKey of keysToTry){
+        const tryEntry = SIG_DB[tryKey];
+        if(!tryEntry || !tryEntry.sigPatches || tryEntry.sigPatches.length === 0) continue;
+        const { applied: a, changes: c } = applySigPatches(buf, tryKey);
+        if(a > 0){
+          totalApplied += a;
+          totalChanges.push(...c.filter(ch => ch.new[0] === '✓ patched'));
+          keysTriedCount++;
+        }
+      }
+
+      const applied = totalApplied;
+      const changes = totalChanges;
+      // Count total patches in primary entry for display
       const total = sigEntry.sigPatches.length;
-      const warnStr = notFound > 0 ? ` ⚠ ${notFound} map(s) not found in this SW version` : '';
-      log.push({type: notFound > 0 && applied === 0 ? 'warn' : 'success',
-        title:`⚡ Stage 1 — SIG-SCAN PATCH (${applied}/${total} maps applied${warnStr})`, changes});
+      const extraNote = isEDC15P && keysTriedCount > 1 ? ` (multi-variant scan)` : '';
+      const warnStr = applied === 0 ? ` ⚠ No maps matched — check file is stock EDC15P` : '';
+      log.push({type: applied === 0 ? 'warn' : 'success',
+        title:`⚡ Stage 1 — SIG-SCAN PATCH (${applied} maps applied${extraNote}${warnStr})`, changes});
 
     } else if(realRegions.length > 0){
       // ── LEGACY OFFSET MODE — exact byte arrays at known offsets (EDC15P verified pairs) ──
