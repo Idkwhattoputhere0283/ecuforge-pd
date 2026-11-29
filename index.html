@@ -908,63 +908,83 @@ function sigDbStatus() {
 //  hwBhp/hwNm = true hardware limits (not eco safe limits)
 // ══════════════════════════════════════════════════════════
 const ENG_DB = {
-  // s1Bhp/s1Nm = real Stage 1 remap figures from verified dyno sheets
-  // hwBhp/hwNm = hardware ceiling (turbo/rod/injector limit)
+  // s1Bhp/s1Nm  = Stage 1 ceiling on stock hardware (from user-supplied reference table)
+  // hwBhp/hwNm  = absolute hardware limit (stock turbo/rods/injectors)
 
-  // s1Bhp/s1Nm  = real Stage 1 remap ceiling (stock hardware, aggressive map, verified on dyno)
-  // hwBhp/hwNm  = absolute hardware ceiling (stock turbo/rods/injectors at their limit)
+  // ── 1.2 TDI PD (3-cyl, BNM-based) ────────────────────────────────────
+  ANY: { code:'ANY', name:'1.2 TDI PD 61bhp',   ecu:'EDC15C7_12',   bhp:61,  nm:140, s1Bhp:83,  s1Nm:192, hwBhp:95,  hwNm:220, turbo:'KP35' },
+  AYZ: { code:'AYZ', name:'1.2 TDI PD 61bhp',   ecu:'EDC15C7_12',   bhp:61,  nm:140, s1Bhp:83,  s1Nm:192, hwBhp:95,  hwNm:220, turbo:'KP35' },
 
-  // ── 1.9 TDI PD 90hp — EDC16 (GT1749V) ────────────────────────────────
-  // GT1749V flows enough for ~135bhp; stock rods safe to ~150; injectors limit ~130 without uprate
-  BRU: { code:'BRU', name:'1.9 TDI PD 90bhp',   ecu:'EDC16U_PD90',  bhp:90,  nm:210, s1Bhp:133, s1Nm:290, hwBhp:150, hwNm:320, turbo:'GT1749V' },
-  BXF: { code:'BXF', name:'1.9 TDI PD 90bhp',   ecu:'EDC16U_PD90',  bhp:90,  nm:210, s1Bhp:130, s1Nm:285, hwBhp:148, hwNm:315, turbo:'GT1749V' },
-  BXJ: { code:'BXJ', name:'1.9 TDI PD 90bhp',   ecu:'EDC16U_PD90',  bhp:90,  nm:210, s1Bhp:130, s1Nm:285, hwBhp:148, hwNm:315, turbo:'GT1749V' },
-  ANU: { code:'ANU', name:'1.9 TDI PD 90bhp',   ecu:'EDC16U_PD90',  bhp:90,  nm:210, s1Bhp:128, s1Nm:280, hwBhp:145, hwNm:310, turbo:'GT1749V' },
+  // ── 1.4 TDI PD ────────────────────────────────────────────────────────
+  AMF: { code:'AMF', name:'1.4 TDI PD 70bhp',   ecu:'EDC15P_14',    bhp:70,  nm:155, s1Bhp:98,  s1Nm:235, hwBhp:115, hwNm:260, turbo:'KP35' },
+  BAY: { code:'BAY', name:'1.4 TDI PD 75bhp',   ecu:'EDC15P_14',    bhp:75,  nm:175, s1Bhp:100, s1Nm:240, hwBhp:118, hwNm:265, turbo:'KP35' },
+  BNM: { code:'BNM', name:'1.4 TDI PD 80bhp',   ecu:'EDC15P_14',    bhp:80,  nm:195, s1Bhp:103, s1Nm:248, hwBhp:120, hwNm:270, turbo:'KP35' },
+  BNV: { code:'BNV', name:'1.4 TDI PD 80bhp',   ecu:'EDC15P_14',    bhp:80,  nm:195, s1Bhp:103, s1Nm:248, hwBhp:120, hwNm:270, turbo:'KP35' },
 
-  // ── 1.9 TDI PD 100hp — EDC15P (GT1749V) ──────────────────────────────
-  // ECU15P responds well; dyno-verified ~135-140bhp Stage 1 on good map
-  AXR: { code:'AXR', name:'1.9 TDI PD 100bhp',  ecu:'EDC15P_PD100', bhp:100, nm:240, s1Bhp:138, s1Nm:310, hwBhp:155, hwNm:340, turbo:'GT1749V' },
-  ATD: { code:'ATD', name:'1.9 TDI PD 100bhp',  ecu:'EDC15P_PD100', bhp:100, nm:240, s1Bhp:135, s1Nm:305, hwBhp:152, hwNm:335, turbo:'GT1749V' },
-  AVB: { code:'AVB', name:'1.9 TDI PD 100bhp',  ecu:'EDC15P_PD100', bhp:100, nm:240, s1Bhp:135, s1Nm:305, hwBhp:152, hwNm:335, turbo:'GT1749V' },
+  // ── 1.9 TDI PD 85/90hp — EDC15/EDC16 (GT1749V) ───────────────────────
+  AXC: { code:'AXC', name:'1.9 TDI PD 85bhp',   ecu:'EDC15P_PD85',  bhp:84,  nm:200, s1Bhp:138, s1Nm:308, hwBhp:155, hwNm:340, turbo:'GT1749V' },
+  BRR: { code:'BRR', name:'1.9 TDI PD 90bhp',   ecu:'EDC16U_PD90',  bhp:90,  nm:210, s1Bhp:143, s1Nm:308, hwBhp:158, hwNm:345, turbo:'GT1749V' },
+  BRU: { code:'BRU', name:'1.9 TDI PD 90bhp',   ecu:'EDC16U_PD90',  bhp:90,  nm:210, s1Bhp:143, s1Nm:308, hwBhp:158, hwNm:345, turbo:'GT1749V' },
+  BXF: { code:'BXF', name:'1.9 TDI PD 90bhp',   ecu:'EDC16U_PD90',  bhp:90,  nm:210, s1Bhp:140, s1Nm:305, hwBhp:155, hwNm:340, turbo:'GT1749V' },
+  BXJ: { code:'BXJ', name:'1.9 TDI PD 90bhp',   ecu:'EDC16U_PD90',  bhp:90,  nm:210, s1Bhp:140, s1Nm:305, hwBhp:155, hwNm:340, turbo:'GT1749V' },
+  ANU: { code:'ANU', name:'1.9 TDI PD 90bhp',   ecu:'EDC16U_PD90',  bhp:90,  nm:240, s1Bhp:138, s1Nm:308, hwBhp:155, hwNm:340, turbo:'GT1749V' },
+
+  // ── 1.9 TDI PD 100/105hp — EDC15P / EDC16U34 (GT1749V / BV43) ────────
+  ATD: { code:'ATD', name:'1.9 TDI PD 100bhp',  ecu:'EDC15P_PD100', bhp:100, nm:240, s1Bhp:140, s1Nm:320, hwBhp:158, hwNm:350, turbo:'GT1749V' },
+  AXR: { code:'AXR', name:'1.9 TDI PD 100bhp',  ecu:'EDC15P_PD100', bhp:100, nm:240, s1Bhp:140, s1Nm:320, hwBhp:158, hwNm:350, turbo:'GT1749V' },
+  AVB: { code:'AVB', name:'1.9 TDI PD 100bhp',  ecu:'EDC15P_PD100', bhp:100, nm:240, s1Bhp:138, s1Nm:318, hwBhp:155, hwNm:345, turbo:'GT1749V' },
+  BKC: { code:'BKC', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U34_19',  bhp:105, nm:250, s1Bhp:143, s1Nm:325, hwBhp:162, hwNm:360, turbo:'BV43' },
+  BXE: { code:'BXE', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U34_19',  bhp:105, nm:250, s1Bhp:143, s1Nm:325, hwBhp:162, hwNm:360, turbo:'BV43' },
+  BLS: { code:'BLS', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U34_19',  bhp:105, nm:250, s1Bhp:140, s1Nm:320, hwBhp:160, hwNm:355, turbo:'BV43' },
+  BJB: { code:'BJB', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U34_19',  bhp:105, nm:250, s1Bhp:140, s1Nm:320, hwBhp:160, hwNm:355, turbo:'BV43' },
 
   // ── 1.9 TDI PD 115hp — EDC15P (GT1749V) ──────────────────────────────
-  // Commonly 155-160bhp on dyno at Stage 1; turbo flows to ~165
-  ASZ: { code:'ASZ', name:'1.9 TDI PD 115bhp',  ecu:'EDC15P_PD115', bhp:115, nm:285, s1Bhp:158, s1Nm:360, hwBhp:170, hwNm:390, turbo:'GT1749V' },
-  AJM: { code:'AJM', name:'1.9 TDI PD 115bhp',  ecu:'EDC15P_PD115', bhp:115, nm:285, s1Bhp:155, s1Nm:355, hwBhp:168, hwNm:385, turbo:'GT1749V' },
-  ATJ: { code:'ATJ', name:'1.9 TDI PD 115bhp',  ecu:'EDC15P_PD115', bhp:115, nm:285, s1Bhp:155, s1Nm:355, hwBhp:168, hwNm:385, turbo:'GT1749V' },
+  AJM: { code:'AJM', name:'1.9 TDI PD 115bhp',  ecu:'EDC15P_PD115', bhp:115, nm:285, s1Bhp:150, s1Nm:360, hwBhp:168, hwNm:390, turbo:'GT1749V' },
+  ATJ: { code:'ATJ', name:'1.9 TDI PD 115bhp',  ecu:'EDC15P_PD115', bhp:115, nm:285, s1Bhp:150, s1Nm:360, hwBhp:168, hwNm:390, turbo:'GT1749V' },
+  AUY: { code:'AUY', name:'1.9 TDI PD 115bhp',  ecu:'EDC15P_PD115', bhp:115, nm:310, s1Bhp:153, s1Nm:363, hwBhp:170, hwNm:395, turbo:'GT1749V' },
+  BVK: { code:'BVK', name:'1.9 TDI PD 115bhp',  ecu:'EDC15P_PD115', bhp:115, nm:310, s1Bhp:153, s1Nm:363, hwBhp:170, hwNm:395, turbo:'GT1749V' },
 
   // ── 1.9 TDI PD 130hp — EDC15P (GT1749V) ──────────────────────────────
-  // Stage 1 dyno: 165-170bhp regularly seen; turbo ceiling ~175
-  AVF: { code:'AVF', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P_PD130', bhp:130, nm:310, s1Bhp:168, s1Nm:390, hwBhp:178, hwNm:420, turbo:'GT1749V' },
-  AWX: { code:'AWX', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P_PD130', bhp:130, nm:310, s1Bhp:168, s1Nm:390, hwBhp:178, hwNm:420, turbo:'GT1749V' },
-  AUY: { code:'AUY', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P_PD130', bhp:130, nm:310, s1Bhp:165, s1Nm:385, hwBhp:175, hwNm:415, turbo:'GT1749V' },
-  BLT: { code:'BLT', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P_PD130', bhp:130, nm:310, s1Bhp:165, s1Nm:385, hwBhp:175, hwNm:415, turbo:'GT1749V' },
-  BVK: { code:'BVK', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P_PD130', bhp:130, nm:310, s1Bhp:165, s1Nm:385, hwBhp:175, hwNm:415, turbo:'GT1749V' },
+  ASZ: { code:'ASZ', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P_PD130', bhp:130, nm:310, s1Bhp:175, s1Nm:390, hwBhp:185, hwNm:420, turbo:'GT1749V' },
+  AVF: { code:'AVF', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P_PD130', bhp:130, nm:310, s1Bhp:175, s1Nm:390, hwBhp:185, hwNm:420, turbo:'GT1749V' },
+  AWX: { code:'AWX', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P_PD130', bhp:130, nm:310, s1Bhp:175, s1Nm:390, hwBhp:185, hwNm:420, turbo:'GT1749V' },
+  BLT: { code:'BLT', name:'1.9 TDI PD 130bhp',  ecu:'EDC15P_PD130', bhp:130, nm:310, s1Bhp:173, s1Nm:388, hwBhp:183, hwNm:418, turbo:'GT1749V' },
 
-  // ── 1.9 TDI PD 150hp — EDC15P+ ARL (GT1749V) ─────────────────────────
-  // ARL has bigger injectors stock; Stage 1 to ~195-200bhp documented on dyno
-  ARL: { code:'ARL', name:'1.9 TDI PD 150bhp',  ecu:'EDC15P_PD150', bhp:150, nm:320, s1Bhp:195, s1Nm:430, hwBhp:210, hwNm:460, turbo:'GT1749V' },
+  // ── 1.9 TDI PD 150/160hp — EDC15P+ / EDC16 (GT1749V) ─────────────────
+  ARL: { code:'ARL', name:'1.9 TDI PD 150bhp',  ecu:'EDC15P_PD150', bhp:150, nm:320, s1Bhp:193, s1Nm:410, hwBhp:210, hwNm:450, turbo:'GT1749V' },
+  BPX: { code:'BPX', name:'1.9 TDI PD 160bhp',  ecu:'EDC16U_PD160', bhp:160, nm:330, s1Bhp:198, s1Nm:418, hwBhp:215, hwNm:455, turbo:'GT1749V' },
+  BUK: { code:'BUK', name:'1.9 TDI PD 160bhp',  ecu:'EDC16U_PD160', bhp:160, nm:330, s1Bhp:198, s1Nm:418, hwBhp:215, hwNm:455, turbo:'GT1749V' },
 
-  // ── 1.9 TDI PD 105hp — EDC16U34 (BV43) ──────────────────────────────
-  // BV43 flows more than GT1749V; Stage 1 regularly 145-150bhp
-  BKC: { code:'BKC', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U34_19',  bhp:105, nm:250, s1Bhp:148, s1Nm:330, hwBhp:165, hwNm:370, turbo:'BV43' },
-  BJB: { code:'BJB', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U34_19',  bhp:105, nm:250, s1Bhp:145, s1Nm:325, hwBhp:162, hwNm:360, turbo:'BV43' },
-  BLS: { code:'BLS', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U34_19',  bhp:105, nm:250, s1Bhp:143, s1Nm:320, hwBhp:160, hwNm:355, turbo:'BV43' },
-  BXE: { code:'BXE', name:'1.9 TDI PD 105bhp',  ecu:'EDC16U34_19',  bhp:105, nm:250, s1Bhp:145, s1Nm:325, hwBhp:162, hwNm:360, turbo:'BV43' },
+  // ── 2.0 SDI PD (naturally aspirated — very limited headroom) ──────────
+  BDK: { code:'BDK', name:'2.0 SDI PD 75bhp',   ecu:'EDC15C4_SDI',  bhp:75,  nm:140, s1Bhp:82,  s1Nm:155, hwBhp:85,  hwNm:160, turbo:'N/A' },
+  BST: { code:'BST', name:'2.0 SDI PD 75bhp',   ecu:'EDC15C4_SDI',  bhp:75,  nm:140, s1Bhp:82,  s1Nm:155, hwBhp:85,  hwNm:160, turbo:'N/A' },
 
   // ── 2.0 TDI PD 140hp — EDC16U1 / EDC16U34 (BV43) ────────────────────
-  // BKD/BMM Stage 1: 185-195bhp widely dyno-verified; BV43 flows to ~200
-  BKD: { code:'BKD', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U1',      bhp:140, nm:320, s1Bhp:190, s1Nm:420, hwBhp:205, hwNm:460, turbo:'BV43' },
-  BMM: { code:'BMM', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U1',      bhp:140, nm:320, s1Bhp:188, s1Nm:415, hwBhp:202, hwNm:455, turbo:'BV43' },
-  BHW: { code:'BHW', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U1',      bhp:140, nm:320, s1Bhp:190, s1Nm:420, hwBhp:205, hwNm:460, turbo:'BV43' },
-  BGW: { code:'BGW', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U1',      bhp:140, nm:320, s1Bhp:185, s1Nm:410, hwBhp:200, hwNm:450, turbo:'BV43' },
-  BMP: { code:'BMP', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U34',     bhp:140, nm:320, s1Bhp:190, s1Nm:420, hwBhp:205, hwNm:460, turbo:'BV43' },
+  BKD: { code:'BKD', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U1',      bhp:140, nm:320, s1Bhp:183, s1Nm:400, hwBhp:205, hwNm:455, turbo:'BV43' },
+  AZV: { code:'AZV', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U34',     bhp:140, nm:320, s1Bhp:180, s1Nm:398, hwBhp:202, hwNm:450, turbo:'BV43' },
+  BKP: { code:'BKP', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U34',     bhp:140, nm:320, s1Bhp:183, s1Nm:400, hwBhp:202, hwNm:450, turbo:'BV43' },
+  BMP: { code:'BMP', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U34',     bhp:140, nm:320, s1Bhp:183, s1Nm:400, hwBhp:205, hwNm:455, turbo:'BV43' },
+  BMM: { code:'BMM', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U1',      bhp:140, nm:320, s1Bhp:180, s1Nm:398, hwBhp:202, hwNm:450, turbo:'BV43' },
+  BHW: { code:'BHW', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U1',      bhp:140, nm:320, s1Bhp:183, s1Nm:400, hwBhp:205, hwNm:455, turbo:'BV43' },
+  BGW: { code:'BGW', name:'2.0 TDI PD 140bhp',  ecu:'EDC16U1',      bhp:140, nm:320, s1Bhp:180, s1Nm:395, hwBhp:200, hwNm:448, turbo:'BV43' },
 
-  // ── 2.0 TDI PD 170hp (BV43-GT) ───────────────────────────────────────
-  // BMN/BMR: bigger turbo stock; Stage 1 to 210-220bhp on dyno; rods safe to ~230
-  BMN: { code:'BMN', name:'2.0 TDI PD 170bhp',  ecu:'PPD1_170',     bhp:170, nm:350, s1Bhp:215, s1Nm:460, hwBhp:235, hwNm:490, turbo:'BV43-GT' },
-  BMR: { code:'BMR', name:'2.0 TDI PD 170bhp',  ecu:'PPD1_170',     bhp:170, nm:350, s1Bhp:218, s1Nm:465, hwBhp:238, hwNm:495, turbo:'BV43-GT' },
-  CBD: { code:'CBD', name:'2.0 TDI CR 170bhp',  ecu:'PPD1_170',     bhp:170, nm:350, s1Bhp:210, s1Nm:445, hwBhp:228, hwNm:470, turbo:'BV43' },
+  // ── 2.0 TDI PPD 170hp — EDC16U31/U34 (BV43-GT) ───────────────────────
+  BMN: { code:'BMN', name:'2.0 TDI PPD 170bhp', ecu:'PPD1_170',     bhp:170, nm:350, s1Bhp:208, s1Nm:430, hwBhp:235, hwNm:490, turbo:'BV43-GT' },
+  BMR: { code:'BMR', name:'2.0 TDI PPD 170bhp', ecu:'PPD1_170',     bhp:170, nm:350, s1Bhp:210, s1Nm:433, hwBhp:238, hwNm:495, turbo:'BV43-GT' },
+  BRD: { code:'BRD', name:'2.0 TDI PPD 170bhp', ecu:'PPD1_170',     bhp:170, nm:350, s1Bhp:208, s1Nm:430, hwBhp:235, hwNm:490, turbo:'BV43-GT' },
+  BUZ: { code:'BUZ', name:'2.0 TDI PPD 170bhp', ecu:'PPD1_170',     bhp:170, nm:350, s1Bhp:210, s1Nm:433, hwBhp:235, hwNm:490, turbo:'BV43-GT' },
+  CBD: { code:'CBD', name:'2.0 TDI CR 170bhp',  ecu:'PPD1_170',     bhp:170, nm:350, s1Bhp:205, s1Nm:428, hwBhp:228, hwNm:475, turbo:'BV43' },
+
+  // ── 2.5 TDI PD 5-cyl (AXD 130hp / AXE 174hp) ─────────────────────────
+  AXD: { code:'AXD', name:'2.5 TDI PD 130bhp',  ecu:'EDC15VM_25',   bhp:130, nm:340, s1Bhp:165, s1Nm:410, hwBhp:185, hwNm:460, turbo:'GT2256V' },
+  BNZ: { code:'BNZ', name:'2.5 TDI PD 130bhp',  ecu:'EDC15VM_25',   bhp:130, nm:340, s1Bhp:165, s1Nm:410, hwBhp:185, hwNm:460, turbo:'GT2256V' },
+  AXE: { code:'AXE', name:'2.5 TDI PD 174bhp',  ecu:'EDC16U_25',    bhp:174, nm:400, s1Bhp:195, s1Nm:470, hwBhp:220, hwNm:510, turbo:'GT2256V' },
+  BPC: { code:'BPC', name:'2.5 TDI PD 174bhp',  ecu:'EDC16U_25',    bhp:174, nm:400, s1Bhp:195, s1Nm:470, hwBhp:220, hwNm:510, turbo:'GT2256V' },
+
+  // ── 5.0 V10 TDI PD (Touareg / Phaeton / Q7) ──────────────────────────
+  AYH: { code:'AYH', name:'5.0 V10 TDI 313bhp', ecu:'EDC16CP34_V10', bhp:313, nm:750, s1Bhp:370, s1Nm:875, hwBhp:420, hwNm:980, turbo:'Twin BorgWarner' },
+  BLE: { code:'BLE', name:'5.0 V10 TDI 313bhp', ecu:'EDC16CP34_V10', bhp:313, nm:750, s1Bhp:370, s1Nm:875, hwBhp:420, hwNm:980, turbo:'Twin BorgWarner' },
+  BWF: { code:'BWF', name:'5.0 V10 TDI 313bhp', ecu:'EDC16CP34_V10', bhp:313, nm:750, s1Bhp:370, s1Nm:875, hwBhp:420, hwNm:980, turbo:'Twin BorgWarner' },
 };
 
 // ══════════════════════════════════════════════════════════
