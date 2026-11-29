@@ -459,13 +459,13 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
         <label class="opt-row">
           <div class="tog"><input type="checkbox" id="o-hc" onchange="optCh()"><div class="tog-t"></div></div>
           <div class="opt-info">
-            <div class="opt-label">Hardcut Limiter</div>
-            <div class="opt-desc">Fuel cut at set RPM ceiling. Pops &amp; bangs. Off-road/track only.</div>
+            <div class="opt-label">Popcorn Limiter</div>
+            <div class="opt-desc">Hard fuel cut at set RPM ceiling. Creates pops &amp; bangs at the limiter. Off-road/track only.</div>
           </div>
         </label>
         <div class="sl-wrap" id="sl-hc-wrap">
           <div class="rpm-row">
-            <label>Cut RPM</label>
+            <label>Limiter RPM</label>
             <input type="number" class="rpm-input" id="hc-rpm" value="4500" min="1500" max="7000" step="100">
             <span class="rpm-unit">RPM</span>
           </div>
@@ -3247,7 +3247,7 @@ const KW={
   reek_full:[/full.?send/i,/max(imum)?.?smoke/i,/max.?reek/i],
   reek_light:[/light.?reek/i,/light.?smoke/i,/mild.?smoke/i],
   popcorn:[/popcorn/i,/burble/i,/crackle/i,/pop.*bang/i,/overrun/i],
-  hardcut:[/hardcut/i,/hard.?cut/i,/rev.?limit/i,/bounce/i],
+  hardcut:[/hardcut/i,/hard.?cut/i,/rev.?limit/i,/bounce/i,/popcorn.?limit/i,/rpm.?limit/i],
   vmax:[/vmax/i,/speed.?limit/i,/derestrict/i],
   egr:[/\begr\b/i,/egr.?off/i],
   dpf:[/\bdpf\b/i,/dpf.?off/i,/particulate/i],
@@ -3272,7 +3272,7 @@ function parseText(){
     setChk('o-hc',true);
     const m=txt.match(/hardcut\s*(\d{3,5})/i)||txt.match(/(\d{3,5})\s*rpm/i);
     if(m)document.getElementById('hc-rpm').value=m[1];
-    found.push('Hardcut');
+    found.push('Popcorn Limiter');
   }
   if(KW.vmax.some(r=>r.test(txt))){setChk('o-vmax',true);found.push('Vmax Off');}
   if(KW.egr.some(r=>r.test(txt))){setChk('o-egr',true);found.push('EGR Off');}
@@ -3459,10 +3459,10 @@ function doRemap(){
         const cl=Math.max(0,Math.min(65535,rawRpm));
         if(isLE){buf[idx]=cl&0xFF; buf[idx+1]=(cl>>8)&0xFF;}
         else {buf[idx]=(cl>>8)&0xFF; buf[idx+1]=cl&0xFF;}
-        log.push({type:'success',title:`🔴 Hardcut Limiter — ${opts.hcRpm} RPM`,patches:[{icon:'🔴',name:`Rev limiter → ${opts.hcRpm} RPM`,addr:hex(def.off)}]});
+        log.push({type:'success',title:`🍿 Popcorn Limiter — ${opts.hcRpm} RPM`,patches:[{icon:'🍿',name:`RPM limiter → ${opts.hcRpm} RPM (hard fuel cut)`,addr:hex(def.off)}]});
       }
     } else {
-      log.push({type:'warn',title:'⚠ Hardcut: RPM limiter map not in DB for this ECU',patches:[{icon:'⚠',name:'Manual edit required for this variant',addr:'—'}]});
+      log.push({type:'warn',title:'⚠ Popcorn Limiter: RPM limiter map not in DB for this ECU',patches:[{icon:'⚠',name:'Manual edit required for this variant',addr:'—'}]});
     }
   }
 
@@ -3904,7 +3904,7 @@ function prefillJob(eng, tbhp, tnm, opts){
   if(opts.stage1)optList.push(`Stage 1 +${opts.stage1Pct}%`);
   if(opts.reek)optList.push('Rolling Coal');
   if(opts.popcorn)optList.push('Popcorn');
-  if(opts.hardcut)optList.push(`Hardcut ${opts.hcRpm}rpm`);
+  if(opts.hardcut)optList.push(`Popcorn Limiter ${opts.hcRpm}rpm`);
   if(opts.vmax)optList.push('Vmax Off');
   if(opts.egr)optList.push('EGR Off');
   if(opts.dpf)optList.push('DPF Off');
@@ -4094,7 +4094,7 @@ function renderLog(entries,opts){
   if(opts.stage1)sumLines.push(`Stage 1 +${opts.stage1Pct}%`);
   if(opts.reek)sumLines.push(`Rolling Coal (${['','Wisp','Light','Medium','Heavy','Full Send'][opts.reekLvl]}) above ${opts.reekRpm}rpm`);
   if(opts.popcorn)sumLines.push(`Popcorn (${['','Subtle','Mild','Moderate','Spicy','Aggressive'][opts.popLvl]}) above ${opts.popRpm}rpm`);
-  if(opts.hardcut)sumLines.push(`Hardcut ${opts.hcRpm}rpm`);
+  if(opts.hardcut)sumLines.push(`Popcorn Limiter ${opts.hcRpm}rpm`);
   if(opts.vmax)sumLines.push('Vmax Off');
   if(opts.egr)sumLines.push('EGR Off');
   if(opts.dpf)sumLines.push('DPF Off');
