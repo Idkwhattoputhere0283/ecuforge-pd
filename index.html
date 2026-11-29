@@ -1086,7 +1086,7 @@ const SIG_DB = {
       // 512KB full-firmware: starts with live code (not all-FF)
       { offset: 0x000000, pattern: [0x00,0x00,0x00,0x58,0x00,0x81,0xBF,0x80] },
     ],
-    sizeMin: 400000, sizeMax: 600000,
+    sizeMin: 400000, sizeMax: 2200000,
     sigPatches: [
       { label: 'EDC16U34_140_0x542d2', sig: '07c607f80802080208020802080208020802080207fd07fd', replacement: '086608e809120912091209120912091209120912091209120912091208fa08cc08a00857080b07af073e' },
       { label: 'EDC16U34_140_0x54774', sig: '0b680ca80cda0cda0cb20c800c4e0be00b540abe0a4609b0', replacement: '0cfb0ea70f070f270eff0edd0eb80e6a0e010d7e0d040c510bf10b7009e80500' },
@@ -4417,19 +4417,23 @@ function runValidate(){
   // _sigKey is set when identified via binary sig; for SW/size matches, find best SIG_DB entry by ecuKey
   let sigDbKey = identified._sigKey || null;
   if(!sigDbKey){
-    // Find the first SIG_DB entry whose ecuKey matches and size fits
     const sz = stockArr.length;
+    // Pass 1: find entry with matching ecuKey AND file size within range (most accurate)
     for(const[k,e] of Object.entries(SIG_DB)){
       if(e.ecuKey !== identified.key) continue;
       if(e.sizeMin && sz < e.sizeMin) continue;
       if(e.sizeMax && sz > e.sizeMax) continue;
       sigDbKey = k; break;
     }
-    // Still null → pick any entry with matching ecuKey (ignore size gate for large/unusual files)
+    // Pass 2: same ecuKey, pick entry with most sigPatches (most complete for this family)
     if(!sigDbKey){
+      let best = null, bestCount = -1;
       for(const[k,e] of Object.entries(SIG_DB)){
-        if(e.ecuKey === identified.key){ sigDbKey = k; break; }
+        if(e.ecuKey !== identified.key) continue;
+        const cnt = (e.sigPatches || []).length;
+        if(cnt > bestCount){ bestCount = cnt; best = k; }
       }
+      sigDbKey = best;
     }
   }
   if(!sigDbKey){
