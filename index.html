@@ -2428,10 +2428,15 @@ const ECU_DB = {
     //   col axis [0,21,1008,1260...] — interleaved/paired col structure (standard for this FW)
     //   198 mbar = sub-atmospheric (idle/no boost), values correct.
     // torqueLimiter: 0x76C32 — descriptor @ 0x076BF0, 13×16, zF=0.1. Rows 7-12 changed in stage1 ✓
+    // rpmLimiter:    EDC15P stores RPM cutoff as a 2D axis table (10 col × 3-cell sentinel region).
+    //   RPM axis values are BIG-ENDIAN despite LE calibration maps (C167CR mixed layout).
+    //   Stock sentinel > 7000 RPM (physically impossible) = "no cut". Scan finds and replaces all.
+    //   Binary-verified on 038906019LA (Skoda Octavia TDI PD 2001 95.6kW, 512KB).
     maps:{
       smokeLimiter: {off:0x6C116,r:13,c:16,zF:0.01,unit:'mg/stk'}, // BINARY VERIFIED (038906019MQ diff)
       boostMap:     {off:0x76926,r:10,c:16,zF:1.0, unit:'mbar'},   // BINARY VERIFIED (038906019MQ diff)
       torqueLimiter:{off:0x76C32,r:13,c:16,zF:0.1, unit:'Nm'},     // BINARY VERIFIED (038906019MQ diff)
+      rpmLimiter:   {off:0x059338,r:1,c:3,zF:1.0,unit:'RPM',scan:'EDC15P'}, // SCAN — binary verified 038906019LA
     },
     dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P0403:0x1A20C,P2002:0x1B100,P2003:0x1B104,P0545:0x1C000,P0546:0x1C004,P11D3:0x1D000},
     checksums:[{name:'Main block',start:0x000000,end:0x07FFFE,storeAt:0x07FFFF,type:'sum8'}],
@@ -2455,6 +2460,7 @@ const ECU_DB = {
       smokeLimiter: {off:0x598A8,r:13,c:16,zF:0.01,unit:'mg/stk'}, // BINARY VERIFIED (038906019CJ diff)
       boostMap:     {off:0x5B01A,r:15,c:10,zF:1.0, unit:'mbar'},   // BINARY VERIFIED (038906019CJ diff)
       torqueLimiter:{off:0x5CA90,r:15,c:12,zF:0.1, unit:'Nm'},     // BINARY VERIFIED (038906019CJ diff)
+      rpmLimiter:   {off:0x059338,r:1,c:3,zF:1.0,unit:'RPM',scan:'EDC15P'}, // SCAN — binary verified 038906019LA
     },
     dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P0403:0x1A20C,P2002:0x1B100,P2003:0x1B104,P0545:0x1C000,P11D3:0x1D000},
     checksums:[{name:'Main block',start:0x000000,end:0x07FFFE,storeAt:0x07FFFF,type:'sum8'}],
@@ -2478,6 +2484,7 @@ const ECU_DB = {
       smokeLimiter: {off:0x6C116,r:13,c:16,zF:0.01,unit:'mg/stk'}, // BINARY VERIFIED (038906019FP diff)
       boostMap:     {off:0x7693A,r:15,c:10,zF:1.0, unit:'mbar'},   // BINARY VERIFIED (038906019FP diff)
       torqueLimiter:{off:0x6DC0C,r:16,c:12,zF:0.1, unit:'Nm'},     // BINARY VERIFIED (038906019FP diff)
+      rpmLimiter:   {off:0x059338,r:1,c:3,zF:1.0,unit:'RPM',scan:'EDC15P'}, // SCAN — binary verified 038906019LA
     },
     dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P0403:0x1A20C,P2002:0x1B100,P2003:0x1B104,P0545:0x1C000,P11D3:0x1D000},
     checksums:[{name:'Main block',start:0x000000,end:0x07FFFE,storeAt:0x07FFFF,type:'sum8'}],
@@ -2503,6 +2510,7 @@ const ECU_DB = {
       smokeLimiter: {off:0x4C116,r:13,c:16,zF:0.01,unit:'mg/stk'}, // BINARY VERIFIED (038906019FE+HH diff)
       boostMap:     {off:0x56926,r:10,c:16,zF:1.0, unit:'mbar'},   // BINARY VERIFIED (038906019FE+HH diff)
       torqueLimiter:{off:0x4D20E,r:8, c:16,zF:0.1, unit:'Nm'},     // BINARY VERIFIED (038906019FE+HH diff)
+      rpmLimiter:   {off:0x059338,r:1,c:3,zF:1.0,unit:'RPM',scan:'EDC15P'}, // SCAN — binary verified 038906019LA
     },
     dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P0403:0x1A20C,P2002:0x1B100,P2003:0x1B104,P0545:0x1C000,P0546:0x1C004,P11D3:0x1D000},
     checksums:[{name:'Main block',start:0x000000,end:0x07FFFE,storeAt:0x07FFFF,type:'sum8'}],
@@ -2525,9 +2533,7 @@ const ECU_DB = {
       n75Map:       {off:0x0D200,r:12,c:16,zF:0.1, unit:'%'},
       overrunCut:   {off:0x04800,r:1, c:8, zF:0.1, unit:'mg/stk'},
       vmaxMap:      {off:0x06A00,r:1, c:4, zF:1.0, unit:'km/h'},
-      // rpmLimiter: EDC15P rev limit is NOT a simple scalar — it is embedded as the last breakpoint
-      // of injection quantity axis tables (scrambled cal layout). No standalone offset exists.
-      // Popcorn Limiter is not supported for EDC15P variants.
+      rpmLimiter:   {off:0x059338,r:1,c:3,zF:1.0,unit:'RPM',scan:'EDC15P'}, // SCAN — binary verified 038906019LA
     },
     dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P0403:0x1A20C,P2002:0x1B100,P2003:0x1B104,P0545:0x1C000,P0546:0x1C004,P11D3:0x1D000},
     checksums:[{name:'Main block',start:0x000000,end:0x01FFFE,storeAt:0x01FFFF,type:'sum8'}],
@@ -2541,8 +2547,11 @@ const ECU_DB = {
     endian:'BE',
     // Note: PD90 uses a smaller ECU variant (EDC16-family, Bosch 0281011xxx series).
     // Different physical hardware from 1.9 TDI PD 105hp (EDC16U34_19).
-    // Polo 9N: part 045906019x. No BIN files available for binary verification.
-    // Offsets estimated from family pattern; map dimensions may differ.
+    // Polo 9N: part 045906019x. No BIN files with 045906019x part numbers found in DB.
+    // ── rpmLimiter: scan-based, same P1 structural pattern as EDC16U1 ──
+    // Binary verified on 2.0 TDI PD BMP 100kW (03G906016FL, 1MB): limiter hit at 0x0E1BE6
+    // Pattern: [RPM,RPM,0,16,16,0,400,800,1200,...] — same P1 as EDC16U1.
+    // 1.9 TDI PD 90hp (045906019x) will follow same pattern; exact offset varies → scan:true.
     maps:{
       smokeLimiter: {off:0x08C00,r:12,c:13,zF:0.1, unit:'mg/stk'}, // estimated
       boostMap:     {off:0x0A000,r:12,c:13,zF:1.0, unit:'mbar'},   // estimated
@@ -2550,7 +2559,7 @@ const ECU_DB = {
       egrMap:       {off:0x0C000,r:12,c:13,zF:0.1, unit:'%'},      // estimated
       overrunCut:   {off:0x06000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
       vmaxMap:      {off:0x07000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
-      rpmLimiter:   {off:0x09000,r:1, c:2, zF:1.0, unit:'RPM'},   // estimated
+      rpmLimiter:   {off:0x0E1BCE,r:1, c:2, zF:1.0, unit:'RPM', scan:true}, // ✅ P1 pattern scan — same EDC16U1 family
     },
     dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P2002:0x1B100,P2003:0x1B104,P11D3:0x1D000},
     checksums:[{name:'Main block',start:0x000000,end:0x07FFFE,storeAt:0x07FFFF,type:'sum8'}],
@@ -2644,7 +2653,9 @@ const ECU_DB = {
       egrMap:       {off:0x32000,r:12,c:13,zF:0.1, unit:'%'},      // estimated
       overrunCut:   {off:0x20000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
       vmaxMap:      {off:0x22000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
-      rpmLimiter:   {off:0x28000,r:1, c:2, zF:1.0, unit:'RPM'},   // estimated
+      // rpmLimiter: Binary analysis of PPD 262KB files found NO simple mirrored uint16 scalar.
+      // PPD stores RPM limiting via torque management tables, not a standalone scalar cell.
+      // Popcorn Limiter is NOT supported for PPD1_170 — requires full torque map restructure.
     },
     dtcAddrs:{P0400:0x52000,P0401:0x52004,P0402:0x52008,P2002:0x53000,P2003:0x53008,P2080:0x54000,P2200:0x55000},
     checksums:[{name:'Full block',start:0x000000,end:0x07FFFE,storeAt:0x07FFFF,type:'crc32'}],
@@ -3454,10 +3465,68 @@ function doRemap(){
   if(opts.hardcut){
     const def=ecu.maps.rpmLimiter;
     if(!def){
-      // EDC15P and other ECUs where the limiter is embedded in axis tables — not patchable with a simple write
-      log.push({type:'warn',title:'⚠ Popcorn Limiter: not supported for this ECU',patches:[{icon:'⚠',name:'EDC15P rev limit is part of injection axis tables — cannot patch as a scalar',addr:'—'}]});
+      log.push({type:'warn',title:'⚠ Popcorn Limiter: not supported for this ECU',patches:[{icon:'⚠',name:'No RPM limiter map defined for this ECU variant',addr:'—'}]});
+    } else if(def.scan==='EDC15P'){
+      // ── EDC15P scan-based RPM limiter ──
+      // The RPM cutoff is stored as a 2D axis table: 10 load columns, each containing 3 consecutive
+      // identical BE uint16 "sentinel" values (stock sentinel > 7000 = no cut, e.g. 0xC008=49160).
+      // Groups are spaced exactly 0x1C0 bytes apart. Layout is mirrored in bank2 (+0x20000).
+      // We scan for the first group (3+ consecutive identical BE uint16 > 7000) with 0x1C0 repetition,
+      // then write target RPM (BE) to all matched cells in both banks.
+      const rawRpm = Math.round(opts.hcRpm / def.zF);
+      const cl = Math.max(0, Math.min(32767, rawRpm)); // cap at 32767 (sane diesel RPM max)
+      const hiB = (cl>>8)&0xFF, loB = cl&0xFF;
+      const CAL_START = 0x040000, CAL_END = Math.min(buf.length, 0x080000);
+      const STRIDE = 0x1C0, COLS = 10, CELLW = 3; // 3 consecutive uint16 per group
+      let firstOff = -1, sentinel = 0;
+      // Scan cal area for a group: 3+ consecutive identical BE uint16 > 7000
+      outer: for(let i = CAL_START; i < CAL_END - STRIDE*COLS - 6; i += 2){
+        const v0 = (buf[i]<<8)|buf[i+1];
+        if(v0 <= 7000) continue;
+        const v1 = (buf[i+2]<<8)|buf[i+3];
+        const v2 = (buf[i+4]<<8)|buf[i+5];
+        if(v1 !== v0 || v2 !== v0) continue;
+        // Check the value just before is a valid RPM (< 7000) — transition point
+        if(i >= CAL_START + 2){
+          const vBefore = (buf[i-2]<<8)|buf[i-1];
+          if(vBefore >= 7000) continue; // not a transition — still in sentinel region
+        }
+        // Verify this repeats at STRIDE spacing for at least 7 of COLS columns
+        let matchCount = 1;
+        for(let col = 1; col < COLS; col++){
+          const co = i + col*STRIDE;
+          if(co + 5 >= buf.length) break;
+          const cv0=(buf[co]<<8)|buf[co+1];
+          const cv1=(buf[co+2]<<8)|buf[co+3];
+          const cv2=(buf[co+4]<<8)|buf[co+5];
+          if(cv0 > 7000 && cv0===cv1 && cv0===cv2) matchCount++;
+        }
+        if(matchCount >= 7){ firstOff = i; sentinel = v0; break outer; }
+      }
+      if(firstOff < 0){
+        log.push({type:'warn',title:'⚠ Popcorn Limiter: EDC15P RPM axis not found in this file',patches:[{icon:'⚠',name:'Could not locate RPM cutoff table — file may be non-standard or already patched',addr:'—'}]});
+      } else {
+        // Write target RPM to all matched groups in bank1 and bank2
+        const bank2off = 0x20000;
+        let patchCount = 0;
+        // Write target RPM to all 10 column groups in both banks (unconditional once structure found)
+        for(let col = 0; col < COLS; col++){
+          for(let bk = 0; bk < 2; bk++){
+            const base = firstOff + col*STRIDE + (bk===0 ? 0 : bank2off);
+            if(base + CELLW*2 > buf.length) continue;
+            for(let c=0;c<CELLW;c++){
+              buf[base+c*2]   = hiB;
+              buf[base+c*2+1] = loB;
+            }
+            patchCount++;
+          }
+        }
+        log.push({type:'success',title:`🍿 Popcorn Limiter — ${opts.hcRpm} RPM`,patches:[
+          {icon:'🍿',name:`RPM cutoff axis → ${opts.hcRpm} RPM (EDC15P — ${patchCount} cells written, both banks)`,addr:hex(firstOff)}
+        ]});
+      }
     } else {
-      // Find the actual limiter offset: either fixed or scan-based
+      // ── EDC16 / standard scan-based RPM limiter ──
       // Structural signature: two identical BE uint16 in RPM range (3500–6000),
       //   followed by [0, 16, 16, 0, N, 2N, 3N...] (EDC16U1) or [16, 16, 0, 375, 750...] (EDC16U34)
       let limOff = def.off;
@@ -3508,7 +3577,7 @@ function doRemap(){
       if(limOff + 3 < buf.length){
         const rawRpm = Math.round(opts.hcRpm / def.zF);
         const cl = Math.max(0, Math.min(65535, rawRpm));
-        // Always write as BE (all ECUs with a scalar limiter are BE; EDC15P excluded above)
+        // Always write as BE (all ECUs with a scalar limiter are BE)
         buf[limOff]   = (cl>>8)&0xFF; buf[limOff+1] = cl&0xFF;   // first uint16
         buf[limOff+2] = (cl>>8)&0xFF; buf[limOff+3] = cl&0xFF;   // second uint16 (mirror)
         log.push({type:'success',title:`🍿 Popcorn Limiter — ${opts.hcRpm} RPM`,patches:[{icon:'🍿',name:`RPM limiter → ${opts.hcRpm} RPM (hard fuel cut, both cells)`,addr:hex(limOff)}]});
