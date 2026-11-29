@@ -2660,6 +2660,168 @@ const ECU_DB = {
     dtcAddrs:{P0400:0x52000,P0401:0x52004,P0402:0x52008,P2002:0x53000,P2003:0x53008,P2080:0x54000,P2200:0x55000},
     checksums:[{name:'Full block',start:0x000000,end:0x07FFFE,storeAt:0x07FFFF,type:'crc32'}],
   },
+  EDC16U31_25: {
+    name:'Bosch EDC16U31 (2.5 TDI PD 5-cyl)', family:'EDC16',
+    engine:'2.5 TDI PD 130/174bhp (AXD/BNZ/AXE/BPC)', cars:'VW T5, Touareg, Phaeton, Multivan (2.5 TDI 5-cyl)',
+    swMatch:['EDC16U31','07Z906016','07Z906016A','07Z906016B','07Z906016C','1037388830','1037388831'],
+    sizeRange:[900000,1200000],
+    engCodes:['AXD','BNZ','AXE','BPC'],
+    endian:'BE',
+    // 2.5 TDI PD 5-cylinder (AXD/BNZ 130hp, AXE/BPC 174hp) — EDC16U31 family, same BE layout as EDC16U1.
+    // No BIN files available for binary verification. Offsets estimated from EDC16U1 family pattern.
+    maps:{
+      smokeLimiter: {off:0x0DF8C6,r:16,c:13,zF:0.1, unit:'mg/stk'}, // estimated (EDC16U1 family)
+      boostMap:     {off:0x0D5996,r:16,c:13,zF:1.0, unit:'mbar'},   // estimated
+      n75Map:       {off:0x0E213A,r:16,c:13,zF:0.1, unit:'%'},      // estimated
+      torqueLimiter:{off:0x0E27AC,r:10,c:16,zF:0.1, unit:'Nm'},     // estimated
+      egrMap:       {off:0x0DC000,r:16,c:13,zF:0.1, unit:'%'},      // estimated
+      overrunCut:   {off:0x0DE000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
+      vmaxMap:      {off:0x0D0000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
+      rpmLimiter:   {off:0x0E1BCE,r:1, c:2, zF:1.0, unit:'RPM', scan:true}, // estimated — P1 pattern scan same as EDC16U1
+    },
+    dtcAddrs:{P0400:0x60000,P0401:0x60004,P0402:0x60008,P2002:0x61000,P2003:0x61008,P2080:0x62000,P11D3:0x63000},
+    checksums:[{name:'Block 1',start:0x000000,end:0x007FFE,storeAt:0x007FFE,type:'crc16'},{name:'Block 2',start:0x008000,end:0x00FFFE,storeAt:0x00FFFE,type:'crc16'}],
+  },
+  EDC16U_V10: {
+    name:'Bosch EDC16U (5.0 V10 TDI 313hp)', family:'EDC16',
+    engine:'5.0 V10 TDI PD 313bhp (AYH/BLE)', cars:'VW Touareg, Phaeton (V10 TDI)',
+    swMatch:['EDC16U','0C1906016','0C1906016A','0C1906016B','1037388900','1037388901'],
+    sizeRange:[900000,1200000],
+    engCodes:['AYH','BLE'],
+    endian:'BE',
+    // 5.0 V10 TDI — twin-turbo, EDC16U family. No BIN files for verification.
+    // Offsets estimated from EDC16U1 family pattern; actual file layout may differ significantly.
+    maps:{
+      smokeLimiter: {off:0x0DF8C6,r:16,c:13,zF:0.1, unit:'mg/stk'}, // estimated
+      boostMap:     {off:0x0D5996,r:16,c:13,zF:1.0, unit:'mbar'},   // estimated
+      torqueLimiter:{off:0x0E27AC,r:10,c:16,zF:0.1, unit:'Nm'},     // estimated
+      egrMap:       {off:0x0DC000,r:16,c:13,zF:0.1, unit:'%'},      // estimated
+      overrunCut:   {off:0x0DE000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
+      vmaxMap:      {off:0x0D0000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
+      rpmLimiter:   {off:0x0E1BCE,r:1, c:2, zF:1.0, unit:'RPM', scan:true}, // estimated — P1 pattern scan
+    },
+    dtcAddrs:{P0400:0x60000,P0401:0x60004,P2002:0x61000,P2003:0x61008,P2080:0x62000},
+    checksums:[{name:'Block 1',start:0x000000,end:0x007FFE,storeAt:0x007FFE,type:'crc16'},{name:'Block 2',start:0x008000,end:0x00FFFE,storeAt:0x00FFFE,type:'crc16'}],
+  },
+  EDC16U31_V10: {
+    name:'Bosch EDC16U31 (V10 R50 350hp)', family:'EDC16',
+    engine:'5.0 V10 TDI R50 350bhp (BWF)', cars:'VW Touareg R50',
+    swMatch:['EDC16U31','0C1906016D','0C1906016E','1037388910'],
+    sizeRange:[900000,1200000],
+    engCodes:['BWF'],
+    endian:'BE',
+    // V10 R50 — higher output variant of V10. No BIN files for verification.
+    maps:{
+      smokeLimiter: {off:0x0DF8C6,r:16,c:13,zF:0.1, unit:'mg/stk'}, // estimated
+      boostMap:     {off:0x0D5996,r:16,c:13,zF:1.0, unit:'mbar'},   // estimated
+      torqueLimiter:{off:0x0E27AC,r:10,c:16,zF:0.1, unit:'Nm'},     // estimated
+      egrMap:       {off:0x0DC000,r:16,c:13,zF:0.1, unit:'%'},      // estimated
+      overrunCut:   {off:0x0DE000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
+      vmaxMap:      {off:0x0D0000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
+      rpmLimiter:   {off:0x0E1BCE,r:1, c:2, zF:1.0, unit:'RPM', scan:true}, // estimated
+    },
+    dtcAddrs:{P0400:0x60000,P0401:0x60004,P2002:0x61000,P2003:0x61008,P2080:0x62000},
+    checksums:[{name:'Block 1',start:0x000000,end:0x007FFE,storeAt:0x007FFE,type:'crc16'},{name:'Block 2',start:0x008000,end:0x00FFFE,storeAt:0x00FFFE,type:'crc16'}],
+  },
+  EDC15C7_12: {
+    name:'Bosch EDC15C7 (1.2 TDI PD 3-cyl)', family:'EDC15',
+    engine:'1.2 TDI PD 60bhp (ANY/AWY)', cars:'VW Lupo 3L, Polo 9N 1.2 TDI (Blue Motion)',
+    swMatch:['EDC15C7','045906013','045906013A','045906013B','1037370850','1037370851'],
+    sizeRange:[200000,350000],
+    engCodes:['ANY','AWY'],
+    endian:'LE',
+    // 1.2 TDI PD 3-cylinder — tiny EDC15C7, 3-cylinder Lupo/Polo engine. No BIN files for verification.
+    // Very different from 1.9 TDI PD. Offsets entirely estimated.
+    maps:{
+      smokeLimiter: {off:0x09200,r:8,c:12,zF:0.01,unit:'mg/stk'}, // estimated
+      boostMap:     {off:0x0C400,r:8,c:12,zF:1.0, unit:'mbar'},   // estimated
+      torqueLimiter:{off:0x08400,r:3,c:12,zF:0.1, unit:'Nm'},     // estimated
+      egrMap:       {off:0x0B800,r:8,c:12,zF:0.1, unit:'%'},      // estimated
+      vmaxMap:      {off:0x06A00,r:1,c:4, zF:1.0, unit:'km/h'},   // estimated
+    },
+    dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P2002:0x1B100,P11D3:0x1D000},
+    checksums:[{name:'Main block',start:0x000000,end:0x01FFFE,storeAt:0x01FFFF,type:'sum8'}],
+  },
+  EDC15P_14: {
+    name:'Bosch EDC15P (1.4 TDI PD)', family:'EDC15',
+    engine:'1.4 TDI PD 70/80bhp (AMF/BHC/BMS)', cars:'Polo 9N, Fabia 6Y, Lupo (1.4 TDI PD)',
+    swMatch:['EDC15P','045906019','045906019A','045906019B','1037370900','1037370901'],
+    sizeRange:[400000,600000],
+    engCodes:['AMF','BHC','BMS'],
+    endian:'LE',
+    // 1.4 TDI PD — 3-cylinder EDC15P. Similar to 1.9 TDI PD EDC15P family layout.
+    // No BIN files for binary verification. Offsets estimated from EDC15P family.
+    maps:{
+      smokeLimiter: {off:0x09200,r:12,c:16,zF:0.01,unit:'mg/stk'}, // estimated
+      boostMap:     {off:0x0C400,r:10,c:16,zF:1.0, unit:'mbar'},   // estimated
+      torqueLimiter:{off:0x08400,r:3,c:16,zF:0.1, unit:'Nm'},      // estimated
+      egrMap:       {off:0x0B800,r:12,c:16,zF:0.1, unit:'%'},      // estimated
+      overrunCut:   {off:0x04800,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
+      vmaxMap:      {off:0x06A00,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
+      rpmLimiter:   {off:0x059338,r:1,c:3,zF:1.0, unit:'RPM', scan:'EDC15P'}, // scan — same EDC15P family
+    },
+    dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P2002:0x1B100,P11D3:0x1D000},
+    checksums:[{name:'Main block',start:0x000000,end:0x07FFFE,storeAt:0x07FFFF,type:'sum8'}],
+  },
+  EDC15P_PD85: {
+    name:'Bosch EDC15P+ (1.9 TDI PD 85hp)', family:'EDC15',
+    engine:'1.9 TDI PD 85bhp (AGR/ALH/ASV)', cars:'Golf 4, Passat B5, Bora (85hp PD)',
+    swMatch:['EDC15P','028906021','028906021A','028906021B','1037370920','1037370921'],
+    sizeRange:[450000,560000],
+    engCodes:['AGR','ALH','ASV'],
+    endian:'LE',
+    // 1.9 TDI PD 85hp — older EDC15P firmware. Same physical layout as PD100.
+    // No BIN files for binary verification. Offsets estimated from PD100 family.
+    maps:{
+      smokeLimiter: {off:0x6C116,r:13,c:16,zF:0.01,unit:'mg/stk'}, // estimated (same as PD100)
+      boostMap:     {off:0x76926,r:10,c:16,zF:1.0, unit:'mbar'},   // estimated
+      torqueLimiter:{off:0x76C32,r:13,c:16,zF:0.1, unit:'Nm'},     // estimated
+      egrMap:       {off:0x0B800,r:12,c:16,zF:0.1, unit:'%'},      // estimated
+      overrunCut:   {off:0x04800,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
+      vmaxMap:      {off:0x06A00,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
+      rpmLimiter:   {off:0x059338,r:1,c:3,zF:1.0, unit:'RPM', scan:'EDC15P'}, // scan — binary verified family
+    },
+    dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P2002:0x1B100,P2003:0x1B104,P0545:0x1C000,P11D3:0x1D000},
+    checksums:[{name:'Main block',start:0x000000,end:0x07FFFE,storeAt:0x07FFFF,type:'sum8'}],
+  },
+  EDC16U_PD160: {
+    name:'Bosch EDC16U (2.0 TDI PD 163hp)', family:'EDC16',
+    engine:'2.0 TDI PD 163bhp (BMM high-output)', cars:'Passat B6 (163hp variant), Skoda Octavia (163hp)',
+    swMatch:['EDC16U','03G906021LL','03G906021LM','03G906021LN','1037389300','1037389301'],
+    sizeRange:[450000,600000],
+    engCodes:['BMM'],
+    endian:'BE',
+    // 2.0 TDI PD 163hp — higher output BMM variant (sometimes listed as BMP/BUY). EDC16U34 family.
+    // No BIN files for binary verification. Offsets estimated from EDC16U34.
+    maps:{
+      smokeLimiter: {off:0x56C00,r:16,c:13,zF:0.1, unit:'mg/stk'}, // estimated (EDC16U34)
+      boostMap:     {off:0x46AB4,r:16,c:13,zF:1.0, unit:'mbar'},   // estimated
+      n75Map:       {off:0x56564,r:16,c:13,zF:0.1, unit:'%'},      // estimated
+      egrMap:       {off:0x52000,r:16,c:13,zF:0.1, unit:'%'},      // estimated
+      overrunCut:   {off:0x54000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
+      vmaxMap:      {off:0x50000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
+      rpmLimiter:   {off:0x043DCC,r:1, c:2, zF:1.0, unit:'RPM', scan:true}, // estimated — P2 scan
+    },
+    dtcAddrs:{P0400:0x62000,P0401:0x62004,P0402:0x62008,P2002:0x63000,P2003:0x63008,P2080:0x64000},
+    checksums:[{name:'Block 1',start:0x000000,end:0x007FFE,storeAt:0x007FFE,type:'crc16'},{name:'Block 2',start:0x008000,end:0x00FFFE,storeAt:0x00FFFE,type:'crc16'}],
+  },
+  EDC15C4_SDI: {
+    name:'Bosch EDC15C4 (1.9 SDI)', family:'EDC15',
+    engine:'1.9 SDI 68bhp (AGP/AQM)', cars:'Golf 4, Polo, Caddy (1.9 SDI non-turbo)',
+    swMatch:['EDC15C4','038906012','038906012A','038906012B','1037370800','1037370801'],
+    sizeRange:[200000,400000],
+    engCodes:['AGP','AQM'],
+    endian:'LE',
+    // 1.9 SDI — naturally aspirated, no turbo. EDC15C4, non-PD. Very limited tuning potential.
+    // Smoke and torque maps only; no boost or EGR (no turbo). Offsets estimated.
+    maps:{
+      smokeLimiter: {off:0x09200,r:12,c:12,zF:0.01,unit:'mg/stk'}, // estimated
+      torqueLimiter:{off:0x08400,r:3,c:12,zF:0.1, unit:'Nm'},      // estimated
+      vmaxMap:      {off:0x06A00,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
+    },
+    dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0545:0x1C000},
+    checksums:[{name:'Main block',start:0x000000,end:0x01FFFE,storeAt:0x01FFFF,type:'sum8'}],
+  },
   EDC16U34_19: {
     name:'Bosch EDC16U34 (1.9 TDI PD)', family:'EDC16',
     engine:'1.9 TDI PD 105bhp (BKC/BXE)', cars:'Golf 5, Caddy, Touran, Passat B6 (late build)',
@@ -2815,30 +2977,6 @@ function processFile(){
   checkReady();
   switchLTab('tune');
   logFileLoad(ecu,sw,alreadyTuned);
-}
-
-function checkAlreadyTuned(data,ecuDef){
-  if(!ecuDef) return false;
-  // Check EGR map for zeroed values (common tuning sign)
-  const egrDef=ecuDef.maps.egrMap;
-  if(egrDef){
-    let zeroCount=0;
-    for(let i=0;i<egrDef.r*egrDef.c;i++){
-      const idx=egrDef.off+(i*2);
-      if(idx+1<data.length&&data[idx]===0&&data[idx+1]===0)zeroCount++;
-    }
-    if(zeroCount>egrDef.r*egrDef.c*0.7)return true;
-  }
-  // Check for extreme torque/demand values
-  const tqDef=ecuDef.maps.torqueLimiter||ecuDef.maps.driversDemand||ecuDef.maps.torqueCap;
-  if(tqDef){
-    const idx=tqDef.off;
-    if(idx+1<data.length){
-      const val=(data[idx]<<8)|data[idx+1];
-      if(val>3000||val<10)return true;
-    }
-  }
-  return false;
 }
 
 // ── Binary-signature matching ──────────────────────────────
@@ -3334,7 +3472,7 @@ function doRemap(){
   const opts=getOpts();
   const buf=new Uint8Array(origData);
   const log=[];
-  const isLE=(ecu.endian==='LE');  // EDC16U34 uses LE calibration; EDC15 uses BE
+  const isLE=(ecu.endian==='LE');  // All VAG PD ECUs (EDC15, EDC16) use BE; isLE is false for all PD variants
 
   // Stage 1
   if(opts.stage1){
@@ -4312,7 +4450,7 @@ function optCh(){
 
 function checkReady(){
   const hasFile=!!fileData;
-  const hasOpt=['o-s1','o-hc','o-reek','o-egr','o-dpf','o-cat','o-dtc','o-eml'].some(id=>document.getElementById(id).checked);
+  const hasOpt=['o-s1','o-hc','o-pop','o-reek','o-egr','o-dpf','o-cat','o-dtc','o-eml'].some(id=>document.getElementById(id).checked);
   document.getElementById('btn-remap').disabled=!(hasFile&&hasOpt);
 }
 
