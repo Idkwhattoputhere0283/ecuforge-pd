@@ -2879,10 +2879,12 @@ const ECU_DB = {
   EDC16U34_19: {
     name:'Bosch EDC16U34 (1.9 TDI PD)', family:'EDC16',
     engine:'1.9 TDI PD 105bhp (BKC/BXE)', cars:'Golf 5, Caddy, Touran, Passat B6 (late build)',
-    swMatch:['EDC16U34','03G906021PP','03G906021QQ','03G906021RR','03G906021AB','1037389263','1037389264'],
-    sizeRange:[450000,2200000],
-    engCodes:['BKC','BXE','BJB','BLS','BXE'],
-    endian:'BE',  // Big-endian uint16 (full 2MB flash image; cal base = 0x180000 for 2MB; 512KB for 03G906021AB variant)
+    swMatch:['03G906021QK','03G906021QL','03G906021QM','03G906021QQ','03G906021RR','1037389264','1037389266'],
+    // NOTE: 03G906021PP / 1037389263 deliberately excluded — those are BKD 2MB (EDC16U34_BKD_2MB).
+    // 03G906021AB excluded — that is EDC16U34 512KB cal-only (2.0 TDI 140hp). Do NOT list it here.
+    sizeRange:[450000,700000],  // 512KB cal-only only — 2MB files handled by EDC16U34_BKD_2MB via sig-match
+    engCodes:['BKC','BXE','BJB','BLS'],
+    endian:'BE',  // Big-endian uint16
     // ── BINARY-VERIFIED against 03G906021PP 2MB stock BIN (1.9 TDI PD 105hp) ──
     // smokeLimiter:  verified by binary diff (stock vs smoke-only tune 03G906021AN_1264)
     //   First of 9 copies at abs 0x188E6C (cal 0x08E6C). 16×13, factor 0.1 mg/stk.
@@ -3784,7 +3786,10 @@ function doRemap(){
     const mul=mulTable[opts.reekLvl];
     const def=ecu.maps.smokeLimiter;
     if(def){
-      const orig=readMap(buf,def,isLE);
+      // Always read smoke from the ORIGINAL stock buffer so Stage 1 and Rolling Coal
+      // don't compound on each other. Rolling Coal is an independent multiplier on stock values.
+      const stockBuf = new Uint8Array(origData);
+      const orig=readMap(stockBuf,def,isLE);
       // Clamp to 200 display-units (mg/stk) → raw max = 200 / zF
       // e.g. zF=0.1 → rawMax=2000; zF=1.0 → rawMax=200
       const reekRawMax = Math.round(200 / (def.zF || 0.1));
