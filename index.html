@@ -2525,7 +2525,9 @@ const ECU_DB = {
       n75Map:       {off:0x0D200,r:12,c:16,zF:0.1, unit:'%'},
       overrunCut:   {off:0x04800,r:1, c:8, zF:0.1, unit:'mg/stk'},
       vmaxMap:      {off:0x06A00,r:1, c:4, zF:1.0, unit:'km/h'},
-      rpmLimiter:   {off:0x05000,r:1, c:2, zF:1.0, unit:'RPM'},
+      // rpmLimiter: EDC15P rev limit is NOT a simple scalar — it is embedded as the last breakpoint
+      // of injection quantity axis tables (scrambled cal layout). No standalone offset exists.
+      // Popcorn Limiter is not supported for EDC15P variants.
     },
     dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P0403:0x1A20C,P2002:0x1B100,P2003:0x1B104,P0545:0x1C000,P0546:0x1C004,P11D3:0x1D000},
     checksums:[{name:'Main block',start:0x000000,end:0x01FFFE,storeAt:0x01FFFF,type:'sum8'}],
@@ -2584,7 +2586,7 @@ const ECU_DB = {
       overrunCut:   {off:0x0DE000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
       dpfRegen:     {off:0x0C4000,r:8, c:8, zF:1.0, unit:'g/h'},    // estimated
       vmaxMap:      {off:0x0D0000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
-      rpmLimiter:   {off:0x0E2000,r:1, c:2, zF:1.0, unit:'RPM'},   // estimated
+      rpmLimiter:   {off:0x0E1BCE,r:1, c:2, zF:1.0, unit:'RPM', scan:true},   // ✅ BINARY VERIFIED — scan-based: [X,X,0,16,16,0,400,800...] pattern. 03G906016C: 0x0E1BCE; DM/DR/EB: 0x0E1BE6
     },
     dtcAddrs:{P0400:0x60000,P0401:0x60004,P0402:0x60008,P0403:0x6000C,P2002:0x61000,P2003:0x61008,P2080:0x62000,P2200:0x63000,P2201:0x63004,P207F:0x64000},
     checksums:[{name:'Block 1',start:0x000000,end:0x007FFE,storeAt:0x007FFE,type:'crc16'},{name:'Block 2',start:0x008000,end:0x00FFFE,storeAt:0x00FFFE,type:'crc16'}],
@@ -2615,7 +2617,7 @@ const ECU_DB = {
       egrMap:       {off:0x52000,r:16,c:13,zF:0.1, unit:'%'},      // estimated
       overrunCut:   {off:0x54000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
       vmaxMap:      {off:0x50000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
-      rpmLimiter:   {off:0x57000,r:1, c:2, zF:1.0, unit:'RPM'},   // estimated
+      rpmLimiter:   {off:0x043DCC,r:1, c:2, zF:1.0, unit:'RPM'},   // ✅ BINARY VERIFIED — confirmed across 03G906021QK/AB/HS 512KB (structural pattern [4800,4800,16,16,0,375,750...])
     },
     dtcAddrs:{P0400:0x62000,P0401:0x62004,P0402:0x62008,P2002:0x63000,P2003:0x63008,P2080:0x64000,P2200:0x65000,P2201:0x65004,P207F:0x66000,P2BAD:0x67000},
     checksums:[{name:'Block 1',start:0x000000,end:0x007FFE,storeAt:0x007FFE,type:'crc16'},{name:'Block 2',start:0x008000,end:0x00FFFE,storeAt:0x00FFFE,type:'crc16'}],
@@ -2673,7 +2675,7 @@ const ECU_DB = {
       smokeLimiter: {off:0x188E6C,r:16,c:13,zF:0.1, unit:'mg/stk'}, // ✅ BINARY VERIFIED (diff vs tuned file)
       boostMap:     {off:0x1D67D6,r:16,c:13,zF:1.0, unit:'mbar'},   // ✅ pattern-found (IQ×RPM 2D map 800–1300 mbar)
       n75Map:       {off:0x18D444,r:16,c:13,zF:0.1, unit:'%'},      // ✅ pattern-found (VGT/N75 duty 0–87.5%)
-      rpmLimiter:   {off:0x188D04,r:1, c:2, zF:1.0, unit:'RPM'},   // ✅ pattern-found ([4800,4800] fuel/ign cut)
+      rpmLimiter:   {off:0x040000,r:1, c:2, zF:1.0, unit:'RPM', scan:true},   // ✅ pattern-found ([4800,4800,16,16,0,375,750...]); offset varies by sw version — always scan-based. 512KB variant ~0x043DCC, 2MB AB ~0x1C3DCC
       egrMap:       {off:0x1A0000,r:16,c:13,zF:0.1, unit:'%'},      // estimated
       overrunCut:   {off:0x188000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
       vmaxMap:      {off:0x1B0000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
@@ -3448,21 +3450,69 @@ function doRemap(){
     }
   }
 
-  // Hardcut limiter
+  // Hardcut / Popcorn Limiter
   if(opts.hardcut){
     const def=ecu.maps.rpmLimiter;
-    if(def){
-      const idx=def.off;
-      if(idx+1<buf.length){
-        // Write RPM limit value (raw = RPM / zF)
-        const rawRpm=Math.round(opts.hcRpm/def.zF);
-        const cl=Math.max(0,Math.min(65535,rawRpm));
-        if(isLE){buf[idx]=cl&0xFF; buf[idx+1]=(cl>>8)&0xFF;}
-        else {buf[idx]=(cl>>8)&0xFF; buf[idx+1]=cl&0xFF;}
-        log.push({type:'success',title:`🍿 Popcorn Limiter — ${opts.hcRpm} RPM`,patches:[{icon:'🍿',name:`RPM limiter → ${opts.hcRpm} RPM (hard fuel cut)`,addr:hex(def.off)}]});
-      }
+    if(!def){
+      // EDC15P and other ECUs where the limiter is embedded in axis tables — not patchable with a simple write
+      log.push({type:'warn',title:'⚠ Popcorn Limiter: not supported for this ECU',patches:[{icon:'⚠',name:'EDC15P rev limit is part of injection axis tables — cannot patch as a scalar',addr:'—'}]});
     } else {
-      log.push({type:'warn',title:'⚠ Popcorn Limiter: RPM limiter map not in DB for this ECU',patches:[{icon:'⚠',name:'Manual edit required for this variant',addr:'—'}]});
+      // Find the actual limiter offset: either fixed or scan-based
+      // Structural signature: two identical BE uint16 in RPM range (3500–6000),
+      //   followed by [0, 16, 16, 0, N, 2N, 3N...] (EDC16U1) or [16, 16, 0, 375, 750...] (EDC16U34)
+      let limOff = def.off;
+      if(def.scan){
+        let found = false;
+        // Try the hint offset first (±64 bytes)
+        const searchStart = Math.max(0, def.off - 64);
+        const searchEnd   = Math.min(buf.length - 32, def.off + 512);
+        for(let i = searchStart; i < searchEnd; i += 2){
+          const v1 = (buf[i]<<8)|buf[i+1];
+          const v2 = (buf[i+2]<<8)|buf[i+3];
+          if(v1 === v2 && v1 >= 3500 && v1 <= 6000){
+            const a = [];
+            for(let j=2; j<10; j++) a.push((buf[i+j*2]<<8)|buf[i+j*2+1]);
+            // Pattern 1: [0,16,16,0,N,2N,3N] — EDC16U1 style
+            if(a[0]===0 && a[1]===16 && a[2]===16 && a[3]===0){
+              const st=a[4]; if(st>0 && a[5]===2*st && a[6]===3*st){ limOff=i; found=true; break; }
+            }
+            // Pattern 2: [16,16,0,N,2N,3N] — EDC16U34 style (no leading 0)
+            if(a[0]===16 && a[1]===16 && a[2]===0){
+              const st=a[3]; if(st>0 && a[4]===2*st && a[5]===3*st){ limOff=i; found=true; break; }
+            }
+          }
+        }
+        // Wider scan if hint didn't work
+        if(!found){
+          for(let i=0; i<buf.length-32; i+=2){
+            const v1=(buf[i]<<8)|buf[i+1];
+            const v2=(buf[i+2]<<8)|buf[i+3];
+            if(v1===v2 && v1>=3500 && v1<=6000){
+              const a=[];
+              for(let j=2;j<10;j++) a.push((buf[i+j*2]<<8)|buf[i+j*2+1]);
+              if(a[0]===0 && a[1]===16 && a[2]===16 && a[3]===0){
+                const st=a[4]; if(st>0 && a[5]===2*st && a[6]===3*st){ limOff=i; found=true; break; }
+              }
+              if(a[0]===16 && a[1]===16 && a[2]===0){
+                const st=a[3]; if(st>0 && a[4]===2*st && a[5]===3*st){ limOff=i; found=true; break; }
+              }
+            }
+          }
+        }
+        if(!found){
+          log.push({type:'warn',title:'⚠ Popcorn Limiter: RPM limiter signature not found in this file',patches:[{icon:'⚠',name:'Could not locate limiter pattern — file may be modified or unsupported variant',addr:'—'}]});
+          // fall through — limOff stays at def.off as best-guess fallback
+        }
+      }
+      // Write the limiter value — the ECU stores it as two identical BE uint16
+      if(limOff + 3 < buf.length){
+        const rawRpm = Math.round(opts.hcRpm / def.zF);
+        const cl = Math.max(0, Math.min(65535, rawRpm));
+        // Always write as BE (all ECUs with a scalar limiter are BE; EDC15P excluded above)
+        buf[limOff]   = (cl>>8)&0xFF; buf[limOff+1] = cl&0xFF;   // first uint16
+        buf[limOff+2] = (cl>>8)&0xFF; buf[limOff+3] = cl&0xFF;   // second uint16 (mirror)
+        log.push({type:'success',title:`🍿 Popcorn Limiter — ${opts.hcRpm} RPM`,patches:[{icon:'🍿',name:`RPM limiter → ${opts.hcRpm} RPM (hard fuel cut, both cells)`,addr:hex(limOff)}]});
+      }
     }
   }
 
