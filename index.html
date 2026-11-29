@@ -451,7 +451,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
         <div class="sl-wrap" id="sl-s1-wrap">
           <div class="sl-row">
             <label>Intensity</label>
-            <input type="range" id="sl-s1" min="10" max="40" value="25" step="1" oninput="slUp(this,'sl-s1-lbl',v=>'+'+v+'%');updatePwr()">
+            <input type="range" id="sl-s1" min="10" max="100" value="25" step="1" oninput="slUp(this,'sl-s1-lbl',v=>'+'+v+'%');updatePwr()">
             <span class="sl-val" id="sl-s1-lbl">+25%</span>
           </div>
         </div>
@@ -1517,10 +1517,10 @@ function updatePwr(){
   let gainBhpPct = 0, gainNmPct = 0;
 
   if(opts.stage1){
-    const t = opts.stage1Pct / 100; // 0.1–0.4
-    const tNorm = (t - 0.10) / 0.30; // 0–1 across the range
-    gainBhpPct += 0.08 + tNorm * 0.20;  // 8%–28%
-    gainNmPct  += 0.12 + tNorm * 0.23;  // 12%–35%
+    const t = opts.stage1Pct / 100; // 0.10–1.00
+    const tNorm = (t - 0.10) / 0.90; // 0–1 across full range
+    gainBhpPct += 0.08 + tNorm * 0.32;  // 8%–40% (hardware cap applied after)
+    gainNmPct  += 0.12 + tNorm * 0.43;  // 12%–55% (hardware cap applied after)
   }
 
   // EGR off: removes EGR-related charge dilution; minor power contribution on PD
@@ -1542,9 +1542,9 @@ function updatePwr(){
   const rawBhp = eng.bhp * (1 + gainBhpPct);
   const rawNm  = eng.nm  * (1 + gainNmPct);
 
-  // Hard cap at true hardware limit
-  const tuBhp = Math.min(Math.round(rawBhp), eng.hwBhp);
-  const tuNm  = Math.min(Math.round(rawNm),  eng.hwNm);
+  // Show raw calculated figures — hardware limit shown on gauge max label
+  const tuBhp = Math.round(rawBhp);
+  const tuNm  = Math.round(rawNm);
 
   document.getElementById('gn-sbhp').textContent=eng.bhp;
   document.getElementById('gn-tbhp').textContent=tuBhp;
