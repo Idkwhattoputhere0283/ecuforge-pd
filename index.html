@@ -626,7 +626,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
           <p>Drop a raw ECU binary on the left, pick your engine code, dial in your options and hit Remap. Everything runs locally — no internet, no cloud, no cost.</p>
           <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px">
             <span class="fmt" style="color:var(--accent);border-color:rgba(232,93,4,.3)">EDC15P</span>
-            <span class="fmt" style="color:var(--accent);border-color:rgba(232,93,4,.3)">EDC15VM</span>
             <span class="fmt" style="color:var(--accent);border-color:rgba(232,93,4,.3)">EDC16U1</span>
             <span class="fmt" style="color:var(--accent);border-color:rgba(232,93,4,.3)">EDC16U34</span>
             <span class="fmt" style="color:var(--purple);border-color:rgba(167,139,250,.3)">PPD 1.x</span>
@@ -719,17 +718,6 @@ const SIG_DB = {
   // SW 1037370955 / 1037370957 — Golf 4 / Passat B5 / Bora / A3 8L
   // Byte pattern at 0x1E00: Bosch part number ASCII prefix 1037370...
   // Confirmed from DAMOS F41BM000.DAM analysis (previous session)
-  // ── EDC15VM (1.9 TDI PD 150bhp ARL, Motorola C167CR, 512KB) ──
-  "EDC15VM_ARL": {
-    ecuKey: "EDC15VM",
-    identify: [
-      { offset: 0x1E00, pattern: [0x31,0x30,0x33,0x37] },
-    ],
-    sizeMin: 400000, sizeMax: 600000,
-    stage1Regions: [],
-    notes: 'ARL 150bhp. Shares DAMOS structure with EDC15P but different base SW.',
-  },
-
   // ── EDC16U34 BKD (2.0 TDI PD 140bhp, Infineon TriCore TC1796, 2MB flash) ──
   // SW 03G906021PP / 03G906021AB / 03G906021AN etc.
   // Cal-only reads: first 0x180000 bytes = 0xFF; calibration data at 0x180000–0x1FFFFF
@@ -2540,31 +2528,6 @@ const ECU_DB = {
       rpmLimiter:   {off:0x05000,r:1, c:2, zF:1.0, unit:'RPM'},
     },
     dtcAddrs:{P0400:0x1A200,P0401:0x1A204,P0402:0x1A208,P0403:0x1A20C,P2002:0x1B100,P2003:0x1B104,P0545:0x1C000,P0546:0x1C004,P11D3:0x1D000},
-    checksums:[{name:'Main block',start:0x000000,end:0x01FFFE,storeAt:0x01FFFF,type:'sum8'}],
-  },
-  EDC15VM: {
-    name:'Bosch EDC15VM+ (1.9 TDI PD 150hp ARL — rare variant)', family:'EDC15',
-    engine:'1.9 TDI PD 150bhp (ARL — EDC15VM variant)', cars:'Golf 4 GTD, Leon Cupra (rare EDC15VM build)',
-    swMatch:['EDC15VM','038906019GF','1037380011','1037380012','1037380706','1037381219'],
-    sizeRange:[400000,600000],
-    engCodes:['ARL'],
-    endian:'LE',
-    // ── NOTE: EDC15VM — rare ARL variant, NOT the standard ARL firmware ──
-    // 038906019FE and 038906019HH are EDC15P+ (BINARY VERIFIED — see EDC15P_PD150 entry).
-    // This entry covers the genuine EDC15VM SW numbers (1037380xxx series) only.
-    // Forum-sourced community offsets; NOT binary-verified. Use EDC15P_PD150 for FE/HH files.
-    maps:{
-      driversWish:  {off:0x05E80,r:8, c:12,zF:0.1, unit:'mg/stk'}, // community (unverified)
-      torqueLimiter:{off:0x08800,r:3, c:20,zF:0.1, unit:'mg/stk'}, // community (unverified)
-      smokeLimiter: {off:0x4DBF6,r:12,c:16,zF:0.1, unit:'mg/stk'}, // community (unverified)
-      egrMap:       {off:0x0BA00,r:12,c:16,zF:0.1, unit:'%'},      // estimated
-      boostMap:     {off:0x0C800,r:10,c:16,zF:1.0, unit:'mbar'},   // estimated
-      n75Map:       {off:0x0D600,r:12,c:16,zF:0.1, unit:'%'},      // estimated
-      overrunCut:   {off:0x04A00,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
-      vmaxMap:      {off:0x06C00,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
-      rpmLimiter:   {off:0x05200,r:1, c:2, zF:1.0, unit:'RPM'},   // estimated
-    },
-    dtcAddrs:{P0400:0x1A400,P0401:0x1A408,P0402:0x1A40C,P2002:0x1B300,P2003:0x1B308,P0545:0x1C200},
     checksums:[{name:'Main block',start:0x000000,end:0x01FFFE,storeAt:0x01FFFF,type:'sum8'}],
   },
   EDC16U_PD90: {
