@@ -2638,13 +2638,16 @@ const ECU_DB = {
     //   boostMap:     cal rel 0x6B89A  → abs 0x1EB89A (990-2160 mbar range confirmed)
     //   egrMap:       cal rel 0x46600  → abs 0x1D6600 ✅ BINARY VERIFIED — 8×13, values 0-59% (0x1D2000 is all-zero, not active EGR)
     maps:{
-      smokeLimiter: {off:0x1D67D6,r:8, c:13,zF:0.1, unit:'mg/stk', rpmAxis:[1500,2000,2500,3000,3500,4000,5000,6000]}, // ✅ BINARY VERIFIED (03G906021PP SW 1037389263)
+      smokeLimiter: {off:0x1D67D6,r:8, c:13,zF:0.1, unit:'mg/stk', rpmAxis:[1500,2000,2500,3000,3500,4000,5000,6000]}, // ✅ BINARY VERIFIED (03G906021PP SW 1037389263) — row axis @ 0x1D67AC, col axis (0-10000 torque demand) @ 0x1D67BC, map @ 0x1D67D6
       boostMap:     {off:0x1EB89A,r:13,c:13,zF:1.0, unit:'mbar'},   // ✅ BINARY VERIFIED (990-2160 mbar) — row axis @ 0x1EB860: 1500,2000,2500,3000,3500,4000,5000,5100,5200,5300,5400,5500,6000 = 13 rows
-      n75Map:       {off:0x1D6564,r:8, c:13,zF:0.1, unit:'%'},      // estimated — same 8-row structure as smoke (calBase+GN n75 offset)
       egrMap:       {off:0x1D6600,r:8, c:13,zF:0.01,unit:'%'},      // ✅ BINARY VERIFIED — EGR duty 0-59%, row axis ~1970-3870 RPM. Disable=zero all cells.
-      overrunCut:   {off:0x1D4000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated (calBase+GN overrun offset)
-      vmaxMap:      {off:0x1D0000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated (calBase+GN vmax offset)
-      rpmLimiter:   {off:0x1C3DCC,r:1, c:2, zF:1.0, unit:'RPM'},   // ✅ BINARY VERIFIED — 4800 RPM P2 pattern at 0x1C3DCC
+      rpmLimiter:   {off:0x1C3DCC,r:1, c:2, zF:1.0, unit:'RPM'},   // ✅ BINARY VERIFIED — 4800 RPM stock; 0x1C3DCC-0x1C3DCE = soft-cut pair (stock 4800, matches 03G906021PP)
+      // n75Map: not exposed — VGT actuator position table in this region (0x1D6540 area) uses internal
+      //   actuator-position units (1850-5975), not duty-cycle %, and is not modified in Stage1 tunes.
+      //   The 512KB cal-only EDC16U34 n75Map offset (0x56564) does not translate to this 2MB layout.
+      // overrunCut/vmaxMap: estimated offsets removed — 0x1D4000 reads [33,49,64,0,...] mg/stk
+      //   (plausible but axis unverified); 0x1D0000 reads [212,201,283,341] repeating pattern
+      //   (not a simple vmax table). Neither is written by Stage1 estimate mode.
     },
     dtcAddrs:{P0400:0x1E2000,P0401:0x1E2004,P0402:0x1E2008,P2002:0x1E3000,P2003:0x1E3008,P2080:0x1E4000,P2200:0x1E5000,P2201:0x1E5004,P207F:0x1E6000,P2BAD:0x1E7000},
     // Checksums: program flash only (CRC16 on 0x000000–0x00FFFF, two blocks of 32KB)
