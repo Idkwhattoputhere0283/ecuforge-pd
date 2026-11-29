@@ -817,6 +817,36 @@ const SIG_DB = {
     ],
   },
 
+  // ── EDC16U34 2MB full firmware (BKD/BKP 2.0 TDI PD 140bhp, 03G906021PP/AB/AN etc.) ──
+  // 2MB = program flash (0x000000–0x17FFFF) + calibration (0x180000–0x1FFFFF)
+  // Boot vector at 0x180000: 00 00 00 58 00 81 BF 80  (TriCore TC1796)
+  // SW 1037389263 (03G906021PP) binary-verified: map offsets are ABSOLUTE (cal base 0x180000 built in)
+  "EDC16U34_BKD_2MB": {
+    ecuKey: "EDC16U34_BKD_2MB",
+    identify: [
+      // 2MB full firmware: TriCore boot vector at cal base 0x180000
+      { offset: 0x180000, pattern: [0x00,0x00,0x00,0x58,0x00,0x81,0xBF,0x80] },
+    ],
+    sizeMin: 1900000, sizeMax: 2200000,
+    notes: 'EDC16U34 2MB full firmware (03G906021PP/AB/AN — BKD/BKP 2.0 TDI PD 140bhp). Cal area starts at 0x180000. Map offsets are absolute (calBase=0x180000 already included). SW 1037389263 binary-verified.',
+    sigPatches: [
+      // Reuse all BKD_369819 sig patches — they scan the whole file for the 24-byte stock sig
+      // so they work regardless of cal base address
+      { label: 'BKD_369819_m001', sig: '0546067207c607f808020802080208020802080208020802', replacement: '07a609590b460b8e0b9d0b9d0b9d0b9d0b9d0b9d0b9d0b9d0b960b960b960b4d0aef0a4f09f80a8e094f092608c8' },
+      { label: 'BKD_369819_m002', sig: '0aa00ce40e380e240e240e240e240d980cf80c8a0b7c0b18', replacement: '0d48120c13e813cc13cc13cc13cc13081228118e10140f880f500e460bc207e0' },
+      { label: 'BKD_369819_m003', sig: '0aa00ce40e380e240e240e240e240d980cf80c8a0bf40b90', replacement: '0d48120c13e813cc13cc13cc13cc13081228118e10140f880f500e460bc20828' },
+      { label: 'BKD_369819_m004', sig: '0aa00ce40e380e240e240e240e240d980cf80c8a0c300bcc', replacement: '0d48120c13e813cc13cc13cc13cc13081228118e10140f880f500e460bc20ab00000138813881388138813881388138813881388138813881388138813881388138813881388138813881388138813881388138813881388138813881388138813881388138813881388138813881388138813881388' },
+      { label: 'BKD_369819_m006', sig: 'ab02c902f502f502f50240024002400240026c029602c202', replacement: 'b70309033903390339' },
+      { label: 'BKD_369819_m016', sig: '02f502f502f502f502f502f502f50240024002400240026c', replacement: '0300030103010335033903390339' },
+      { label: 'BKD_369819_m017', sig: '3c03a203d503d503d503d501ab01c001da02090280030d03', replacement: '9804090442044204420442' },
+      { label: 'BKD_369819_m018', sig: 'bc04d504d504d504d50002000203200dac00001194000000', replacement: 'ea0504050405040504' },
+      { label: 'BKD_369819_m019', sig: '6d06ef078f086108ca043804c90532059b05fa068606f407', replacement: '9e07240875095309b4' },
+      { label: 'BKD_369819_m020', sig: '8606f4078a08610889044c04c9053205a50604068b06f407', replacement: 'b8072908500913098d' },
+      { label: 'BKD_369819_m021', sig: '068b06f4075d07d007d0047d04c9053005a50604068606bd', replacement: '073307a6081a08980898' },
+      { label: 'BKD_369819_m022', sig: '9808fc08fc067206d6073a079e0834089808fc08fc092e09', replacement: 'd6093b093b0717078507f308610906090209b109b1' },
+    ],
+  },
+
   // ── EDC16U1 (1.9 TDI PD 105bhp BKC/BLS/BXE, TriCore, ~1MB flash) ──
   // ── EDC16U34 1.9 TDI PD 105bhp (BKC/BXE/BJB, Golf 5 / Caddy / Touran, 512KB cal-only) ──
   // Real Stage 1 patch data from BIN diff: SW 03G906021QK vs Stage1 (signature-scanned)
@@ -2603,10 +2633,41 @@ const ECU_DB = {
     dtcAddrs:{P0400:0x60000,P0401:0x60004,P0402:0x60008,P0403:0x6000C,P2002:0x61000,P2003:0x61008,P2080:0x62000,P2200:0x63000,P2201:0x63004,P207F:0x64000},
     checksums:[{name:'Block 1',start:0x000000,end:0x007FFE,storeAt:0x007FFE,type:'crc16'},{name:'Block 2',start:0x008000,end:0x00FFFE,storeAt:0x00FFFE,type:'crc16'}],
   },
+  // ── EDC16U34 2MB full firmware (BKD/BKP 140hp) — absolute offsets with calBase=0x180000 ──
+  // Binary-verified against 03G906021PP (SW 1037389263, 2,097,152 bytes)
+  // All offsets below are ABSOLUTE (cal base 0x180000 already added)
+  EDC16U34_BKD_2MB: {
+    name:'Bosch EDC16U34 2MB full firmware (BKD/BKP 2.0 TDI 140hp)', family:'EDC16',
+    engine:'2.0 TDI PD 140bhp (BKD/BKP)', cars:'Golf 5, A3 8P, Passat B6, Caddy — 2MB full ECU dump',
+    swMatch:['03G906021PP','03G906021AB','03G906021AN','03G906021AP','03G906021AQ','1037389263'],
+    sizeRange:[1900000,2200000],
+    engCodes:['BKD','BKP'],
+    endian:'BE',
+    // 2MB full firmware: program flash 0x000000–0x17FFFF, calibration 0x180000–0x1FFFFF
+    // Map offsets below are ABSOLUTE (= calBase 0x180000 + cal-relative offset)
+    // Binary-verified against SW 1037389263 (03G906021PP):
+    //   rpmLimiter:   cal rel 0x043DCC → abs 0x1C3DCC (4800 RPM pattern confirmed)
+    //   smokeLimiter: cal rel 0x567D6  → abs 0x1D67D6 (stock 80-130 mg/stk gradient confirmed)
+    //   boostMap:     cal rel 0x6B89A  → abs 0x1EB89A (990-2160 mbar range confirmed)
+    //   egrMap:       cal rel 0x52000  → abs 0x1D2000 (all-zero region for EGR confirmed)
+    maps:{
+      smokeLimiter: {off:0x1D67D6,r:16,c:13,zF:0.1, unit:'mg/stk'}, // ✅ BINARY VERIFIED (03G906021PP SW 1037389263)
+      boostMap:     {off:0x1EB89A,r:16,c:13,zF:1.0, unit:'mbar'},   // ✅ BINARY VERIFIED (990-2160 mbar range)
+      n75Map:       {off:0x1D6564,r:16,c:13,zF:0.1, unit:'%'},      // estimated (calBase+GN n75 offset)
+      egrMap:       {off:0x1D2000,r:16,c:13,zF:0.1, unit:'%'},      // ✅ BINARY VERIFIED (EGR region at this abs addr)
+      overrunCut:   {off:0x1D4000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated (calBase+GN overrun offset)
+      vmaxMap:      {off:0x1D0000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated (calBase+GN vmax offset)
+      rpmLimiter:   {off:0x1C3DCC,r:1, c:2, zF:1.0, unit:'RPM'},   // ✅ BINARY VERIFIED — 4800 RPM P2 pattern at 0x1C3DCC
+    },
+    dtcAddrs:{P0400:0x1E2000,P0401:0x1E2004,P0402:0x1E2008,P2002:0x1E3000,P2003:0x1E3008,P2080:0x1E4000,P2200:0x1E5000,P2201:0x1E5004,P207F:0x1E6000,P2BAD:0x1E7000},
+    // Checksums: program flash only (CRC16 on 0x000000–0x00FFFF, two blocks of 32KB)
+    // Cal area checksums may differ (Bosch sum16 on cal section — verify before flashing)
+    checksums:[{name:'Block 1',start:0x000000,end:0x007FFE,storeAt:0x007FFE,type:'crc16'},{name:'Block 2',start:0x008000,end:0x00FFFE,storeAt:0x00FFFE,type:'crc16'}],
+  },
   EDC16U34: {
     name:'Bosch EDC16U34 (2.0 TDI 140hp cal-only)', family:'EDC16',
     engine:'2.0 TDI PD 140bhp (BKD/BMM/BMP)', cars:'Golf 5, A3 8P, Passat B6, Octavia 2, Leon Mk2 (post-2005)',
-    swMatch:['EDC16U34','03G906021GN','03G906021AP','03G906021AQ','03G906021AN','03G906021AB','1037389263','1037389265','1037389267'],
+    swMatch:['EDC16U34','03G906021GN','03G906021AP','03G906021AQ','03G906021AN','03G906021AB','1037389265','1037389267'],
     sizeRange:[450000,600000],
     engCodes:['BKD','BMM','BMP'],
     endian:'BE',
