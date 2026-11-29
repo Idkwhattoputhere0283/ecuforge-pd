@@ -2620,7 +2620,7 @@ const ECU_DB = {
     // torqueLimiter: map header at 0x0E2774, x-axis(RPM 800-2500) at 0x0E2778,
     //   y-axis(2531-3431) at 0x0E2798, map data at 0x0E27AC — 10×16 BE uint16, zF=0.1 Nm.
     maps:{
-      smokeLimiter: {off:0x0DF8C6,r:16,c:13,zF:0.1, unit:'mg/stk'}, // ✅ BINARY VERIFIED (03G906016G)
+      smokeLimiter: {off:0x0DF8C6,r:16,c:13,zF:0.1, unit:'mg/stk', rpmAxis:[800,1000,1200,1400,1600,1800,2000,2200,2500,3000,3500,4000,4500,5000,5500,6000]}, // ✅ BINARY VERIFIED (03G906016G)
       boostMap:     {off:0x0D5996,r:16,c:13,zF:1.0, unit:'mbar'},   // ✅ BINARY VERIFIED (1620-1900 mbar active)
       n75Map:       {off:0x0E213A,r:16,c:13,zF:0.1, unit:'%'},      // ✅ BINARY VERIFIED (427 plateau = 42.7% VGT min)
       torqueLimiter:{off:0x0E27AC,r:10,c:16,zF:0.1, unit:'Nm'},    // ✅ BINARY VERIFIED
@@ -2651,10 +2651,10 @@ const ECU_DB = {
     //   boostMap:     cal rel 0x6B89A  → abs 0x1EB89A (990-2160 mbar range confirmed)
     //   egrMap:       cal rel 0x52000  → abs 0x1D2000 (all-zero region for EGR confirmed)
     maps:{
-      smokeLimiter: {off:0x1D67D6,r:16,c:13,zF:0.1, unit:'mg/stk'}, // ✅ BINARY VERIFIED (03G906021PP SW 1037389263)
-      boostMap:     {off:0x1EB89A,r:16,c:13,zF:1.0, unit:'mbar'},   // ✅ BINARY VERIFIED (990-2160 mbar range)
-      n75Map:       {off:0x1D6564,r:16,c:13,zF:0.1, unit:'%'},      // estimated (calBase+GN n75 offset)
-      egrMap:       {off:0x1D2000,r:16,c:13,zF:0.1, unit:'%'},      // ✅ BINARY VERIFIED (EGR region at this abs addr)
+      smokeLimiter: {off:0x1D67D6,r:8, c:13,zF:0.1, unit:'mg/stk', rpmAxis:[1500,2000,2500,3000,3500,4000,5000,6000]}, // ✅ BINARY VERIFIED (03G906021PP SW 1037389263)
+      boostMap:     {off:0x1EB89A,r:13,c:13,zF:1.0, unit:'mbar'},   // ✅ BINARY VERIFIED (990-2160 mbar) — row axis @ 0x1EB860: 1500,2000,2500,3000,3500,4000,5000,5100,5200,5300,5400,5500,6000 = 13 rows
+      n75Map:       {off:0x1D6564,r:8, c:13,zF:0.1, unit:'%'},      // estimated — same 8-row structure as smoke (calBase+GN n75 offset)
+      egrMap:       {off:0x1D2000,r:8, c:13,zF:0.1, unit:'%'},      // ✅ BINARY VERIFIED offset; dims estimated 8×13
       overrunCut:   {off:0x1D4000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated (calBase+GN overrun offset)
       vmaxMap:      {off:0x1D0000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated (calBase+GN vmax offset)
       rpmLimiter:   {off:0x1C3DCC,r:1, c:2, zF:1.0, unit:'RPM'},   // ✅ BINARY VERIFIED — 4800 RPM P2 pattern at 0x1C3DCC
@@ -2684,7 +2684,7 @@ const ECU_DB = {
     //   Active values: 1540-2500 mbar absolute. 19900 = no-limit sentinel.
     // n75Map: data at 0x56564, pattern 427 plateau confirmed (42.7% VGT minimum).
     maps:{
-      smokeLimiter: {off:0x56C00,r:16,c:13,zF:0.1, unit:'mg/stk'}, // diff-identified (03G906021GN)
+      smokeLimiter: {off:0x56C00,r:16,c:13,zF:0.1, unit:'mg/stk', rpmAxis:[800,1000,1200,1400,1600,1800,2000,2200,2500,3000,3500,4000,4500,5000,5500,6000]}, // diff-identified (03G906021GN) — rpmAxis estimated 16-row span
       boostMap:     {off:0x46AB4,r:16,c:13,zF:1.0, unit:'mbar'},   // ✅ BINARY VERIFIED (1540-2500 mbar active)
       n75Map:       {off:0x56564,r:16,c:13,zF:0.1, unit:'%'},      // ✅ BINARY VERIFIED (427 plateau = 42.7% VGT min)
       egrMap:       {off:0x52000,r:16,c:13,zF:0.1, unit:'%'},      // estimated
@@ -2734,7 +2734,7 @@ const ECU_DB = {
     // 2.5 TDI PD 5-cylinder (AXD/BNZ 130hp, AXE/BPC 174hp) — EDC16U31 family, same BE layout as EDC16U1.
     // No BIN files available for binary verification. Offsets estimated from EDC16U1 family pattern.
     maps:{
-      smokeLimiter: {off:0x0DF8C6,r:16,c:13,zF:0.1, unit:'mg/stk'}, // estimated (EDC16U1 family)
+      smokeLimiter: {off:0x0DF8C6,r:16,c:13,zF:0.1, unit:'mg/stk', rpmAxis:[800,1000,1200,1400,1600,1800,2000,2200,2500,3000,3500,4000,4500,5000,5500,6000]}, // estimated (EDC16U1 family)
       boostMap:     {off:0x0D5996,r:16,c:13,zF:1.0, unit:'mbar'},   // estimated
       n75Map:       {off:0x0E213A,r:16,c:13,zF:0.1, unit:'%'},      // estimated
       torqueLimiter:{off:0x0E27AC,r:10,c:16,zF:0.1, unit:'Nm'},     // estimated
@@ -2756,7 +2756,7 @@ const ECU_DB = {
     // 5.0 V10 TDI — twin-turbo, EDC16U family. No BIN files for verification.
     // Offsets estimated from EDC16U1 family pattern; actual file layout may differ significantly.
     maps:{
-      smokeLimiter: {off:0x0DF8C6,r:16,c:13,zF:0.1, unit:'mg/stk'}, // estimated
+      smokeLimiter: {off:0x0DF8C6,r:16,c:13,zF:0.1, unit:'mg/stk', rpmAxis:[800,1000,1200,1400,1600,1800,2000,2200,2500,3000,3500,4000,4500,5000,5500,6000]}, // estimated
       boostMap:     {off:0x0D5996,r:16,c:13,zF:1.0, unit:'mbar'},   // estimated
       torqueLimiter:{off:0x0E27AC,r:10,c:16,zF:0.1, unit:'Nm'},     // estimated
       egrMap:       {off:0x0DC000,r:16,c:13,zF:0.1, unit:'%'},      // estimated
@@ -2776,7 +2776,7 @@ const ECU_DB = {
     endian:'BE',
     // V10 R50 — higher output variant of V10. No BIN files for verification.
     maps:{
-      smokeLimiter: {off:0x0DF8C6,r:16,c:13,zF:0.1, unit:'mg/stk'}, // estimated
+      smokeLimiter: {off:0x0DF8C6,r:16,c:13,zF:0.1, unit:'mg/stk', rpmAxis:[800,1000,1200,1400,1600,1800,2000,2200,2500,3000,3500,4000,4500,5000,5500,6000]}, // estimated
       boostMap:     {off:0x0D5996,r:16,c:13,zF:1.0, unit:'mbar'},   // estimated
       torqueLimiter:{off:0x0E27AC,r:10,c:16,zF:0.1, unit:'Nm'},     // estimated
       egrMap:       {off:0x0DC000,r:16,c:13,zF:0.1, unit:'%'},      // estimated
@@ -3417,9 +3417,19 @@ function mapMul(grid,factor,clampMax){
 
 function mapSet(grid,val){return grid.map(row=>row.map(()=>val));}
 
-// RPM-threshold smoke: only raise cells above a row index approximating the RPM
-function mapMulAboveRPM(grid, factor, clampMax, totalRows, rpmThresholdFraction){
-  const threshRow=Math.floor(totalRows*(1-rpmThresholdFraction));
+// RPM-threshold smoke: only raise cells at or above the given RPM threshold.
+// If rpmAxis is provided (array of RPM values, one per row), use it directly.
+// Otherwise fall back to the old linear-fraction estimate.
+function mapMulAboveRPM(grid, factor, clampMax, totalRows, rpmThresholdFraction, rpmAxis){
+  let threshRow;
+  if(rpmAxis && rpmAxis.length === grid.length){
+    // Find first row whose RPM >= threshold
+    const threshRpm = rpmThresholdFraction; // reused as actual RPM when rpmAxis provided
+    threshRow = rpmAxis.findIndex(rpm => rpm >= threshRpm);
+    if(threshRow < 0) threshRow = grid.length; // above all rows — nothing raised
+  } else {
+    threshRow = Math.floor(totalRows*(1-rpmThresholdFraction));
+  }
   return grid.map((row,ri)=>{
     if(ri<threshRow) return row.slice();
     return row.map(v=>{
@@ -3633,10 +3643,16 @@ function doRemap(){
     const def=ecu.maps.smokeLimiter;
     if(def){
       const orig=readMap(buf,def,isLE);
-      // rpm threshold: map RPM to fraction of rows (low RPM = bottom rows in PD maps)
-      const maxRpm=4500, minRpm=800;
-      const rpmFrac=Math.max(0,Math.min(1,(opts.reekRpm-minRpm)/(maxRpm-minRpm)));
-      const modd=mapMulAboveRPM(orig,mul,200,def.r,rpmFrac);
+      // rpm threshold: use actual RPM axis if available in map def, else linear fraction fallback
+      let modd;
+      if(def.rpmAxis && def.rpmAxis.length === orig.length){
+        // Pass actual RPM threshold and axis — precise row selection
+        modd=mapMulAboveRPM(orig,mul,200,def.r,opts.reekRpm,def.rpmAxis);
+      } else {
+        const maxRpm=6000, minRpm=800;
+        const rpmFrac=Math.max(0,Math.min(1,(opts.reekRpm-minRpm)/(maxRpm-minRpm)));
+        modd=mapMulAboveRPM(orig,mul,200,def.r,rpmFrac);
+      }
       writeMap(buf,def,modd,isLE);
       const sO=orig[orig.length-1].slice(0,5).map(v=>v.toFixed(1));
       const sN=modd[modd.length-1].slice(0,5).map(v=>v.toFixed(1));
