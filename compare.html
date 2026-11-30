@@ -541,17 +541,25 @@ function runCompare() {
   if (pcfg && ecu.maps && ecu.maps.smokeLimiter) {
     const smokeDef = ecu.maps.smokeLimiter;
 
-    // Peak smoke across the whole grid
-    let peakA = 0, peakB = 0;
-    for (let ri = 0; ri < smokeDef.r; ri++) {
-      for (let ci = 0; ci < smokeDef.c; ci++) {
-        const idx = smokeDef.off + (ri * smokeDef.c + ci) * 2;
-        const va = r16(a, idx, isLE) * smokeDef.zF;
-        const vb = r16(b, idx, isLE) * smokeDef.zF;
-        if (va > peakA) peakA = va;
-        if (vb > peakB) peakB = vb;
+    // Collect all cell values, then use 90th-percentile to filter outlier/axis bleed-in cells.
+    // Absolute max grabs stray high cells that aren't real fuelling limits.
+    function peakSmoke(buf) {
+      const vals = [];
+      for (let ri = 0; ri < smokeDef.r; ri++) {
+        for (let ci = 0; ci < smokeDef.c; ci++) {
+          const idx = smokeDef.off + (ri * smokeDef.c + ci) * 2;
+          const v = r16(buf, idx, isLE) * smokeDef.zF;
+          if (v > 0) vals.push(v);
+        }
       }
+      if (!vals.length) return 0;
+      vals.sort((x,y) => x - y);
+      // 90th percentile — representative high-load peak, ignores outlier ceiling cells
+      return vals[Math.floor(vals.length * 0.90)];
     }
+
+    let peakA = peakSmoke(a);
+    let peakB = peakSmoke(b);
 
     // Torque = peak_mg × nm_per_mg; BHP = Nm × RPM / 9549
     const nmA  = Math.round(peakA * pcfg.nm_per_mg);
