@@ -199,7 +199,7 @@ table.map-tbl td.row-hdr{color:var(--mid);background:var(--bg4);text-align:cente
   <div class="drop-row">
     <div class="drop-zone" id="dz-a" onclick="document.getElementById('fi-a').click()">
       <div class="dz-tag">FILE A — STOCK / BASE</div>
-      <input type="file" id="fi-a" accept=".bin,.BIN" style="display:none" onchange="loadFile('a',this)">
+      <input type="file" id="fi-a" accept=".bin,.BIN" onchange="loadFile('a',this)">
       <div class="dz-icon">📂</div>
       <div class="dz-label" id="lbl-a">Drop BIN or click to browse</div>
       <div class="dz-name" id="name-a"></div>
@@ -207,7 +207,7 @@ table.map-tbl td.row-hdr{color:var(--mid);background:var(--bg4);text-align:cente
     </div>
     <div class="drop-zone" id="dz-b" onclick="document.getElementById('fi-b').click()">
       <div class="dz-tag">FILE B — TUNED / MODIFIED</div>
-      <input type="file" id="fi-b" accept=".bin,.BIN" style="display:none" onchange="loadFile('b',this)">
+      <input type="file" id="fi-b" accept=".bin,.BIN" onchange="loadFile('b',this)">
       <div class="dz-icon">📂</div>
       <div class="dz-label" id="lbl-b">Drop BIN or click to browse</div>
       <div class="dz-name" id="name-b"></div>
@@ -442,8 +442,8 @@ function setStatus(msg) {
 // ─────────────────────────────────────────────────────────────────────────────
 function detectECU(buf) {
   const sz = buf.length;
-  // Scan first 512 bytes for SW part number string
-  const header = new TextDecoder('latin1').decode(buf.slice(0, Math.min(512, sz)));
+  // Scan first 4KB — covers SW strings in both small and 2MB files
+  const header = new TextDecoder('latin1').decode(buf.slice(0, Math.min(4096, sz)));
   for (const [key, entry] of Object.entries(ECU_DB)) {
     if (sz < entry.sizeRange[0] || sz > entry.sizeRange[1]) continue;
     for (const sw of entry.swMatch) {
@@ -514,8 +514,6 @@ function runCompare() {
     regions.push([s, e]);
   }
 
-  // Summary
-  const calThreshold = 0x180000; // above this = cal area for 2MB files
   const html = [];
 
   html.push(`<div class="summary">
@@ -541,9 +539,9 @@ function runCompare() {
   if (pcfg && ecu.maps && ecu.maps.smokeLimiter) {
     const smokeDef = ecu.maps.smokeLimiter;
 
-    // Collect all cell values, then use 90th-percentile to filter outlier/axis bleed-in cells.
-    // Absolute max grabs stray high cells that aren't real fuelling limits.
-    function peakSmoke(buf) {
+    // Use the mean of the top 25% of non-zero cells — robust against both
+    // outlier ceiling cells and low-load rows dragging the average down.
+    const peakSmoke = buf => {
       const vals = [];
       for (let ri = 0; ri < smokeDef.r; ri++) {
         for (let ci = 0; ci < smokeDef.c; ci++) {
@@ -554,12 +552,13 @@ function runCompare() {
       }
       if (!vals.length) return 0;
       vals.sort((x,y) => x - y);
-      // 90th percentile — representative high-load peak, ignores outlier ceiling cells
-      return vals[Math.floor(vals.length * 0.90)];
-    }
+      const topStart = Math.floor(vals.length * 0.75);
+      const top = vals.slice(topStart);
+      return top.reduce((s,v) => s+v, 0) / top.length;
+    };
 
-    let peakA = peakSmoke(a);
-    let peakB = peakSmoke(b);
+    const peakA = peakSmoke(a);
+    const peakB = peakSmoke(b);
 
     // Torque = peak_mg × nm_per_mg; BHP = Nm × RPM / 9549
     const nmA  = Math.round(peakA * pcfg.nm_per_mg);
@@ -619,11 +618,10 @@ function runCompare() {
 
   // Map comparison
   if (ecu && ecu.maps) {
-    const changedMaps = [], unchangedMaps = [], unknownRegions = [...regions];
+    const changedMaps = [], unchangedMaps = [];
 
     for (const [mKey, def] of Object.entries(ecu.maps)) {
-      const mapStart = def.off;
-      const mapEnd   = def.off + def.r * def.c * 2 - 1;
+      const mapEnd = def.off + def.r * def.c * 2 - 1;
       if (mapEnd >= a.length || mapEnd >= b.length) continue;
 
       const gridA = readMap(a, def, isLE);
@@ -647,9 +645,6 @@ function runCompare() {
       } else {
         unchangedMaps.push({mKey, def});
       }
-
-      // Remove matched regions from unknown
-      // (simplistic — mark regions that overlap this map)
     }
 
     if (changedMaps.length) {
@@ -670,7 +665,7 @@ function runCompare() {
               <span class="mc-toggle">▼</span>
             </div>
             <div class="map-card-body">
-              ${renderMapDiff(def, gridA, gridB, isLE)}
+              ${renderMapDiff(def, gridA, gridB)}
               <div class="map-legend">
                 <div class="leg-item"><div class="leg-swatch up"></div> Higher in B</div>
                 <div class="leg-item"><div class="leg-swatch down"></div> Lower in B</div>
@@ -731,7 +726,7 @@ function runCompare() {
 // ─────────────────────────────────────────────────────────────────────────────
 // Render map diff table
 // ─────────────────────────────────────────────────────────────────────────────
-function renderMapDiff(def, gridA, gridB, isLE) {
+function renderMapDiff(def, gridA, gridB) {
   const dp = def.zF < 0.1 ? 2 : (def.zF < 1 ? 1 : 0);
   let t = '<div class="map-table-wrap">';
 
