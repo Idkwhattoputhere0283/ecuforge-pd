@@ -2273,31 +2273,7 @@ const SIG_DB = {
 
 // ── Byte-pattern ECU identification via SIG_DB ──
 // Tries SIG_DB patterns first; falls back to ASCII SW string scan in ECU_DB
-function identifyViaSigDB(data) {
-  for (const [sigKey, entry] of Object.entries(SIG_DB)) {
-    // Size gate
-    if (entry.sizeMin && data.length < entry.sizeMin) continue;
-    if (entry.sizeMax && data.length > entry.sizeMax) continue;
-    // All patterns must match
-    let matched = true;
-    for (const p of entry.identify) {
-      const { offset, pattern, invert } = p;
-      // Skip malformed entries (patch sigs accidentally mixed into identify)
-      if (typeof offset !== 'number' || !Array.isArray(pattern)) { matched = false; break; }
-      if (offset + pattern.length > data.length) { matched = false; break; }
-      let pMatch = true;
-      for (let i = 0; i < pattern.length; i++) {
-        if (data[offset + i] !== pattern[i]) { pMatch = false; break; }
-      }
-      if (invert ? pMatch : !pMatch) { matched = false; break; }
-    }
-    if (matched) {
-      const ecuDef = ECU_DB[entry.ecuKey];
-      if (ecuDef) return { key: entry.ecuKey, ...ecuDef, _sigKey: sigKey, _sigEntry: entry };
-    }
-  }
-  return null;
-}
+// identifyViaSigDB is defined below near detectECU (after SIG_DB and ECU_DB are fully declared)
 
 // ── SIG_DB status check — returns how many entries have real patch data ──
 function sigDbStatus() {
@@ -2998,10 +2974,10 @@ function processFile(){
     // Size-based fallback — pick most likely ECU family
     const sz = fileData.length;
     let fbKey;
-    if(sz < 300000)       fbKey = 'EDC15P';     // small: EDC15 ~256KB
-    else if(sz < 700000)  fbKey = 'EDC16U34';   // 512KB cal-only
-    else if(sz < 1500000) fbKey = 'EDC16U1';    // 1MB full firmware
-    else                  fbKey = 'EDC16U34';   // larger — treat as EDC16U34
+    if(sz < 300000)       fbKey = 'EDC15P';          // small: EDC15 ~256KB
+    else if(sz < 700000)  fbKey = 'EDC16U34';        // 512KB cal-only
+    else if(sz < 1500000) fbKey = 'EDC16U1';         // 1MB full firmware
+    else                  fbKey = 'EDC16U34_BKD_2MB';// 2MB — full BKD firmware
     ecu = {key:fbKey, ...ECU_DB[fbKey]};
     pill.textContent = '? ' + ecu.name;
     pill.className = 'warn';
@@ -4050,39 +4026,36 @@ function doRemap(){
   patchedBuf=buf;
   renderLog(log,opts);
   document.getElementById('btn-dl').style.display='flex';
-  const total=log.filter(l=>l.type==='success').length;
+  // Exclude the checksum entry from the user-visible patch count
+  const total=log.filter(l=>l.type==='success'&&!l.title.startsWith('✓ Checksums')).length;
   document.getElementById('patch-count').textContent=total+' patches';
   setSt('Done — download your patched file · '+total+' patches applied','ok');
   // Invalidate cached diff (will re-render on tab open)
   const diffArea=document.getElementById('diff-area');
   if(diffArea) diffArea.innerHTML='<div style="font-family:var(--mono);font-size:10px;color:var(--dim);padding:20px;text-align:center;">Click 🔬 BIN Diff tab to view changes</div>';
 
-  // Show and draw dyno
-  // dyno always visible
+  // Show and draw dyno — reuse same calc as updatePwr for consistency
   if(currentEngKey){
     const eng=ENG_DB[currentEngKey];
     const to=getOpts();
-    // Use same realistic gain calc as updatePwr
-    let gBhp=0,gNm=0;
-    if(to.stage1){const t=to.stage1Pct/100;const tN=(t-0.10)/0.30;gBhp+=0.08+tN*0.20;gNm+=0.12+tN*0.23;}
-    if(to.egr){gBhp+=0.015;gNm+=0.02;}
-    if(to.dpf){gBhp+=0.02;gNm+=0.025;}
-    const dBhp=Math.min(Math.round(eng.bhp*(1+gBhp)),eng.hwBhp);
-    const dNm =Math.min(Math.round(eng.nm *(1+gNm )),eng.hwNm);
+    let dBhp=eng.bhp, dNm=eng.nm;
+    if(to.stage1){
+      const tNorm=(to.stage1Pct-10)/90;
+      const s1Bhp=eng.s1Bhp||Math.round(eng.bhp*1.28);
+      const s1Nm =eng.s1Nm ||Math.round(eng.nm *1.35);
+      dBhp=Math.round(eng.bhp+tNorm*(s1Bhp-eng.bhp));
+      dNm =Math.round(eng.nm +tNorm*(s1Nm -eng.nm));
+    }
+    if(to.turbo){const tg={hybrid:{bhp:30,nm:60},gt2052:{bhp:55,nm:100},gt2256:{bhp:80,nm:140}}[to.turboSize]||{bhp:30,nm:60};dBhp+=tg.bhp;dNm+=tg.nm;}
+    if(to.injectors){dBhp+=to.turbo?20:8;dNm+=to.turbo?40:15;}
+    if(to.fmic){dBhp+=8;dNm+=15;}
+    if(to.fuelpump){dBhp+=5;dNm+=10;}
+    if(to.egr){dBhp+=4;dNm+=8;}
+    if(to.dpf){dBhp+=4;dNm+=8;}
     drawDyno(eng, dBhp, dNm);
-  }
 
-  // Auto-save to job sheet if eng selected
-  if(currentEngKey){
-    const eng=ENG_DB[currentEngKey];
-    const to=getOpts();
-    let gBhp=0,gNm=0;
-    if(to.stage1){const t=to.stage1Pct/100;const tN=(t-0.10)/0.30;gBhp+=0.08+tN*0.20;gNm+=0.12+tN*0.23;}
-    if(to.egr){gBhp+=0.015;gNm+=0.02;}
-    if(to.dpf){gBhp+=0.02;gNm+=0.025;}
-    const tbhp=Math.min(Math.round(eng.bhp*(1+gBhp)),eng.hwBhp);
-    const tnm =Math.min(Math.round(eng.nm *(1+gNm )),eng.hwNm);
-    prefillJob(eng, tbhp, tnm, opts);
+    // Auto-save to job sheet
+    prefillJob(eng, dBhp, dNm, opts);
   }
 }
 
@@ -4699,7 +4672,7 @@ function optCh(){
 
 function checkReady(){
   const hasFile=!!fileData;
-  const hasOpt=['o-s1','o-hc','o-pop','o-reek','o-egr','o-dpf','o-cat','o-dtc','o-eml'].some(id=>document.getElementById(id).checked);
+  const hasOpt=['o-s1','o-hc','o-pop','o-reek','o-vmax','o-egr','o-dpf','o-cat','o-dtc','o-eml'].some(id=>document.getElementById(id).checked);
   document.getElementById('btn-remap').disabled=!(hasFile&&hasOpt);
 }
 
