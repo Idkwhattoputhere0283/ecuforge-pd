@@ -158,6 +158,27 @@ table.map-tbl td.row-hdr{color:var(--mid);background:var(--bg4);text-align:cente
 /* Empty state */
 .empty{text-align:center;padding:60px 20px;color:var(--dim);font-size:14px}
 
+/* Power panel */
+.power-panel{
+  background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+  padding:18px 20px;margin-bottom:24px;
+}
+.power-panel h3{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mid);margin-bottom:16px}
+.power-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.power-col{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:6px;background:var(--bg3)}
+.power-col.stock{border-left:3px solid var(--mid)}
+.power-col.tuned{border-left:3px solid var(--green)}
+.power-col.delta{border-left:3px solid var(--accent)}
+.power-col .pc-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.power-col .pc-bhp{font-size:28px;font-weight:700;color:#fff;line-height:1}
+.power-col .pc-nm{font-size:14px;color:var(--mid);margin-top:2px}
+.power-col.delta .pc-bhp{color:var(--accent)}
+.power-col.delta .pc-nm{color:var(--amber)}
+.power-note{font-size:11px;font-family:var(--mono);color:var(--dim);margin-top:12px}
+.rpm-row{display:flex;gap:12px;margin-top:14px;flex-wrap:wrap}
+.rpm-chip{font-family:var(--mono);font-size:12px;background:var(--bg4);border:1px solid var(--border);border-radius:4px;padding:4px 10px}
+.rpm-chip span{color:var(--accent)}
+
 /* ECU mismatch warning */
 .warn-box{
   background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);
@@ -204,6 +225,32 @@ table.map-tbl td.row-hdr{color:var(--mid);background:var(--bg4);text-align:cente
 </div>
 
 <script>
+// ─────────────────────────────────────────────────────────────────────────────
+// POWER ESTIMATION CONFIG
+// peak_mg      → stock peak smoke limiter value (mg/stk) for reference
+// nm_per_mg    → Nm per mg/stk of peak fuelling (empirical PD tuning rule)
+// peak_rpm     → RPM at peak torque (used for BHP calc)
+// stockBhp     → known stock BHP (for sanity reference label)
+// stockNm      → known stock Nm
+// ─────────────────────────────────────────────────────────────────────────────
+const POWER_CFG = {
+  // 2.0 TDI PD (BKD/BKP) — 140hp stock, peak torque ~1800rpm
+  EDC16U34_BKD_2MB: { nm_per_mg:7.0, peak_rpm:1900, stockBhp:140, stockNm:320 },
+  EDC16U1:          { nm_per_mg:7.0, peak_rpm:1900, stockBhp:140, stockNm:320 },
+  EDC16U34:         { nm_per_mg:7.0, peak_rpm:1900, stockBhp:140, stockNm:320 },
+  // 1.9 TDI PD variants
+  EDC16U34_19:      { nm_per_mg:6.5, peak_rpm:1900, stockBhp:105, stockNm:250 },
+  EDC16U_PD90:      { nm_per_mg:6.0, peak_rpm:1900, stockBhp:90,  stockNm:210 },
+  EDC16U_PD160:     { nm_per_mg:6.8, peak_rpm:1900, stockBhp:160, stockNm:350 },
+  EDC15P:           { nm_per_mg:6.0, peak_rpm:1900, stockBhp:85,  stockNm:200 },
+  EDC15P_PD100:     { nm_per_mg:6.3, peak_rpm:1900, stockBhp:100, stockNm:240 },
+  EDC15P_PD115:     { nm_per_mg:6.5, peak_rpm:1900, stockBhp:115, stockNm:265 },
+  EDC15P_PD130:     { nm_per_mg:6.6, peak_rpm:1900, stockBhp:130, stockNm:310 },
+  EDC15P_PD150:     { nm_per_mg:6.8, peak_rpm:1900, stockBhp:150, stockNm:340 },
+  // 2.0 TDI 170hp (BMN/BMR)
+  PPD1_170:         { nm_per_mg:7.2, peak_rpm:1800, stockBhp:170, stockNm:350 },
+};
+
 // ─────────────────────────────────────────────────────────────────────────────
 // ECU DATABASE — map definitions (mirrors ECUForge main tool)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -483,6 +530,72 @@ function runCompare() {
     out.innerHTML = html.join('');
     setStatus('');
     return;
+  }
+
+  // Power estimation panel
+  const pcfg = ecu && POWER_CFG[ecu.ecuKey];
+  if (pcfg && ecu.maps && ecu.maps.smokeLimiter) {
+    const smokeDef = ecu.maps.smokeLimiter;
+    const isLE2 = ecu.endian === 'LE';
+
+    // Peak smoke across the whole grid
+    let peakA = 0, peakB = 0;
+    for (let ri = 0; ri < smokeDef.r; ri++) {
+      for (let ci = 0; ci < smokeDef.c; ci++) {
+        const idx = smokeDef.off + (ri * smokeDef.c + ci) * 2;
+        const va = r16(a, idx, isLE2) * smokeDef.zF;
+        const vb = r16(b, idx, isLE2) * smokeDef.zF;
+        if (va > peakA) peakA = va;
+        if (vb > peakB) peakB = vb;
+      }
+    }
+
+    // Torque = peak_mg × nm_per_mg; BHP = Nm × RPM / 9549
+    const nmA  = Math.round(peakA * pcfg.nm_per_mg);
+    const nmB  = Math.round(peakB * pcfg.nm_per_mg);
+    const bhpA = Math.round(nmA * pcfg.peak_rpm / 9549);
+    const bhpB = Math.round(nmB * pcfg.peak_rpm / 9549);
+    const dBhp = bhpB - bhpA;
+    const dNm  = nmB  - nmA;
+
+    // RPM limiter if present
+    let rpmHtml = '';
+    if (ecu.maps.rpmLimiter) {
+      const rd = ecu.maps.rpmLimiter;
+      const rpmA = r16(a, rd.off, isLE2);
+      const rpmB = r16(b, rd.off, isLE2);
+      if (rpmA !== rpmB) {
+        rpmHtml = `<div class="rpm-row">
+          <div class="rpm-chip">RPM Limiter: <span>${rpmA} → ${rpmB} RPM</span></div>
+          <div class="rpm-chip">Change: <span>${rpmB > rpmA ? '+' : ''}${rpmB-rpmA} RPM</span></div>
+        </div>`;
+      } else {
+        rpmHtml = `<div class="rpm-row"><div class="rpm-chip">RPM Limiter: <span>${rpmA} RPM</span> (unchanged)</div></div>`;
+      }
+    }
+
+    html.push(`<div class="power-panel">
+      <h3>Estimated Power Figures</h3>
+      <div class="power-grid">
+        <div class="power-col stock">
+          <div class="pc-label">Stock (File A)</div>
+          <div class="pc-bhp">${bhpA} BHP</div>
+          <div class="pc-nm">${nmA} Nm &nbsp;·&nbsp; ${peakA.toFixed(1)} mg/stk peak</div>
+        </div>
+        <div class="power-col tuned">
+          <div class="pc-label">Tuned (File B)</div>
+          <div class="pc-bhp">${bhpB} BHP</div>
+          <div class="pc-nm">${nmB} Nm &nbsp;·&nbsp; ${peakB.toFixed(1)} mg/stk peak</div>
+        </div>
+        <div class="power-col delta">
+          <div class="pc-label">Gain</div>
+          <div class="pc-bhp">${dBhp > 0 ? '+' : ''}${dBhp} BHP</div>
+          <div class="pc-nm">${dNm > 0 ? '+' : ''}${dNm} Nm</div>
+        </div>
+      </div>
+      ${rpmHtml}
+      <div class="power-note">⚠ Estimates only — based on peak smoke limiter value × empirical Nm/mg factor for this ECU family. Actual figures depend on hardware, boost, and fuelling efficiency. Use a dyno for accurate results.</div>
+    </div>`);
   }
 
   // Raw regions
