@@ -532,19 +532,22 @@ function runCompare() {
     return;
   }
 
+  // Resolve ECU (needed by both power panel and map comparison below)
+  const ecu = ecuA || ecuB;
+  const isLE = ecu && ecu.endian === 'LE';
+
   // Power estimation panel
   const pcfg = ecu && POWER_CFG[ecu.ecuKey];
   if (pcfg && ecu.maps && ecu.maps.smokeLimiter) {
     const smokeDef = ecu.maps.smokeLimiter;
-    const isLE2 = ecu.endian === 'LE';
 
     // Peak smoke across the whole grid
     let peakA = 0, peakB = 0;
     for (let ri = 0; ri < smokeDef.r; ri++) {
       for (let ci = 0; ci < smokeDef.c; ci++) {
         const idx = smokeDef.off + (ri * smokeDef.c + ci) * 2;
-        const va = r16(a, idx, isLE2) * smokeDef.zF;
-        const vb = r16(b, idx, isLE2) * smokeDef.zF;
+        const va = r16(a, idx, isLE) * smokeDef.zF;
+        const vb = r16(b, idx, isLE) * smokeDef.zF;
         if (va > peakA) peakA = va;
         if (vb > peakB) peakB = vb;
       }
@@ -562,8 +565,8 @@ function runCompare() {
     let rpmHtml = '';
     if (ecu.maps.rpmLimiter) {
       const rd = ecu.maps.rpmLimiter;
-      const rpmA = r16(a, rd.off, isLE2);
-      const rpmB = r16(b, rd.off, isLE2);
+      const rpmA = r16(a, rd.off, isLE);
+      const rpmB = r16(b, rd.off, isLE);
       if (rpmA !== rpmB) {
         rpmHtml = `<div class="rpm-row">
           <div class="rpm-chip">RPM Limiter: <span>${rpmA} → ${rpmB} RPM</span></div>
@@ -607,9 +610,6 @@ function runCompare() {
   html.push('</div></div>');
 
   // Map comparison
-  const ecu = ecuA || ecuB;
-  const isLE = ecu && ecu.endian === 'LE';
-
   if (ecu && ecu.maps) {
     const changedMaps = [], unchangedMaps = [], unknownRegions = [...regions];
 
