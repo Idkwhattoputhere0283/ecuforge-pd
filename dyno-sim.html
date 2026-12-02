@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VAG Diesel Dyno Sim</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#0a0a0f;--panel:#13131a;--border:#1e1e2e;--accent:#00d4ff;
+  --green:#00ff88;--amber:#ffaa00;--red:#ff3344;--dim:#444466;
+  --text:#e0e0f0;--smoke:rgba(80,80,80,0.6);
+}
+body{background:var(--bg);color:var(--text);font-family:'Courier New',monospace;overflow:hidden;height:100vh;display:flex;flex-direction:column;}
+
+/* TOP BAR */
+#topbar{display:flex;align-items:center;gap:12px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0;}
+#topbar h1{font-size:13px;color:var(--accent);letter-spacing:2px;text-transform:uppercase;}
+#car-sel{background:#0d0d1a;border:1px solid var(--border);color:var(--text);padding:4px 8px;font-family:inherit;font-size:11px;border-radius:3px;}
+#map-load-btn{background:var(--border);border:1px solid var(--accent);color:var(--accent);padding:4px 10px;font-size:11px;cursor:pointer;border-radius:3px;font-family:inherit;}
+#map-load-btn:hover{background:var(--accent);color:#000;}
+#map-file-inp{display:none;}
+#map-status{font-size:10px;color:var(--dim);}
+#map-status.ok{color:var(--green);}
+.spacer{flex:1;}
+#keys-hint{font-size:9px;color:var(--dim);line-height:1.6;}
+
+/* MAIN LAYOUT */
+#main{display:flex;flex:1;overflow:hidden;}
+
+/* LEFT — DYNO CANVAS */
+#dyno-wrap{flex:1;position:relative;display:flex;flex-direction:column;}
+#dyno-canvas{flex:1;width:100%;}
+#dyno-info{padding:4px 12px;font-size:10px;color:var(--dim);background:var(--panel);border-top:1px solid var(--border);}
+
+/* RIGHT — GAUGES + FAULTS */
+#right-panel{width:280px;display:flex;flex-direction:column;border-left:1px solid var(--border);background:var(--panel);}
+
+/* CAR VIEW */
+#car-view{position:relative;height:160px;background:#0d0d14;border-bottom:1px solid var(--border);overflow:hidden;flex-shrink:0;}
+#car-canvas{width:100%;height:100%;}
+
+/* GAUGES */
+#gauges{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border-bottom:1px solid var(--border);}
+.gauge-box{background:var(--panel);padding:8px;text-align:center;}
+.gauge-label{font-size:8px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;}
+.gauge-val{font-size:18px;font-weight:bold;line-height:1;}
+.gauge-unit{font-size:8px;color:var(--dim);margin-top:1px;}
+.gauge-bar{height:3px;background:var(--border);border-radius:2px;margin-top:4px;overflow:hidden;}
+.gauge-bar-fill{height:100%;border-radius:2px;transition:width 0.1s;}
+
+/* FAULT PANEL */
+#fault-panel{flex:1;overflow-y:auto;padding:8px;}
+#fault-panel h3{font-size:9px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;border-bottom:1px solid var(--border);padding-bottom:4px;}
+.fault-item{font-size:9px;padding:3px 6px;margin-bottom:2px;border-radius:2px;border-left:3px solid;}
+.fault-active{background:rgba(255,51,68,0.1);border-color:var(--red);color:#ff6677;}
+.fault-warn{background:rgba(255,170,0,0.1);border-color:var(--amber);color:var(--amber);}
+.fault-ok{background:rgba(0,255,136,0.08);border-color:var(--green);color:#33cc77;opacity:0.5;}
+#no-faults{font-size:9px;color:var(--dim);font-style:italic;}
+
+/* GEAR DISPLAY */
+#gear-display{font-size:48px;font-weight:900;color:var(--accent);text-align:center;padding:8px 0;border-bottom:1px solid var(--border);letter-spacing:-2px;line-height:1;}
+#gear-display.neutral{color:var(--dim);}
+#gear-display.limp{color:var(--red);font-size:24px;}
+
+/* SMOKE OVERLAY */
+#smoke-canvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:10;}
+
+/* LIMITER FLASH */
+#limiter-flash{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9;opacity:0;background:rgba(255,51,68,0.15);}
+
+/* STATUS BAR */
+#status-bar{padding:4px 12px;background:#0d0d14;border-top:1px solid var(--border);font-size:9px;color:var(--dim);display:flex;gap:16px;flex-shrink:0;}
+#status-bar span{color:var(--text);}
+#limp-indicator{color:var(--red);font-weight:bold;display:none;}
+
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <h1>VAG Diesel Dyno Sim</h1>
+  <select id="car-sel" onchange="selectCar()">
+    <option value="ASZ">Golf Mk4 1.9 TDI PD 130hp (ASZ)</option>
+    <option value="BKD" selected>Golf Mk5 2.0 TDI PD 140hp (BKD)</option>
+    <option value="ARL">Seat Leon Mk1 1.9 TDI PD 150hp (ARL)</option>
+    <option value="AGR">Skoda Octavia 1.9 TDI PD 90hp (AGR)</option>
+    <option value="AVF">VW Passat 1.9 TDI PD 130hp (AVF)</option>
+    <option value="BMM">Golf Mk5 2.0 TDI PD 140hp (BMM)</option>
+  </select>
+  <button id="map-load-btn" onclick="document.getElementById('map-file-inp').click()">📂 Load Map File</button>
+  <input type="file" id="map-file-inp" accept=".bin,.ori,.original" onchange="loadMapFile(this)">
+  <span id="map-status">No map loaded — using default calibration</span>
+  <div class="spacer"></div>
+  <div id="keys-hint">W = Throttle &nbsp;|&nbsp; S = Brake &nbsp;|&nbsp; Q = Downshift &nbsp;|&nbsp; E = Upshift &nbsp;|&nbsp; R = Reset</div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- DYNO CANVAS -->
+  <div id="dyno-wrap">
+    <canvas id="dyno-canvas"></canvas>
+    <canvas id="smoke-canvas"></canvas>
+    <div id="limiter-flash"></div>
+    <div id="dyno-info">
+      <span id="dyno-peak">Peak: —</span> &nbsp;|&nbsp;
+      <span id="dyno-note">Load a map file or select a car and hit W to begin</span>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div id="right-panel">
+
+    <!-- CAR VIEW -->
+    <div id="car-view">
+      <canvas id="car-canvas"></canvas>
+    </div>
+
+    <!-- GEAR -->
+    <div id="gear-display" class="neutral">N</div>
+
+    <!-- GAUGES -->
+    <div id="gauges">
+      <div class="gauge-box">
+        <div class="gauge-label">RPM</div>
+        <div class="gauge-val" id="g-rpm" style="color:var(--accent)">0</div>
+        <div class="gauge-unit">rev/min</div>
+        <div class="gauge-bar"><div class="gauge-bar-fill" id="gb-rpm" style="background:var(--accent);width:0%"></div></div>
+      </div>
+      <div class="gauge-box">
+        <div class="gauge-label">Boost</div>
+        <div class="gauge-val" id="g-boost" style="color:var(--green)">0</div>
+        <div class="gauge-unit">mbar</div>
+        <div class="gauge-bar"><div class="gauge-bar-fill" id="gb-boost" style="background:var(--green);width:0%"></div></div>
+      </div>
+      <div class="gauge-box">
+        <div class="gauge-label">Torque</div>
+        <div class="gauge-val" id="g-torque" style="color:var(--amber)">0</div>
+        <div class="gauge-unit">Nm</div>
+        <div class="gauge-bar"><div class="gauge-bar-fill" id="gb-torque" style="background:var(--amber);width:0%"></div></div>
+      </div>
+      <div class="gauge-box">
+        <div class="gauge-label">EGT</div>
+        <div class="gauge-val" id="g-egt" style="color:var(--red)">180</div>
+        <div class="gauge-unit">°C</div>
+        <div class="gauge-bar"><div class="gauge-bar-fill" id="gb-egt" style="background:var(--red);width:10%"></div></div>
+      </div>
+      <div class="gauge-box">
+        <div class="gauge-label">Speed</div>
+        <div class="gauge-val" id="g-speed" style="color:#aa88ff">0</div>
+        <div class="gauge-unit">km/h</div>
+        <div class="gauge-bar"><div class="gauge-bar-fill" id="gb-speed" style="background:#aa88ff;width:0%"></div></div>
+      </div>
+      <div class="gauge-box">
+        <div class="gauge-label">Fuel IQ</div>
+        <div class="gauge-val" id="g-iq" style="color:#ff88aa">0</div>
+        <div class="gauge-unit">mg/stk</div>
+        <div class="gauge-bar"><div class="gauge-bar-fill" id="gb-iq" style="background:#ff88aa;width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- FAULTS -->
+    <div id="fault-panel">
+      <h3>⚠ DTC / System Status</h3>
+      <div id="no-faults" style="color:var(--green);font-style:normal;">● All systems nominal</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div id="status-bar">
+  <span>Car: <span id="sb-car">BKD 2.0 TDI</span></span>
+  <span>Map: <span id="sb-map">Default</span></span>
+  <span>Mode: <span id="sb-mode">Idle</span></span>
+  <span id="limp-indicator">⚠ LIMP MODE</span>
+  <div class="spacer"></div>
+  <span id="sb-popcorn" style="color:var(--dim);">Popcorn: OFF</span>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  CAR DEFINITIONS
+// ═══════════════════════════════════════════════════════
+const CARS = {
+  BKD: {
+    name:'Golf Mk5 2.0 TDI', engine:'BKD', ecu:'EDC16U31',
+    bhp:140, nm:320, maxNm:380, maxBhp:195,
+    maxRPM:5000, idleRPM:820, redline:4800,
+    turbo:'GTB1749V', maxBoost:2200,
+    gears:[0, 3.78, 2.12, 1.36, 1.00, 0.84, 0.70],
+    finalDrive:3.65, tyreDia:0.628,
+    popcornRPM:3800,
+    color:'#4488ff',
+    // default map tables [RPM breakpoints, torque curve normalised 0-1]
+    rpmPts:[800,1000,1250,1500,1750,2000,2250,2500,2750,3000,3250,3500,3750,4000,4250,4500,4800,5000],
+    tqCurve:[0.05,0.08,0.18,0.52,0.82,0.96,1.0,1.0,0.99,0.97,0.94,0.90,0.84,0.76,0.66,0.55,0.42,0.30],
+    boostCurve:[200,300,600,1100,1700,2050,2200,2200,2200,2180,2150,2100,2050,1950,1800,1650,1400,1150],
+    iqCurve:[2,3,8,22,42,58,64,66,65,63,61,58,54,49,43,37,28,20],
+    egr:true, dpf:true, popcorn:false,
+  },
+  ASZ: {
+    name:'Golf Mk4 1.9 TDI PD', engine:'ASZ', ecu:'EDC15P',
+    bhp:130, nm:310, maxNm:360, maxBhp:175,
+    maxRPM:5000, idleRPM:850, redline:4600,
+    turbo:'GT1749V', maxBoost:2100,
+    gears:[0, 3.78, 2.12, 1.36, 1.00, 0.84, 0.70],
+    finalDrive:3.65, tyreDia:0.618,
+    popcornRPM:3600,
+    color:'#ff8844',
+    rpmPts:[800,1000,1250,1500,1750,2000,2250,2500,2750,3000,3250,3500,3750,4000,4250,4500,4600,5000],
+    tqCurve:[0.04,0.07,0.16,0.48,0.80,0.95,1.0,1.0,0.98,0.96,0.92,0.87,0.80,0.72,0.61,0.50,0.40,0.25],
+    boostCurve:[200,280,550,1050,1650,1950,2050,2100,2080,2050,2010,1960,1900,1800,1650,1500,1350,1000],
+    iqCurve:[2,3,7,20,38,52,58,60,59,57,55,52,48,43,38,32,26,16],
+    egr:true, dpf:false, popcorn:false,
+  },
+  ARL: {
+    name:'Seat Leon 1.9 TDI PD 150', engine:'ARL', ecu:'EDC15P',
+    bhp:150, nm:320, maxNm:400, maxBhp:200,
+    maxRPM:5200, idleRPM:850, redline:4800,
+    turbo:'GT1749VB', maxBoost:2250,
+    gears:[0, 3.78, 2.12, 1.36, 1.00, 0.84, 0.70],
+    finalDrive:3.94, tyreDia:0.618,
+    popcornRPM:3800,
+    color:'#ff4488',
+    rpmPts:[800,1000,1250,1500,1750,2000,2250,2500,2750,3000,3250,3500,3750,4000,4250,4500,4800,5200],
+    tqCurve:[0.05,0.09,0.20,0.56,0.86,0.98,1.0,1.0,0.99,0.97,0.94,0.90,0.83,0.75,0.65,0.54,0.40,0.22],
+    boostCurve:[200,320,650,1200,1800,2100,2200,2250,2230,2200,2160,2100,2020,1920,1760,1580,1320,980],
+    iqCurve:[2,3,9,24,46,62,68,70,69,67,64,60,56,50,44,37,28,16],
+    egr:true, dpf:false, popcorn:false,
+  },
+  AGR: {
+    name:'Skoda Octavia 1.9 TDI PD 90', engine:'AGR', ecu:'EDC15P',
+    bhp:90, nm:210, maxNm:280, maxBhp:130,
+    maxRPM:4800, idleRPM:870, redline:4400,
+    turbo:'KP35', maxBoost:1800,
+    gears:[0, 3.78, 2.12, 1.36, 1.00, 0.84, 0.70],
+    finalDrive:3.39, tyreDia:0.618,
+    popcornRPM:3400,
+    color:'#44ff88',
+    rpmPts:[800,1000,1250,1500,1750,2000,2250,2500,2750,3000,3250,3500,3750,4000,4250,4400,4800,5000],
+    tqCurve:[0.04,0.06,0.14,0.44,0.74,0.90,0.98,1.0,0.99,0.96,0.92,0.86,0.78,0.69,0.58,0.48,0.32,0.20],
+    boostCurve:[180,250,480,900,1350,1650,1750,1800,1780,1750,1710,1660,1580,1480,1340,1200,950,750],
+    iqCurve:[2,2,6,16,30,40,46,48,47,45,43,40,37,33,28,24,16,10],
+    egr:true, dpf:false, popcorn:false,
+  },
+  AVF: {
+    name:'VW Passat 1.9 TDI PD 130', engine:'AVF', ecu:'EDC15P',
+    bhp:130, nm:310, maxNm:360, maxBhp:172,
+    maxRPM:5000, idleRPM:840, redline:4600,
+    turbo:'GT1749V', maxBoost:2100,
+    gears:[0, 3.78, 2.12, 1.36, 1.00, 0.84, 0.70],
+    finalDrive:3.65, tyreDia:0.634,
+    popcornRPM:3600,
+    color:'#ffcc44',
+    rpmPts:[800,1000,1250,1500,1750,2000,2250,2500,2750,3000,3250,3500,3750,4000,4250,4500,4600,5000],
+    tqCurve:[0.04,0.07,0.16,0.48,0.80,0.95,1.0,1.0,0.98,0.96,0.92,0.87,0.80,0.72,0.61,0.50,0.40,0.25],
+    boostCurve:[200,280,540,1020,1620,1920,2050,2100,2080,2050,2010,1960,1880,1780,1620,1460,1320,980],
+    iqCurve:[2,3,7,20,38,52,58,60,59,57,55,52,48,43,38,32,26,16],
+    egr:true, dpf:false, popcorn:false,
+  },
+  BMM: {
+    name:'Golf Mk5 2.0 TDI PD 140 (BMM)', engine:'BMM', ecu:'EDC16U34',
+    bhp:140, nm:320, maxNm:380, maxBhp:192,
+    maxRPM:5000, idleRPM:820, redline:4800,
+    turbo:'GTB1749V', maxBoost:2200,
+    gears:[0, 3.78, 2.12, 1.36, 1.00, 0.84, 0.70],
+    finalDrive:3.65, tyreDia:0.628,
+    popcornRPM:3800,
+    color:'#88aaff',
+    rpmPts:[800,1000,1250,1500,1750,2000,2250,2500,2750,3000,3250,3500,3750,4000,4250,4500,4800,5000],
+    tqCurve:[0.05,0.08,0.18,0.52,0.82,0.96,1.0,1.0,0.99,0.97,0.94,0.90,0.84,0.76,0.66,0.55,0.42,0.30],
+    boostCurve:[200,300,600,1100,1700,2050,2200,2200,2200,2180,2150,2100,2050,1950,1800,1650,1400,1150],
+    iqCurve:[2,3,8,22,42,58,64,66,65,63,61,58,54,49,43,37,28,20],
+    egr:true, dpf:true, popcorn:false,
+  },
+};
+
+// ═══════════════════════════════════════════════════════
+//  SIM STATE
+// ═══════════════════════════════════════════════════════
+let car = CARS.BKD;
+let mapLoaded = false;
+
+let rpm = 820, targetRPM = 820;
+let throttle = 0; // 0-1
+let brake = 0;
+let gear = 0; // 0=N
+let speed = 0; // km/h
+let torqueNm = 0;
+let boost = 200;
+let egt = 180;
+let iq = 0;
+let limpMode = false;
+let limpReason = '';
+let popcornActive = false;
+let popcornTimer = 0;
+let smokeLevel = 0; // 0-1
+let smokeColor = 'black';
+let dynoRunning = false;
+let dynoData = []; // {rpm, torque, power}
+let peakTorque = 0, peakPower = 0, peakTqRPM = 0, peakPwRPM = 0;
+let overboostTimer = 0;
+let overboostCount = 0;
+let egrFaultTimer = 0;
+let dpfFaultTimer = 0;
+let mafFaultTimer = 0;
+
+let keys = {};
+let faults = {};
+
+// Smoke particles
+let smokeParticles = [];
+
+// Dyno canvas data points for current run
+let dynoPoints = [];
+
+// ═══════════════════════════════════════════════════════
+//  MAP FILE PARSING (EDC15P / EDC16)
+// ═══════════════════════════════════════════════════════
+let customMap = null;
+
+function loadMapFile(inp){
+  const f = inp.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const data = new Uint8Array(ev.target.result);
+    parseMapFile(data, f.name);
+  };
+  reader.readAsArrayBuffer(f);
+}
+
+function parseMapFile(data, name){
+  const size = data.length;
+  const statusEl = document.getElementById('map-status');
+  const sbMap = document.getElementById('sb-map');
+
+  if(size !== 524288 && size !== 1048576 && size !== 2097152){
+    statusEl.textContent = '✗ Unknown file size — not a supported bin';
+    statusEl.className = '';
+    return;
+  }
+
+  // Read SW number
+  const sw = readSW(data);
+  const isEDC16 = size >= 1048576;
+  const family = isEDC16 ? 'EDC16' : 'EDC15P';
+
+  // Try to extract boost and torque from map offsets
+  // Use car's known map offsets if available, else use heuristic
+  let boostScale = isEDC16 ? 1.0 : 1.0;
+  let tqScale = isEDC16 ? 0.01 : 0.01;
+
+  // Extract a rough torque limiter table from the bin
+  // We read 16 bytes at a known torque limiter offset for the car's SW
+  // For simulation we just scale the default curve based on file content
+  // Real implementation would use EDC15P_SW_MAP offsets
+
+  // Heuristic: scan for the max IQ value in the file region
+  // as a proxy for how aggressive the tune is
+  let maxIQProxy = 60; // default stock
+  // Scan middle region of file for high-value 2-byte words (fuel map)
+  const scanStart = Math.floor(size * 0.3);
+  const scanEnd = Math.floor(size * 0.5);
+  let highWordCount = 0;
+  for(let i = scanStart; i < scanEnd-1; i+=2){
+    const w = (data[i] << 8) | data[i+1];
+    if(w > 3000 && w < 8000) highWordCount++;
+  }
+  // Higher highWordCount = more aggressive map
+  const aggrFactor = Math.min(1.4, 1.0 + (highWordCount / 50000) * 0.4);
+
+  customMap = {
+    name: name,
+    sw: sw,
+    family: family,
+    size: size,
+    aggrFactor: aggrFactor,
+  };
+
+  mapLoaded = true;
+  statusEl.textContent = `✓ ${name} — ${family} SW:${sw} (×${aggrFactor.toFixed(2)} aggression)`;
+  statusEl.className = 'ok';
+  sbMap.textContent = name.substring(0,20);
+
+  // Apply map scaling to current car
+  applyCustomMap();
+}
+
+function readSW(data){
+  const CHUNK = 131072;
+  for(let start=0; start<data.length; start+=CHUNK){
+    const end = Math.min(start+CHUNK, data.length);
+    let asc='';
+    for(let i=start;i<end;i++){const c=data[i];asc+=(c>=32&&c<=126)?String.fromCharCode(c):' ';}
+    const m = asc.match(/\b(1037\d{6})\b/) || asc.match(/\b(0[0-9A-Z]{2}[A-Z]\d{6}[A-Z0-9]{0,2})\b/);
+    if(m) return m[1];
+  }
+  return 'Unknown';
+}
+
+function applyCustomMap(){
+  if(!customMap) return;
+  const f = customMap.aggrFactor;
+  // Scale torque curve and boost up by aggression factor
+  car = { ...CARS[document.getElementById('car-sel').value] };
+  car.tqCurve = car.tqCurve.map(v => Math.min(1.0, v * f));
+  car.boostCurve = car.boostCurve.map(v => Math.min(car.maxBoost * 1.1, v * f));
+  car.iqCurve = car.iqCurve.map(v => Math.min(80, v * f));
+  car.maxNm = Math.round(car.maxNm * f);
+  car.maxBhp = Math.round(car.maxBhp * f);
+  car.popcorn = f > 1.15; // popcorn if aggressive map
+  document.getElementById('sb-popcorn').style.color = car.popcorn ? 'var(--accent)' : 'var(--dim)';
+  document.getElementById('sb-popcorn').textContent = 'Popcorn: ' + (car.popcorn ? 'ON' : 'OFF');
+}
+
+// ═══════════════════════════════════════════════════════
+//  INTERPOLATION
+// ═══════════════════════════════════════════════════════
+function interp(pts, vals, x){
+  if(x <= pts[0]) return vals[0];
+  if(x >= pts[pts.length-1]) return vals[vals.length-1];
+  for(let i=0;i<pts.length-1;i++){
+    if(x >= pts[i] && x <= pts[i+1]){
+      const t = (x - pts[i]) / (pts[i+1] - pts[i]);
+      return vals[i] + t * (vals[i+1] - vals[i]);
+    }
+  }
+  return vals[vals.length-1];
+}
+
+// ═══════════════════════════════════════════════════════
+//  PHYSICS UPDATE
+// ═══════════════════════════════════════════════════════
+let lastT = 0;
+function update(ts){
+  const dt = Math.min((ts - lastT) / 1000, 0.05);
+  lastT = ts;
+
+  const thr = keys['KeyW'] ? 1.0 : (keys['Space'] ? 0.0 : throttle);
+  const brk = keys['KeyS'] ? 1.0 : 0.0;
+  throttle = thr;
+  brake = brk;
+
+  // Gear shifting
+  if(!limpMode){
+    if(keys['KeyE'] && !keys['_eHeld']){ shiftUp(); keys['_eHeld']=true; }
+    if(!keys['KeyE']) keys['_eHeld']=false;
+    if(keys['KeyQ'] && !keys['_qHeld']){ shiftDown(); keys['_qHeld']=true; }
+    if(!keys['KeyQ']) keys['_qHeld']=false;
+  }
+
+  // Target RPM from throttle
+  const idleRPM = car.idleRPM;
+  const limRPM = limpMode ? 2500 : car.redline;
+
+  if(gear === 0){
+    // Neutral — RPM follows throttle freely
+    targetRPM = idleRPM + throttle * (limRPM * 0.6 - idleRPM);
+  } else {
+    // In gear — RPM from wheel speed
+    const gRatio = car.gears[gear] * car.finalDrive;
+    const wheelRPM = (speed * 1000/60) / (Math.PI * car.tyreDia) * 60;
+    const engineRPM = wheelRPM * gRatio;
+    targetRPM = Math.max(idleRPM, engineRPM);
+
+    // Throttle accelerates
+    const rpmFromThrottle = idleRPM + throttle * (limRPM - idleRPM);
+    if(rpmFromThrottle > targetRPM) targetRPM = rpmFromThrottle;
+  }
+
+  // RPM slew
+  const rpmSlew = throttle > 0.1 ? 800 : 400;
+  rpm += (targetRPM - rpm) * Math.min(1, rpmSlew * dt / Math.abs(targetRPM - rpm + 1));
+  rpm = Math.max(idleRPM * 0.8, Math.min(limRPM + 200, rpm));
+
+  // Limiter
+  if(rpm >= limRPM && !limpMode){
+    rpm = limRPM;
+    flashLimiter();
+    if(car.popcorn) triggerPopcorn();
+  }
+
+  // Calculate torque from map
+  const tqNorm = interp(car.rpmPts, car.tqCurve, rpm);
+  const rawTorque = car.maxNm * tqNorm * (limpMode ? 0.4 : throttle);
+  torqueNm = rawTorque;
+
+  // Boost
+  const boostTarget = interp(car.rpmPts, car.boostCurve, rpm) * (limpMode ? 0.5 : throttle);
+  boost += (boostTarget - boost) * Math.min(1, 3 * dt);
+  boost = Math.max(100, boost);
+
+  // IQ
+  iq = interp(car.rpmPts, car.iqCurve, rpm) * (limpMode ? 0.4 : throttle);
+
+  // EGT
+  const egtTarget = 180 + throttle * (rpm/car.maxRPM) * (limpMode ? 400 : 650) + (boost > 2000 ? 80 : 0);
+  egt += (egtTarget - egt) * Math.min(1, 0.5 * dt);
+
+  // Speed
+  if(gear > 0){
+    const gRatio = car.gears[gear] * car.finalDrive;
+    const wheelCirc = Math.PI * car.tyreDia;
+    const force = torqueNm * gRatio / (car.tyreDia/2);
+    const dragF = speed * speed * 0.4;
+    const brakeF = brk * 15000;
+    const mass = 1350; // kg
+    const accel = (force - dragF - brakeF) / mass;
+    speed += accel * dt * 3.6;
+    speed = Math.max(0, Math.min(280, speed));
+
+    // Auto downshift if speed too low
+    if(speed < 5 && gear > 1) speed = 0;
+  } else {
+    speed = Math.max(0, speed - brk * 20 * dt - 2 * dt);
+  }
+
+  // Popcorn timer
+  if(popcornTimer > 0) popcornTimer -= dt;
+  else popcornActive = false;
+
+  // Smoke
+  updateSmoke(dt);
+
+  // Faults
+  updateFaults(dt);
+
+  // Dyno recording — record when in gear and throttle full
+  if(gear > 0 && throttle > 0.95 && !limpMode){
+    dynoRunning = true;
+    const power = torqueNm * rpm / 9550;
+    if(torqueNm > peakTorque){ peakTorque=torqueNm; peakTqRPM=Math.round(rpm); }
+    if(power > peakPower){ peakPower=power; peakPwRPM=Math.round(rpm); }
+    // Store point
+    dynoPoints.push({rpm: Math.round(rpm), tq: Math.round(torqueNm), pw: Math.round(power)});
+    if(dynoPoints.length > 2000) dynoPoints = dynoPoints.slice(-2000);
+  }
+
+  updateGauges();
+  drawDyno();
+  drawCar();
+  drawSmoke();
+
+  requestAnimationFrame(update);
+}
+
+// ═══════════════════════════════════════════════════════
+//  FAULT SYSTEM
+// ═══════════════════════════════════════════════════════
+function updateFaults(dt){
+  // Overboost
+  if(boost > car.maxBoost * 1.08 && !limpMode){
+    overboostTimer += dt;
+    if(overboostTimer > 1.5){
+      overboostCount++;
+      setFault('P0234','Turbo Overboost Condition','error');
+      if(overboostCount >= 2) triggerLimp('Overboost — turbo protection');
+    }
+  } else { overboostTimer = Math.max(0, overboostTimer - dt); }
+
+  // EGT
+  if(egt > 820){
+    setFault('EGT_HIGH','Exhaust Gas Temp Critical >820°C','warn');
+    if(egt > 900) triggerLimp('EGT Critical — engine protection');
+  } else { clearFault('EGT_HIGH'); }
+
+  // EGR — if EGR enabled in car def but high boost → EGR system conflict
+  if(car.egr && boost > 1800 && throttle > 0.8){
+    egrFaultTimer += dt;
+    if(egrFaultTimer > 3){
+      setFault('P0401','EGR Flow Insufficient','warn');
+    }
+  } else { egrFaultTimer = Math.max(0, egrFaultTimer - dt * 0.5); }
+
+  // DPF
+  if(car.dpf && smokeLevel > 0.6){
+    dpfFaultTimer += dt;
+    if(dpfFaultTimer > 5){
+      setFault('P2002','DPF Efficiency Below Threshold','warn');
+    }
+  } else { dpfFaultTimer = Math.max(0, dpfFaultTimer - dt * 0.3); }
+
+  // MAF — if IQ very high and boost not matching
+  if(iq > 68 && boost < car.maxBoost * 0.7 && throttle > 0.8){
+    mafFaultTimer += dt;
+    if(mafFaultTimer > 2){ setFault('P0101','MAF Sensor Performance','warn'); }
+  } else { mafFaultTimer = Math.max(0, mafFaultTimer - dt); if(mafFaultTimer <= 0) clearFault('P0101'); }
+
+  // Limp mode auto-clear on key R
+  if(keys['KeyR']){ limpMode=false; limpReason=''; faults={}; overboostCount=0; renderFaults(); document.getElementById('limp-indicator').style.display='none'; document.getElementById('gear-display').classList.remove('limp'); }
+
+  // Update smoke based on IQ vs boost ratio
+  const iqBoostRatio = iq / Math.max(1, boost / 100);
+  if(iqBoostRatio > 1.1 && throttle > 0.3){
+    smokeLevel = Math.min(1, smokeLevel + dt * 0.4);
+    smokeColor = 'black';
+  } else if(egt > 750 && throttle < 0.1){
+    smokeLevel = Math.min(0.5, smokeLevel + dt * 0.1);
+    smokeColor = 'white';
+  } else {
+    smokeLevel = Math.max(0, smokeLevel - dt * 0.3);
+  }
+}
+
+function setFault(code, desc, type){
+  if(faults[code]) return;
+  faults[code] = {code, desc, type};
+  renderFaults();
+}
+function clearFault(code){
+  if(!faults[code]) return;
+  delete faults[code];
+  renderFaults();
+}
+function renderFaults(){
+  const panel = document.getElementById('fault-panel');
+  const noF = document.getElementById('no-faults');
+  const keys = Object.keys(faults);
+  if(keys.length === 0){
+    noF.style.display='';
+    // Clear old fault items
+    [...panel.querySelectorAll('.fault-item')].forEach(e=>e.remove());
+    return;
+  }
+  noF.style.display='none';
+  [...panel.querySelectorAll('.fault-item')].forEach(e=>e.remove());
+  for(const k of keys){
+    const f = faults[k];
+    const div = document.createElement('div');
+    div.className = 'fault-item ' + (f.type==='error'?'fault-active':'fault-warn');
+    div.textContent = f.code + ' — ' + f.desc;
+    panel.appendChild(div);
+  }
+}
+function triggerLimp(reason){
+  if(limpMode) return;
+  limpMode = true;
+  limpReason = reason;
+  setFault('LIMP','LIMP MODE: '+reason,'error');
+  document.getElementById('limp-indicator').style.display='';
+  document.getElementById('gear-display').classList.add('limp');
+  gear = Math.min(gear, 3);
+}
+
+// ═══════════════════════════════════════════════════════
+//  POPCORN LIMITER
+// ═══════════════════════════════════════════════════════
+let popAudio = null;
+
+function triggerPopcorn(){
+  if(popcornTimer > 0) return;
+  popcornActive = true;
+  popcornTimer = 0.15 + Math.random() * 0.1;
+  flashLimiter(true);
+  // Audio pop via oscillator
+  playPop();
+  // Black smoke burst on overrun
+  for(let i=0;i<8;i++) spawnSmoke('black', 0.8);
+}
+
+function playPop(){
+  try {
+    if(!window._actx) window._actx = new (window.AudioContext||window.webkitAudioContext)();
+    const ctx = window._actx;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.setValueAtTime(80 + Math.random()*40, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(30, ctx.currentTime + 0.08);
+    g.gain.setValueAtTime(0.6, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+    o.start(ctx.currentTime);
+    o.stop(ctx.currentTime + 0.12);
+  } catch(e){}
+}
+
+function playEngineSound(){
+  // Persistent engine drone via oscillator
+  try {
+    if(!window._actx) window._actx = new (window.AudioContext||window.webkitAudioContext)();
+    if(window._engNode) return; // already running
+    const ctx = window._actx;
+    const o = ctx.createOscillator();
+    const o2 = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sawtooth';
+    o2.type = 'square';
+    o.connect(g); o2.connect(g); g.connect(ctx.destination);
+    g.gain.setValueAtTime(0.08, ctx.currentTime);
+    o.start(); o2.start();
+    window._engNode = {o, o2, g};
+  } catch(e){}
+}
+
+function updateEngineSound(){
+  if(!window._engNode) return;
+  try {
+    const ctx = window._actx;
+    const freq = (rpm / 60) * 2; // fundamental
+    window._engNode.o.frequency.setTargetAtTime(freq, ctx.currentTime, 0.05);
+    window._engNode.o2.frequency.setTargetAtTime(freq * 0.5, ctx.currentTime, 0.05);
+    const vol = 0.03 + throttle * 0.12 + (popcornActive ? 0.3 : 0);
+    window._engNode.g.gain.setTargetAtTime(vol, ctx.currentTime, 0.05);
+  } catch(e){}
+}
+
+// ═══════════════════════════════════════════════════════
+//  SMOKE PARTICLES
+// ═══════════════════════════════════════════════════════
+function spawnSmoke(color, alpha){
+  const carC = document.getElementById('car-canvas');
+  smokeParticles.push({
+    x: carC.width * 0.12,
+    y: carC.height * 0.72,
+    vx: -0.5 - Math.random() * 1.5,
+    vy: -0.5 - Math.random() * 1.0,
+    r: 4 + Math.random() * 8,
+    alpha: alpha || smokeLevel * 0.7,
+    color: color || smokeColor,
+    life: 1.0,
+  });
+}
+
+function updateSmoke(dt){
+  // Spawn particles based on smoke level
+  if(smokeLevel > 0.1 && Math.random() < smokeLevel * 0.4){
+    spawnSmoke();
+  }
+  // Update particles
+  smokeParticles = smokeParticles.filter(p => p.life > 0);
+  for(const p of smokeParticles){
+    p.x += p.vx;
+    p.y += p.vy;
+    p.r += 0.3;
+    p.life -= 0.02 + (1-smokeLevel)*0.03;
+    p.alpha = p.life * 0.5;
+  }
+}
+
+function drawSmoke(){
+  const c = document.getElementById('car-canvas');
+  // Smoke is drawn in drawCar on the car canvas
+}
+
+// ═══════════════════════════════════════════════════════
+//  GEAR SHIFT
+// ═══════════════════════════════════════════════════════
+function shiftUp(){
+  if(gear < car.gears.length-1){
+    gear++;
+    updateGearDisplay();
+  }
+}
+function shiftDown(){
+  if(gear > 0){
+    gear--;
+    updateGearDisplay();
+  }
+}
+function updateGearDisplay(){
+  const el = document.getElementById('gear-display');
+  if(limpMode){ el.textContent='LIMP'; return; }
+  el.textContent = gear === 0 ? 'N' : gear.toString();
+  el.className = gear===0 ? 'neutral' : '';
+}
+
+// ═══════════════════════════════════════════════════════
+//  LIMITER FLASH
+// ═══════════════════════════════════════════════════════
+function flashLimiter(pop){
+  const el = document.getElementById('limiter-flash');
+  el.style.opacity = pop ? '0.4' : '0.2';
+  el.style.background = pop ? 'rgba(255,100,0,0.25)' : 'rgba(255,51,68,0.15)';
+  setTimeout(()=>{ el.style.opacity='0'; }, pop?100:60);
+}
+
+// ═══════════════════════════════════════════════════════
+//  GAUGES
+// ═══════════════════════════════════════════════════════
+function updateGauges(){
+  const rpmPct = (rpm / (car.maxRPM * 1.05)) * 100;
+  const boostPct = (boost / (car.maxBoost * 1.1)) * 100;
+  const tqPct = (torqueNm / (car.maxNm * 1.1)) * 100;
+  const egtPct = ((egt - 100) / 900) * 100;
+  const speedPct = (speed / 260) * 100;
+  const iqPct = (iq / 80) * 100;
+
+  document.getElementById('g-rpm').textContent = Math.round(rpm);
+  document.getElementById('g-boost').textContent = Math.round(boost);
+  document.getElementById('g-torque').textContent = Math.round(torqueNm);
+  document.getElementById('g-egt').textContent = Math.round(egt);
+  document.getElementById('g-speed').textContent = Math.round(speed);
+  document.getElementById('g-iq').textContent = iq.toFixed(1);
+
+  document.getElementById('gb-rpm').style.width = Math.min(100,rpmPct)+'%';
+  document.getElementById('gb-boost').style.width = Math.min(100,boostPct)+'%';
+  document.getElementById('gb-torque').style.width = Math.min(100,tqPct)+'%';
+  document.getElementById('gb-egt').style.width = Math.min(100,egtPct)+'%';
+  document.getElementById('gb-speed').style.width = Math.min(100,speedPct)+'%';
+  document.getElementById('gb-iq').style.width = Math.min(100,iqPct)+'%';
+
+  // Colour RPM gauge red near redline
+  const rpmColor = rpm > car.redline*0.9 ? 'var(--red)' : rpm > car.redline*0.75 ? 'var(--amber)' : 'var(--accent)';
+  document.getElementById('g-rpm').style.color = rpmColor;
+  document.getElementById('gb-rpm').style.background = rpmColor;
+
+  // EGT color
+  const egtColor = egt > 800 ? 'var(--red)' : egt > 650 ? 'var(--amber)' : 'var(--green)';
+  document.getElementById('g-egt').style.color = egtColor;
+  document.getElementById('gb-egt').style.background = egtColor;
+
+  // Status bar mode
+  document.getElementById('sb-mode').textContent = limpMode ? 'LIMP' : throttle > 0.5 ? 'Full Power' : throttle > 0.1 ? 'Part Load' : 'Idle';
+
+  updateEngineSound();
+}
+
+// ═══════════════════════════════════════════════════════
+//  DYNO GRAPH
+// ═══════════════════════════════════════════════════════
+function drawDyno(){
+  const canvas = document.getElementById('dyno-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  ctx.fillStyle = '#080810';
+  ctx.fillRect(0,0,W,H);
+
+  // Grid
+  ctx.strokeStyle = '#1a1a2a';
+  ctx.lineWidth = 1;
+  const rpmMin=500, rpmMax=car.maxRPM+200;
+  const tqMax=car.maxNm*1.2, pwMax=(car.maxBhp*0.8)*1.2;
+
+  // Vertical grid lines (RPM)
+  for(let r=1000;r<=rpmMax;r+=500){
+    const x = padL + (r-rpmMin)/(rpmMax-rpmMin)*(W-padL-padR);
+    ctx.beginPath(); ctx.moveTo(x,padT); ctx.lineTo(x,H-padB); ctx.stroke();
+    ctx.fillStyle='#333355'; ctx.font='9px Courier New'; ctx.textAlign='center';
+    ctx.fillText(r,x,H-padB+12);
+  }
+  // Horizontal grid
+  const padL=50,padR=20,padT=20,padB=30;
+  for(let t=0;t<=tqMax;t+=50){
+    const y = H-padB - t/tqMax*(H-padT-padB);
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke();
+    ctx.fillStyle='#333355'; ctx.font='9px Courier New'; ctx.textAlign='right';
+    ctx.fillText(Math.round(t),padL-4,y+3);
+  }
+
+  if(dynoPoints.length < 2){
+    ctx.fillStyle='#2a2a4a'; ctx.font='12px Courier New'; ctx.textAlign='center';
+    ctx.fillText('Put it in gear → W to throttle → build revs for dyno trace',W/2,H/2);
+    return;
+  }
+
+  // Sort and deduplicate by RPM
+  const sorted = [...dynoPoints].sort((a,b)=>a.rpm-b.rpm);
+
+  // Draw power curve (PS)
+  ctx.beginPath(); ctx.strokeStyle='#ff4455'; ctx.lineWidth=2;
+  for(let i=0;i<sorted.length;i++){
+    const d=sorted[i];
+    const x = padL+(d.rpm-rpmMin)/(rpmMax-rpmMin)*(W-padL-padR);
+    const y = H-padB - (d.pw/pwMax)*(H-padT-padB);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+
+  // Draw torque curve
+  ctx.beginPath(); ctx.strokeStyle='#4499ff'; ctx.lineWidth=2;
+  for(let i=0;i<sorted.length;i++){
+    const d=sorted[i];
+    const x = padL+(d.rpm-rpmMin)/(rpmMax-rpmMin)*(W-padL-padR);
+    const y = H-padB - (d.tq/tqMax)*(H-padT-padB);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+
+  // Live dot
+  if(throttle>0.5 && gear>0){
+    const lx=padL+(rpm-rpmMin)/(rpmMax-rpmMin)*(W-padL-padR);
+    const ly=H-padB-(torqueNm/tqMax)*(H-padT-padB);
+    ctx.beginPath(); ctx.arc(lx,ly,4,0,Math.PI*2);
+    ctx.fillStyle='#ffffff'; ctx.fill();
+  }
+
+  // Legend
+  ctx.font='10px Courier New'; ctx.textAlign='left';
+  ctx.fillStyle='#4499ff'; ctx.fillText('— Torque (Nm)',padL,padT+10);
+  ctx.fillStyle='#ff4455'; ctx.fillText('— Power (PS)',padL+120,padT+10);
+
+  // Peak labels
+  if(peakTorque>0){
+    document.getElementById('dyno-peak').textContent=
+      `Peak: ${Math.round(peakTorque)} Nm @ ${peakTqRPM} rpm  |  ${Math.round(peakPower)} PS @ ${peakPwRPM} rpm`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  CAR DRAWING
+// ═══════════════════════════════════════════════════════
+function drawCar(){
+  const canvas = document.getElementById('car-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#0d0d14';
+  ctx.fillRect(0,0,W,H);
+
+  // Road
+  ctx.fillStyle='#1a1a22';
+  ctx.fillRect(0,H*0.75,W,H*0.25);
+  ctx.fillStyle='#252530';
+  ctx.fillRect(0,H*0.75,W,2);
+
+  // Animated road lines
+  const lineOff = (Date.now()/20 * (speed/50)) % 60;
+  ctx.fillStyle='#333344';
+  for(let lx=-60+lineOff;lx<W;lx+=60){
+    ctx.fillRect(lx,H*0.84,40,3);
+  }
+
+  // Draw car body (hatchback silhouette)
+  const cx = W*0.5, cy = H*0.65;
+  const scale = Math.min(W,H) * 0.0025;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+
+  // Shadow
+  ctx.fillStyle='rgba(0,0,0,0.4)';
+  ctx.beginPath();
+  ctx.ellipse(0,38,65,8,0,0,Math.PI*2);
+  ctx.fill();
+
+  // Body
+  ctx.fillStyle = car.color;
+  ctx.beginPath();
+  ctx.moveTo(-65,30);
+  ctx.lineTo(-65,-5);
+  ctx.quadraticCurveTo(-60,-20,-35,-30);
+  ctx.lineTo(-10,-35);
+  ctx.quadraticCurveTo(10,-42,30,-38);
+  ctx.lineTo(55,-20);
+  ctx.quadraticCurveTo(65,-10,65,10);
+  ctx.lineTo(65,30);
+  ctx.closePath();
+  ctx.fill();
+
+  // Roof
+  ctx.fillStyle = adjustColor(car.color, -40);
+  ctx.beginPath();
+  ctx.moveTo(-35,-30);
+  ctx.lineTo(-10,-35);
+  ctx.quadraticCurveTo(10,-42,30,-38);
+  ctx.lineTo(55,-20);
+  ctx.lineTo(-35,-5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Windows
+  ctx.fillStyle='rgba(100,180,220,0.3)';
+  ctx.beginPath();
+  ctx.moveTo(-28,-28); ctx.lineTo(-8,-33); ctx.lineTo(-8,-8); ctx.lineTo(-28,-8); ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-5,-33); ctx.lineTo(28,-36); ctx.lineTo(50,-20); ctx.lineTo(-5,-10); ctx.closePath();
+  ctx.fill();
+
+  // Wheels
+  drawWheel(ctx, -40, 30, 14);
+  drawWheel(ctx, 40, 30, 14);
+
+  // Exhaust smoke
+  ctx.restore();
+
+  // Smoke particles on car canvas
+  for(const p of smokeParticles){
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+    const col = p.color==='black' ? `rgba(20,20,20,${p.alpha})` : `rgba(220,220,220,${p.alpha})`;
+    ctx.fillStyle=col;
+    ctx.fill();
+  }
+
+  // Popcorn flash at exhaust
+  if(popcornActive){
+    const ex = W*0.1, ey = H*0.7;
+    const grad = ctx.createRadialGradient(ex,ey,0,ex,ey,20);
+    grad.addColorStop(0,'rgba(255,120,0,0.8)');
+    grad.addColorStop(1,'rgba(255,0,0,0)');
+    ctx.beginPath();
+    ctx.arc(ex,ey,20+Math.random()*10,0,Math.PI*2);
+    ctx.fillStyle=grad;
+    ctx.fill();
+  }
+
+  // RPM rev counter arc
+  drawRevCounter(ctx, W-55, H*0.22, 40);
+}
+
+function drawWheel(ctx, x, y, r){
+  // Tyre
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fillStyle='#111'; ctx.fill();
+  ctx.strokeStyle='#333'; ctx.lineWidth=2; ctx.stroke();
+  // Rim
+  ctx.beginPath(); ctx.arc(x,y,r*0.6,0,Math.PI*2);
+  ctx.fillStyle='#555'; ctx.fill();
+  // Spokes (rotating)
+  const angle = (Date.now()/50 * (speed/30)) % (Math.PI*2);
+  ctx.strokeStyle='#888'; ctx.lineWidth=1.5;
+  for(let i=0;i<5;i++){
+    const a = angle + i*(Math.PI*2/5);
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.lineTo(x+Math.cos(a)*r*0.55, y+Math.sin(a)*r*0.55);
+    ctx.stroke();
+  }
+}
+
+function drawRevCounter(ctx, cx, cy, r){
+  // Background arc
+  ctx.beginPath(); ctx.arc(cx,cy,r,Math.PI*0.75,Math.PI*0.25,false);
+  ctx.strokeStyle='#1a1a2a'; ctx.lineWidth=6; ctx.stroke();
+
+  // RPM fill
+  const rpmFrac = Math.min(1, rpm / car.maxRPM);
+  const startA = Math.PI*0.75;
+  const endA = startA + rpmFrac*(Math.PI*1.5);
+  const color = rpm > car.redline*0.9 ? '#ff3344' : rpm > car.redline*0.75 ? '#ffaa00' : '#00d4ff';
+  ctx.beginPath(); ctx.arc(cx,cy,r,startA,endA,false);
+  ctx.strokeStyle=color; ctx.lineWidth=6; ctx.stroke();
+
+  // RPM text
+  ctx.fillStyle=color; ctx.font='bold 9px Courier New'; ctx.textAlign='center';
+  ctx.fillText(Math.round(rpm/100)/10+'k',cx,cy+3);
+  ctx.fillStyle='#555'; ctx.font='7px Courier New';
+  ctx.fillText('RPM',cx,cy+12);
+}
+
+function adjustColor(hex, amount){
+  const r = Math.max(0,Math.min(255,parseInt(hex.slice(1,3),16)+amount));
+  const g = Math.max(0,Math.min(255,parseInt(hex.slice(3,5),16)+amount));
+  const b = Math.max(0,Math.min(255,parseInt(hex.slice(5,7),16)+amount));
+  return `rgb(${r},${g},${b})`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  CAR SELECT
+// ═══════════════════════════════════════════════════════
+function selectCar(){
+  const key = document.getElementById('car-sel').value;
+  car = { ...CARS[key] };
+  if(customMap) applyCustomMap();
+  rpm = car.idleRPM; speed=0; gear=0; limpMode=false; faults={};
+  dynoPoints=[]; peakTorque=0; peakPower=0;
+  document.getElementById('sb-car').textContent = car.name;
+  document.getElementById('sb-popcorn').textContent = 'Popcorn: ' + (car.popcorn?'ON':'OFF');
+  renderFaults(); updateGearDisplay();
+}
+
+// ═══════════════════════════════════════════════════════
+//  KEYBOARD
+// ═══════════════════════════════════════════════════════
+window.addEventListener('keydown', e=>{
+  keys[e.code]=true;
+  if(e.code==='KeyR'){ dynoPoints=[]; peakTorque=0; peakPower=0; }
+  if(['KeyW','KeyS','Space','ArrowUp','ArrowDown'].includes(e.code)) e.preventDefault();
+  // Start audio on first keypress
+  playEngineSound();
+});
+window.addEventListener('keyup', e=>{ keys[e.code]=false; });
+
+// ═══════════════════════════════════════════════════════
+//  RESIZE
+// ═══════════════════════════════════════════════════════
+function resize(){
+  const dynoWrap = document.getElementById('dyno-wrap');
+  const dynoC = document.getElementById('dyno-canvas');
+  dynoC.width = dynoWrap.clientWidth;
+  dynoC.height = dynoWrap.clientHeight - 24;
+
+  const carC = document.getElementById('car-canvas');
+  const carV = document.getElementById('car-view');
+  carC.width = carV.clientWidth;
+  carC.height = carV.clientHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+selectCar();
+lastT = performance.now();
+requestAnimationFrame(update);
+</script>
+</body>
+</html>
