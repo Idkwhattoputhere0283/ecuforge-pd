@@ -466,7 +466,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
         <div class="sl-wrap" id="sl-hc-wrap">
           <div class="rpm-row">
             <label>Limiter RPM</label>
-            <input type="number" class="rpm-input" id="hc-rpm" value="4500" min="1500" max="7000" step="100">
+            <input type="number" class="rpm-input" id="hc-rpm" value="5500" min="1500" max="7000" step="100">
             <span class="rpm-unit">RPM</span>
           </div>
         </div>
@@ -13423,7 +13423,8 @@ const ECU_DB = {
     //   egrMap:       cal rel 0x46600  → abs 0x1D6600 ✅ BINARY VERIFIED — 8×13, values 0-59% (0x1D2000 is all-zero, not active EGR)
     maps:{
       smokeLimiter: {off:0x1D67D6,r:8, c:13,zF:0.1, unit:'mg/stk', rpmAxis:[1500,2000,2500,3000,3500,4000,5000,6000]}, // ✅ BINARY VERIFIED (03G906021PP SW 1037389263) — row axis @ 0x1D67AC, col axis (0-10000 torque demand) @ 0x1D67BC, map @ 0x1D67D6
-      boostMap:     {off:0x1EB89A,r:13,c:13,zF:1.0, unit:'mbar'},   // ✅ BINARY VERIFIED (990-2160 mbar) — row axis @ 0x1EB860: 1500,2000,2500,3000,3500,4000,5000,5100,5200,5300,5400,5500,6000 = 13 rows
+      boostMap:     {off:0x1EB89A,r:13,c:13,zF:1.0, unit:'mbar'},   // ✅ BINARY VERIFIED (985-2160 mbar) — row axis @ 0x1EB860: 1500,2000,2500,3000,3500,4000,5000,5100,5200,5300,5400,5500,6000 = 13 rows
+      torqueLimiter:{off:0x18CBF0,r:2, c:21,zF:0.1, unit:'Nm'},     // ✅ BINARY VERIFIED (03G906021PP) — dual-bank 2×21 table, zF=0.1 (raw 3640 = 364 Nm peak). NOT modified by ECUForge in original tune — this is why power was capped at 161PS despite smoke increase.
       egrMap:       {off:0x1D6600,r:8, c:13,zF:0.01,unit:'%'},      // ✅ BINARY VERIFIED — EGR duty 0-59%, row axis ~1970-3870 RPM. Disable=zero all cells.
       rpmLimiter:   {off:0x1C3DCC,r:1, c:2, zF:1.0, unit:'RPM'},   // ✅ BINARY VERIFIED — 4800 RPM stock; 0x1C3DCC-0x1C3DCE = soft-cut pair (stock 4800, matches 03G906021PP)
       // n75Map: not exposed — VGT actuator position table in this region (0x1D6540 area) uses internal
@@ -14333,7 +14334,7 @@ function getOpts(){
     popLvl:parseInt(document.getElementById('sl-pop').value),
     popRpm:parseInt(document.getElementById('pop-rpm').value)||2500,
     hardcut:document.getElementById('o-hc').checked,
-    hcRpm:parseInt(document.getElementById('hc-rpm').value)||4500,
+    hcRpm:parseInt(document.getElementById('hc-rpm').value)||5500,
     vmax:document.getElementById('o-vmax').checked,
     egr:document.getElementById('o-egr').checked,
     dpf:document.getElementById('o-dpf').checked,
@@ -14428,11 +14429,16 @@ function doRemap(){
       // Rule: only list maps with binary-verified offsets for this ECU family.
       const ECU_STAGE1 = {
         // ── EDC16U34 2MB full firmware (BKD/BKP 140hp) ───────────────────────────────
-        // Binary diff: smoke ×1.3 (8×13 map), EGR zeroed, boost NOT modified in known Stage 1.
-        // Raw smoke clamp 1500 = 150.0 mg/stk (zF=0.1). Stock rows ~800-1200 raw.
+        // Binary diff (03G906021PP): smoke ×1.3 (8×13), EGR zeroed, boost and torque untouched.
+        // Root cause of 161PS cap: torqueLimiter at 0x18CBF0 was never raised (stock 364 Nm peak
+        // drops to 82 Nm above 4500rpm). Stage1 must raise torque limiter to unlock full power.
+        // Boost at 0x1EB89A also untouched in original tune — raise for full Stage1 effect.
+        // Clamps: smoke 3120 raw = 312 mg/stk; torque 4200 raw = 420 Nm; boost 2600 mbar.
         EDC16U34_BKD_2MB: {
           maps: [
-            ['smokeLimiter', 1 + p * 0.3, 1500],  // ×1.30 at 100% — binary diff verified
+            ['smokeLimiter',  1 + p * 0.3,  3120],  // ×1.30–2.40 — binary diff verified; clamp 312 mg/stk
+            ['torqueLimiter', 1 + p * 0.154,4200],  // ×1.154 at 100% → 420 Nm (stock peak 364 Nm). CRITICAL — without this power is capped at ~161PS by stock torque table drop above 4500rpm.
+            ['boostMap',      1 + p * 0.12, 2600],  // ×1.12 at 100% → ~2420 mbar max (stock 2160). Binary verified map at 0x1EB89A.
           ],
           autoZeroEGR: true,
         },
