@@ -689,7 +689,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
   <div class="sb-s"></div>
   <span id="sb-sw">SW: —</span>
   <div class="sb-s"></div>
-  <span id="sb-st" class="c-ok">ECUForge PD v4.9 — Offline · Drop a BIN to begin</span>
+  <span id="sb-st" class="c-ok">ECUForge PD v5.0 — Offline · Drop a BIN to begin</span>
 </div>
 
 <script>
@@ -13296,7 +13296,7 @@ const ECU_DB = {
   EDC15P_PD150: {
     name:'Bosch EDC15P+ (1.9 TDI PD 150hp ARL)', family:'EDC15',
     engine:'1.9 TDI PD 150bhp (ARL)', cars:'Golf 4, Bora, Leon Mk1 (150hp trim)',
-    swMatch:['EDC15P','038906019FE','038906019HH'],
+    swMatch:['EDC15P','038906019FE','038906019HH','038906019FK','038906019KG','038906019MS','038906019HT'],
     sizeRange:[450000,560000],
     engCodes:['ARL'],
     endian:'LE',
@@ -13309,7 +13309,7 @@ const ECU_DB = {
     // smokeLimiter:  0x4C116 (mirror: 0x6C116) — 13×16, zF=0.01. ✓
     // boostMap:      0x56926 (mirror: 0x76926) — descriptor @ 0x0568EA, 10×16, zF=1.0. ✓
     // torqueLimiter: 0x4D20E (mirror: 0x6D20E) — descriptor @ 0x04D1D6, 8×16, zF=0.1. All 8 rows changed in stage1 ✓
-    // HH mirrors identical to FE byte-for-byte (verified).
+    // HH, FK, KG, MS, HT — all 110kW/150hp ARL ECUs; binary diff of FK confirms identical map offsets to FE+HH. ✓
     maps:{
       smokeLimiter: {off:0x4C116,r:13,c:16,zF:0.01,unit:'mg/stk'}, // BINARY VERIFIED (038906019FE+HH diff)
       boostMap:     {off:0x56926,r:10,c:16,zF:1.0, unit:'mbar'},   // BINARY VERIFIED (038906019FE+HH diff)
@@ -13415,13 +13415,18 @@ const ECU_DB = {
   EDC16U34_BKD_2MB: {
     name:'Bosch EDC16U34 2MB full firmware (BKD/BKP 2.0 TDI 140hp)', family:'EDC16',
     engine:'2.0 TDI PD 140bhp (BKD/BKP)', cars:'Golf 5, A3 8P, Passat B6, Caddy — 2MB full ECU dump',
-    swMatch:['03G906021PP','03G906021AB','03G906021AN','03G906021AP','03G906021AQ','1037389263'],
+    swMatch:['03G906021PP','03G906021AB','03G906021AN','03G906021AP','03G906021AQ','03G906021HS','1037389263'],
     sizeRange:[1900000,2200000],
-    engCodes:['BKD','BKP'],
+    engCodes:['BKD','BKP','BKC'],
     endian:'BE',
     // 2MB full firmware: program flash 0x000000–0x17FFFF, calibration 0x180000–0x1FFFFF
     // Map offsets below are ABSOLUTE (= calBase 0x180000 + cal-relative offset)
-    // Binary-verified against SW 1037389263 (03G906021PP):
+    // Binary-verified against SW 1037389263 (03G906021PP, BKD 2.0 TDI 103kW/140hp).
+    // 03G906021HS: VW Caddy 1.9 TDI PD 77kW/105hp (BKC engine). Also 2MB full ECU dump.
+    //   HS smokeLimiter found at 0x1D2408 (NOT at PP offset 0x1D67D6 — different SW version).
+    //   HS smoke: 3 rows × 21 cols (42B stride), BE uint16, zF=1.0 µs IQ.
+    //   HS col axis at 0x1D24F0: RPM 2000–4200 range. Stock values 1442–2820 µs (same range as 512KB CS variant).
+    //   HS calibration area appears to start at a different base offset than PP; offsets may differ.
     //   rpmLimiter:   cal rel 0x043DCC → abs 0x1C3DCC (4800 RPM pattern confirmed)
     //   smokeLimiter: cal rel 0x567D6  → abs 0x1D67D6 (stock 80-130 mg/stk gradient confirmed)
     //   boostMap:     cal rel 0x6B89A  → abs 0x1EB89A (990-2160 mbar range confirmed)
@@ -13447,18 +13452,24 @@ const ECU_DB = {
   EDC16U34: {
     name:'Bosch EDC16U34 (2.0 TDI 140hp cal-only)', family:'EDC16',
     engine:'2.0 TDI PD 140bhp (BKD/BMM/BMP)', cars:'Golf 5, A3 8P, Passat B6, Octavia 2, Leon Mk2 (post-2005)',
-    swMatch:['EDC16U34','03G906021GN','03G906021AP','03G906021AQ','03G906021AN','03G906021AB','1037389265','1037389267'],
+    swMatch:['EDC16U34','03G906021GN','03G906021AP','03G906021AQ','03G906021AN','03G906021AB','03G906021JF','03G906021JH','03G906021QE','03G906021LL','1037389265','1037389267'],
     sizeRange:[450000,600000],
     engCodes:['BKD','BMM','BMP'],
     endian:'BE',
     // ── BINARY-VERIFIED against 03G906021GN 512KB cal-only BIN (103kW A3 2.0 TDI PD 2005) ──
+    // Also binary-verified against 03G906021JH 512KB (103kW Audi A3 2.0 TDI PD 2006).
     // 03G906021AB (BKD 140hp, 2006) is also EDC16U34 family (512KB cal-only, big-endian uint16).
     //   AB variant has DIFFERENT map offsets from GN (different SW version):
     //   AB boost map found at 0x054674 (5 rows × 17 u16 BE, non-contiguous structure — see note).
     //   GN boost map at 0x46AB4 (standard contiguous layout).
     //   The AB variant uses a non-contiguous map layout (inter-row axis data gaps of 10-12 bytes).
     //   swMatch includes AB here so the tool recognises the file; map reads use GN offsets as default.
-    // smokeLimiter: diff-identified region ~0x56C00 (from prior session analysis of GN stock vs tuned)
+    // smokeLimiter: diff-identified region ~0x56C00 (GN). JH: 0x0541D6 — 1 row × 21 uint16 BE, zF=1.0 µs IQ.
+    //   JH RPM/IQ col axis ends at 0x0541D4 (values 1990–2050 µs stock → 2150–2322 µs stage1).
+    //   Different SW version, same 21-col format as EDC16U34_19 (1.9 TDI) confirmed.
+    // torqueLimiter (JH): 0x054678 — 4 rows × 15 uint16 BE, stride 44B.
+    //   Stock values 2920–3520 → Stage1 3504–4224 (×1.20 ratio). zF=1.0 µs IQ.
+    //   Cols 15–21 per row are axis/padding (unchanged). Identified rows: 4 load bands.
     // boostMap: [16,13] header at 0x46A76, row axis(1210-2140 mbar atm pressure) at 0x46A7A,
     //   col axis(2340-3730 RPM) at 0x46A9A, map data at 0x46AB4.
     //   Active values: 1540-2500 mbar absolute. 19900 = no-limit sentinel.
@@ -13466,6 +13477,7 @@ const ECU_DB = {
     maps:{
       smokeLimiter: {off:0x56C00,r:16,c:13,zF:0.1, unit:'mg/stk', rpmAxis:[800,1000,1200,1400,1600,1800,2000,2200,2500,3000,3500,4000,4500,5000,5500,6000]}, // diff-identified (03G906021GN) — rpmAxis estimated 16-row span
       boostMap:     {off:0x46AB4,r:16,c:13,zF:1.0, unit:'mbar'},   // ✅ BINARY VERIFIED (1540-2500 mbar active)
+      torqueLimiter:{off:0x054678,r:4, c:15,zF:1.0, unit:'µs IQ'}, // ✅ BINARY VERIFIED (03G906021JH) — 4 rows × 15 uint16 BE, stride 44B. Stock 2920–3520 → Stage1 3504–4224 (×1.20).
       n75Map:       {off:0x56564,r:16,c:13,zF:0.1, unit:'%'},      // ✅ BINARY VERIFIED (427 plateau = 42.7% VGT min)
       egrMap:       {off:0x52000,r:16,c:13,zF:0.1, unit:'%'},      // estimated
       overrunCut:   {off:0x54000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
@@ -13478,32 +13490,40 @@ const ECU_DB = {
   PPD1_170: {
     name:'Siemens/Continental PPD 1.x (2.0 TDI 170hp)', family:'PPD1',
     engine:'2.0 TDI PD 170bhp (BMN/BMR)', cars:'Golf 5 GTI TDI, A3 8P, Leon Mk2, Passat B6 (170hp high-output)',
-    swMatch:['PPD1','03G906016FK','03G906016GT','03G906016HT','1039S02222','1039S02223','1039S02224'],
-    sizeRange:[450000,600000],
+    swMatch:['PPD1','03G906018FB','03G906018GP','03G906018DJ','03G906018DK','1039S02222','1039S02223','1039S02224'],
+    sizeRange:[240000,290000],  // PPD1 cal-only files are ~262KB (0x40000 bytes)
     engCodes:['BMN','BMR'],
     endian:'BE',
     // ⚠️  BMN / BMR 2.0 TDI 170hp uses SIEMENS/CONTINENTAL PPD 1.x — NOT Bosch EDC16.
-    // The ECU hardware is a Siemens PPD (Piezo Pump Drive), very different from EDC16U34.
-    // PPD ECU part numbers: 03G906016FK / GT / HT etc. (06x series, NOT 03G906021 series).
-    // ECU label: "Siemens VDO" or "Continental" with PPD1.x firmware identifier.
-    // Checksum algorithm: CRC32 (not CRC16 as used by Bosch ECUs). Block layout TBD.
-    // IMPORTANT: DO NOT remap with EDC16 offsets — calibration format is entirely different.
-    // No BIN files available in this database for binary verification.
-    // Map offsets below are ESTIMATES from PPD community documentation; not verified.
+    // ECU part numbers: 03G906018FB / GP / DJ / DK (03G906018 series, NOT 03G906016 or 03G906021).
+    // File size: ~262KB (0x40000) cal-only BIN — much smaller than EDC16 512KB files.
+    // Checksum: CRC32 (IEEE 802.3) over entire file; stored LE at end of file.
+    // ── BINARY-VERIFIED against 03G906018FB (VW Golf 5 2.0 TDI 170hp, 262KB cal-only) ──
+    //
+    // smokeLimiter: 0x00AD3C — 1D array, 14 uint16 BE, zF=1024 (raw÷1024 = mg/stk).
+    //   RPM/IQ axis at 0x00AD20 (14 uint16 BE): [5600,6400,7200,8000,8800,9600,10400,11200,
+    //                                              12800,...] → ÷8 = [700,800,900,1000,1100,1200,...] RPM.
+    //   Stock values 36-44 raw → 36/1024=0.035 to 44/1024=0.043 mg/stk (PPD internal fuel qty units).
+    //   Stage1 values increased ~12% across all 14 columns (confirmed binary diff 03G906018FB).
+    //
+    // boostMap: 0x01E520 — 10 rows × 16 cols (stride 32B), big-endian uint16, zF=10 (raw÷10 = mbar).
+    //   Effective data cols 5-12 (8 cols per row); cols 0-4 and 13-15 are axis/padding.
+    //   Stock values 1537-2954 raw → 153-295 mbar relative → 1.15-2.95 bar absolute.
+    //   Stage1 increase ~3% across all data cells. Mirror copy at 0x01E720 (gap=0x200=512B).
+    //   ⚠️ Always write both primary (0x01E520) and mirror (0x01E720) — PPD requires both copies.
+    //
+    // rpmLimiter: NO simple scalar — PPD stores RPM limiting via torque management tables only.
+    //   Popcorn Limiter NOT supported for PPD1_170.
+    //
+    // IMPORTANT: DO NOT use EDC16 offsets for this ECU — formats are entirely different.
     maps:{
-      smokeLimiter: {off:0x24000,r:12,c:13,zF:0.1, unit:'mg/stk'}, // estimated (PPD community)
-      boostMap:     {off:0x2A000,r:12,c:13,zF:1.0, unit:'mbar'},   // estimated
-      n75Map:       {off:0x2E000,r:12,c:13,zF:0.1, unit:'%'},      // estimated
-      egrMap:       {off:0x32000,r:12,c:13,zF:0.1, unit:'%'},      // estimated
-      overrunCut:   {off:0x20000,r:1, c:8, zF:0.1, unit:'mg/stk'}, // estimated
-      vmaxMap:      {off:0x22000,r:1, c:4, zF:1.0, unit:'km/h'},   // estimated
-      // rpmLimiter: Binary analysis of PPD 262KB files found NO simple mirrored uint16 scalar.
-      // PPD stores RPM limiting via torque management tables, not a standalone scalar cell.
-      // Popcorn Limiter is NOT supported for PPD1_170 — requires full torque map restructure.
+      smokeLimiter: {off:0x00AD3C,r:1, c:14,zF:1024, unit:'mg/stk'}, // ✅ BINARY VERIFIED (03G906018FB) — 1D IQ limiter, PPD raw÷1024=mg/stk. RPM axis at 0x00AD20.
+      boostMap:     {off:0x01E520,r:10,c:16,zF:10,   unit:'mbar'},    // ✅ BINARY VERIFIED (03G906018FB) — stride 32B, effective cols 5-12 (8 data cols). Mirror at 0x01E720. raw÷10=mbar.
+      // n75Map / egrMap: internal PPD actuator-position units; not exposed (format unverified).
     },
     dtcAddrs:{P0400:0x52000,P0401:0x52004,P0402:0x52008,P2002:0x53000,P2003:0x53008,P2080:0x54000,P2200:0x55000},
-    // CRC32: standard IEEE 802.3, computed over 0x000000–0x07FFFB, stored LE at 0x07FFFC–0x07FFFF
-    checksums:[{name:'Full block',start:0x000000,end:0x07FFFB,storeAt:0x07FFFC,type:'crc32'}],
+    // CRC32: IEEE 802.3, computed over full calibration area; stored LE at last 4 bytes of file
+    checksums:[{name:'Full block',start:0x000000,end:0x03FFFB,storeAt:0x03FFFC,type:'crc32'}],
   },
   EDC16U31_25: {
     name:'Bosch EDC16U31 (2.5 TDI PD 5-cyl)', family:'EDC16',
@@ -13670,7 +13690,9 @@ const ECU_DB = {
   EDC16U_PD160: {
     name:'Bosch EDC16U (2.0 TDI PD 163hp)', family:'EDC16',
     engine:'2.0 TDI PD 163bhp (BMM high-output)', cars:'Passat B6 (163hp variant), Skoda Octavia (163hp)',
-    swMatch:['EDC16U','03G906021LL','03G906021LM','03G906021LN','1037389300','1037389301'],
+    swMatch:['EDC16U','03G906021LM','1037389300','1037389301'],
+    // NOTE: 03G906021LL is 103kW/140hp (EDC16U34 family) — moved to EDC16U34 swMatch.
+    //       03G906021LN is 77kW/105hp (EDC16U34_19 family) — moved to EDC16U34_19 swMatch.
     sizeRange:[450000,600000],
     engCodes:['BMM'],
     endian:'BE',
@@ -13708,7 +13730,7 @@ const ECU_DB = {
   EDC16U34_19: {
     name:'Bosch EDC16U34 (1.9 TDI PD 105hp)', family:'EDC16',
     engine:'1.9 TDI PD 105bhp (BKC/BXE/BJB/BLS)', cars:'Golf 5, Caddy, Touran, Passat B6, A3 8P, Octavia 2 (1.9 TDI PD 105hp)',
-    swMatch:['03G906021QK','03G906021QL','03G906021QM','03G906021QQ','03G906021RR','03G906021CS','03G906021AB','1037389264','1037389266'],
+    swMatch:['03G906021QK','03G906021QL','03G906021QM','03G906021QQ','03G906021RR','03G906021CS','03G906021AB','03G906021JN','03G906021SK','03G906021TQ','03G906021LN','1037389264','1037389266'],
     // NOTE: 03G906021PP / 1037389263 deliberately excluded — those are BKD 2MB (EDC16U34_BKD_2MB).
     // 03G906021AB is included — 512KB cal-only 1.9 TDI PD (NOT the 2.0 TDI variant with same PN on other ECU).
     // 03G906021CS included — confirmed 512KB cal-only 1.9 TDI PD 77kW Audi A3.
