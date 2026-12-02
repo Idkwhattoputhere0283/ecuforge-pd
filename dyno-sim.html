@@ -114,6 +114,7 @@ select:hover,button:hover{border-color:var(--accent);}
   <div class="spacer"></div>
   <button id="btn-pull" onclick="startPull()">▶ WOT PULL</button>
   <button id="btn-reset" onclick="resetDyno()">↺ Reset</button>
+  <button id="btn-pop" onclick="togglePopcorn()" style="border-color:var(--dim);color:var(--dim);">🍿 Popcorn: OFF</button>
   <span id="hint">Drop .bin to load map · WOT Pull sweeps 800→redline</span>
 </div>
 
@@ -449,6 +450,10 @@ function parseBin(data, name){
   document.getElementById('sb-map').textContent = name.substring(0,16);
   document.getElementById('sb-pop').textContent = isPopcorn ? 'ON' : 'OFF';
   document.getElementById('sb-pop').style.color = isPopcorn ? 'var(--accent)' : 'var(--dim)';
+  const popBtn=document.getElementById('btn-pop');
+  popBtn.textContent='🍿 Popcorn: '+(isPopcorn?'ON':'OFF');
+  popBtn.style.borderColor=isPopcorn?'var(--accent)':'var(--dim)';
+  popBtn.style.color=isPopcorn?'var(--accent)':'var(--dim)';
 
   // Recompute stock curve for current car (not tuned) for overlay
   stockCurve = computeCurve(car);
@@ -577,7 +582,11 @@ function startPull(){
     drawDyno();
 
     // Popcorn at redline
-    if(popcornOn && pullRPM >= car.stockRedline * 0.98) playPop();
+    if(popcornOn && pullRPM >= car.stockRedline * 0.95){
+      // fire multiple pops with slight randomised delay for exhaust crackle
+      const n = Math.floor(1 + Math.random()*3);
+      for(let i=0;i<n;i++) setTimeout(playPop, i*45 + Math.random()*30);
+    }
 
     pullRPM += rpmStep;
     // Overrun: slow down after redline
@@ -805,13 +814,31 @@ function getACtx(){ if(!_actx) _actx=new(window.AudioContext||window.webkitAudio
 function playPop(){
   try{
     const ctx=getACtx();
-    const o=ctx.createOscillator(), g=ctx.createGain();
-    o.connect(g); g.connect(ctx.destination);
-    o.frequency.setValueAtTime(90+Math.random()*50, ctx.currentTime);
-    o.frequency.exponentialRampToValueAtTime(25, ctx.currentTime+0.09);
-    g.gain.setValueAtTime(0.5, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.11);
-    o.start(ctx.currentTime); o.stop(ctx.currentTime+0.11);
+    const t=ctx.currentTime;
+
+    // Noise burst (exhaust crack)
+    const buf=ctx.createBuffer(1,ctx.sampleRate*0.12,ctx.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1);
+    const src=ctx.createBufferSource();
+    src.buffer=buf;
+    const bpf=ctx.createBiquadFilter();
+    bpf.type='bandpass'; bpf.frequency.value=120+Math.random()*80; bpf.Q.value=0.6;
+    const ng=ctx.createGain();
+    ng.gain.setValueAtTime(0.9,t);
+    ng.gain.exponentialRampToValueAtTime(0.001,t+0.10);
+    src.connect(bpf); bpf.connect(ng); ng.connect(ctx.destination);
+    src.start(t); src.stop(t+0.12);
+
+    // Low thump underneath
+    const o=ctx.createOscillator(), og=ctx.createGain();
+    o.type='sine';
+    o.frequency.setValueAtTime(55+Math.random()*25,t);
+    o.frequency.exponentialRampToValueAtTime(20,t+0.08);
+    og.gain.setValueAtTime(0.6,t);
+    og.gain.exponentialRampToValueAtTime(0.001,t+0.09);
+    o.connect(og); og.connect(ctx.destination);
+    o.start(t); o.stop(t+0.09);
   }catch(e){}
 }
 
@@ -831,6 +858,22 @@ function selectCar(){
   document.getElementById('map-status').textContent='Default calibration';
   document.getElementById('map-status').className='';
   renderFaults(); updatePeaks(); updateGauges(); drawDyno();
+}
+
+function togglePopcorn(){
+  popcornOn = !popcornOn;
+  const btn=document.getElementById('btn-pop');
+  if(popcornOn){
+    btn.textContent='🍿 Popcorn: ON';
+    btn.style.borderColor='var(--accent)'; btn.style.color='var(--accent)';
+  } else {
+    btn.textContent='🍿 Popcorn: OFF';
+    btn.style.borderColor='var(--dim)'; btn.style.color='var(--dim)';
+  }
+  document.getElementById('sb-pop').textContent=popcornOn?'ON':'OFF';
+  document.getElementById('sb-pop').style.color=popcornOn?'var(--accent)':'var(--dim)';
+  // Unlock AudioContext on first toggle (browser autoplay policy)
+  try{ getACtx().resume(); }catch(e){}
 }
 
 function resetDyno(){
