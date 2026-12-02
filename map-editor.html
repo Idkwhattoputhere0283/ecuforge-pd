@@ -627,7 +627,7 @@ function cellClick(e,r,c){
     const rMin=Math.min(r,lr),rMax=Math.max(r,lr);
     const cMin=Math.min(c,lc),cMax=Math.max(c,lc);
     if(!e.ctrlKey&&!e.metaKey) selected.clear();
-    for(let rr=rMin;rr<=rMax;rr++) for(let cc=cMin;cc<=cMax;cc++) selected.add(`${rr},${cc}`);
+    for(let rr=rMin;rr<=rMax;rr++) for(let cc=cMin;cc<=cMax;cc++) selected.add(rr+','+cc);
   } else if(e.ctrlKey||e.metaKey){
     if(selected.has(key)) selected.delete(key); else selected.add(key);
   } else {
@@ -649,25 +649,25 @@ function updateSelInfo(){
   const n=selected.size;
   if(n===0){ document.getElementById('sel-info').textContent='No cell selected'; clearStats(); return; }
   const def=MAP_DEFS[currentMapKey];
-  const vals=selected.size===1
-    ? [mapValues[currentMapKey][...selected][0].split(',').map(Number).reduce((a,k,i)=>i===0?a:mapValues[currentMapKey][a][k],mapValues[currentMapKey])]
-    : [...selected].map(rc=>{ const[r,c]=rc.split(',').map(Number); return mapValues[currentMapKey][r][c]; });
-  const nums=[...selected].map(rc=>{ const[r,c]=rc.split(',').map(Number); return mapValues[currentMapKey][r][c]; });
-  const mn=Math.min(...nums),mx=Math.max(...nums),avg=nums.reduce((a,b)=>a+b,0)/nums.length;
+  const selArr=Array.from(selected);
+  const nums=selArr.map(function(rc){ const p=rc.split(','); return mapValues[currentMapKey][+p[0]][+p[1]]; });
+  const mn=Math.min.apply(null,nums), mx=Math.max.apply(null,nums);
+  const avg=nums.reduce(function(a,b){return a+b;},0)/nums.length;
   if(n===1){
-    const[r,c]=[...selected][0].split(',').map(Number);
-    document.getElementById('sel-info').textContent=`[${def.xAxis[c]}, ${def.yAxis[r]??r}] = ${mapValues[currentMapKey][r][c]} ${def.unit}`;
+    const p=selArr[0].split(','); const r=+p[0],c=+p[1];
+    const yv=def.yAxis[r]!=null?def.yAxis[r]:r;
+    document.getElementById('sel-info').textContent='['+def.xAxis[c]+', '+yv+'] = '+mapValues[currentMapKey][r][c]+' '+def.unit;
   } else {
-    document.getElementById('sel-info').textContent=`${n} cells selected`;
+    document.getElementById('sel-info').textContent=n+' cells selected';
   }
-  document.getElementById('sb-sel').textContent=n===1?[...selected][0]:`${n} cells`;
+  document.getElementById('sb-sel').textContent=n===1?selArr[0]:n+' cells';
   document.getElementById('st-count').textContent=n;
   document.getElementById('st-min').textContent=mn;
   document.getElementById('st-max').textContent=mx;
   document.getElementById('st-avg').textContent=avg.toFixed(2);
-  const snums=[...selected].map(rc=>{ const[r,c]=rc.split(',').map(Number); return stockValues[currentMapKey][r][c]; });
-  document.getElementById('st-smin').textContent=Math.min(...snums);
-  document.getElementById('st-smax').textContent=Math.max(...snums);
+  const snums=selArr.map(function(rc){ const p=rc.split(','); return stockValues[currentMapKey][+p[0]][+p[1]]; });
+  document.getElementById('st-smin').textContent=Math.min.apply(null,snums);
+  document.getElementById('st-smax').textContent=Math.max.apply(null,snums);
 }
 
 function clearStats(){
@@ -705,7 +705,7 @@ function commitEdit(r,c,rawVal){
   v=Math.max(def.minSafe, Math.min(def.maxSafe, Math.round(v*100)/100));
   pushUndo(currentMapKey,[[r,c,mapValues[currentMapKey][r][c],v]]);
   mapValues[currentMapKey][r][c]=v;
-  modifiedCells[currentMapKey].add(`${r},${c}`);
+  modifiedCells[currentMapKey].add(r+','+c);
   renderTable(currentMapKey); updateCellHighlights(); updateSelInfo(); updateStatusBar();
 }
 
@@ -720,7 +720,7 @@ function stepCells(dir){
   const def=MAP_DEFS[currentMapKey];
   const changes=[];
   for(const rc of selected){
-    const[r,c]=rc.split(',').map(Number);
+    var _p=rc.split(','); var r=+_p[0],c=+_p[1];
     const ov=mapValues[currentMapKey][r][c];
     const nv=Math.max(def.minSafe,Math.min(def.maxSafe,Math.round((ov+step)*100)/100));
     changes.push([r,c,ov,nv]);
@@ -733,7 +733,7 @@ function pctCells(pct){
   const def=MAP_DEFS[currentMapKey];
   const changes=[];
   for(const rc of selected){
-    const[r,c]=rc.split(',').map(Number);
+    var _p=rc.split(','); var r=+_p[0],c=+_p[1];
     const ov=mapValues[currentMapKey][r][c];
     const nv=Math.max(def.minSafe,Math.min(def.maxSafe,Math.round(ov*(1+pct/100)*100)/100));
     changes.push([r,c,ov,nv]);
@@ -749,7 +749,7 @@ function setCells(){
   const sv=Math.max(def.minSafe,Math.min(def.maxSafe,Math.round(v*100)/100));
   const changes=[];
   for(const rc of selected){
-    const[r,c]=rc.split(',').map(Number);
+    var _p=rc.split(','); var r=+_p[0],c=+_p[1];
     changes.push([r,c,mapValues[currentMapKey][r][c],sv]);
   }
   applyChanges(changes);
@@ -757,10 +757,11 @@ function setCells(){
 
 function applyChanges(changes){
   pushUndo(currentMapKey,changes);
-  for(const[r,c,ov,nv] of changes){
+  for(var _i=0;_i<changes.length;_i++){
+    var _ch=changes[_i];var r=_ch[0],c=_ch[1],ov=_ch[2],nv=_ch[3];
     mapValues[currentMapKey][r][c]=nv;
-    if(nv!==stockValues[currentMapKey][r][c]) modifiedCells[currentMapKey].add(`${r},${c}`);
-    else modifiedCells[currentMapKey].delete(`${r},${c}`);
+    if(nv!==stockValues[currentMapKey][r][c]) modifiedCells[currentMapKey].add(r+','+c);
+    else modifiedCells[currentMapKey].delete(r+','+c);
   }
   renderTable(currentMapKey); updateCellHighlights(); updateSelInfo(); updateStatusBar();
 }
@@ -772,9 +773,11 @@ function smoothMap(){
   const def=MAP_DEFS[currentMapKey];
   const vals=mapValues[currentMapKey];
   const changes=[];
-  const toSmooth=selected.size>0?selected:new Set(vals.flatMap((row,r)=>row.map((_,c)=>`${r},${c}`)));
+  var allCells=new Set();
+  for(var rr=0;rr<def.rows;rr++) for(var cc=0;cc<def.cols;cc++) allCells.add(rr+','+cc);
+  const toSmooth=selected.size>0?selected:allCells;
   for(const rc of toSmooth){
-    const[r,c]=rc.split(',').map(Number);
+    var _p=rc.split(','); var r=+_p[0],c=+_p[1];
     let sum=0,cnt=0;
     for(const[dr,dc] of [[-1,0],[1,0],[0,-1],[0,1],[0,0],[0,0]]){ // centre weighted
       const nr=r+dr,nc=c+dc;
@@ -803,18 +806,19 @@ function resetMap(){
 function pushUndo(key,changes){
   undoStack.push({key,changes});
   if(undoStack.length>50) undoStack.shift();
-  document.getElementById('undo-stack-info').textContent=`Undo: ${undoStack.length} steps`;
+  document.getElementById('undo-stack-info').textContent='Undo: '+undoStack.length+' steps';
 }
 
 function undoLast(){
   if(!undoStack.length) return;
-  const {key,changes}=undoStack.pop();
-  for(const[r,c,ov,nv] of changes){
+  var top=undoStack.pop(); var key=top.key,changes=top.changes;
+  for(var _i=0;_i<changes.length;_i++){
+    var _ch=changes[_i];var r=_ch[0],c=_ch[1],ov=_ch[2];
     mapValues[key][r][c]=ov;
-    if(ov!==stockValues[key][r][c]) modifiedCells[key].add(`${r},${c}`);
-    else modifiedCells[key].delete(`${r},${c}`);
+    if(ov!==stockValues[key][r][c]) modifiedCells[key].add(r+','+c);
+    else modifiedCells[key].delete(r+','+c);
   }
-  document.getElementById('undo-stack-info').textContent=`Undo: ${undoStack.length} steps`;
+  document.getElementById('undo-stack-info').textContent='Undo: '+undoStack.length+' steps';
   if(key===currentMapKey){ renderTable(key); updateCellHighlights(); updateSelInfo(); }
   updateStatusBar();
 }
@@ -838,34 +842,34 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();
     const def=MAP_DEFS[currentMapKey];
     selected.clear();
-    for(let r=0;r<def.rows;r++) for(let c=0;c<def.cols;c++) selected.add(`${r},${c}`);
+    for(let r=0;r<def.rows;r++) for(let c=0;c<def.cols;c++) selected.add(r+','+c);
     updateCellHighlights(); updateSelInfo();
   }
   if((e.ctrlKey||e.metaKey)&&e.key==='z'){ e.preventDefault(); undoLast(); }
   if(e.key==='ArrowUp'&&selected.size===1){
     e.preventDefault();
-    const[r,c]=[...selected][0].split(',').map(Number);
-    if(r>0){ selected.clear(); selected.add(`${r-1},${c}`); lastSelected=`${r-1},${c}`; updateCellHighlights(); updateSelInfo(); }
+    const p=Array.from(selected)[0].split(','); const r=+p[0],c=+p[1];
+    if(r>0){ selected.clear(); selected.add((r-1)+','+c); lastSelected=(r-1)+','+c; updateCellHighlights(); updateSelInfo(); }
   }
   if(e.key==='ArrowDown'&&selected.size===1){
     e.preventDefault();
-    const[r,c]=[...selected][0].split(',').map(Number);
+    const p=Array.from(selected)[0].split(','); const r=+p[0],c=+p[1];
     const def=MAP_DEFS[currentMapKey];
-    if(r<def.rows-1){ selected.clear(); selected.add(`${r+1},${c}`); lastSelected=`${r+1},${c}`; updateCellHighlights(); updateSelInfo(); }
+    if(r<def.rows-1){ selected.clear(); selected.add((r+1)+','+c); lastSelected=(r+1)+','+c; updateCellHighlights(); updateSelInfo(); }
   }
   if(e.key==='ArrowLeft'&&selected.size===1){
     e.preventDefault();
-    const[r,c]=[...selected][0].split(',').map(Number);
-    if(c>0){ selected.clear(); selected.add(`${r},${c-1}`); lastSelected=`${r},${c-1}`; updateCellHighlights(); updateSelInfo(); }
+    const p=Array.from(selected)[0].split(','); const r=+p[0],c=+p[1];
+    if(c>0){ selected.clear(); selected.add(r+','+(c-1)); lastSelected=r+','+(c-1); updateCellHighlights(); updateSelInfo(); }
   }
   if(e.key==='ArrowRight'&&selected.size===1){
     e.preventDefault();
-    const[r,c]=[...selected][0].split(',').map(Number);
+    const p=Array.from(selected)[0].split(','); const r=+p[0],c=+p[1];
     const def=MAP_DEFS[currentMapKey];
-    if(c<def.cols-1){ selected.clear(); selected.add(`${r},${c+1}`); lastSelected=`${r},${c+1}`; updateCellHighlights(); updateSelInfo(); }
+    if(c<def.cols-1){ selected.clear(); selected.add(r+','+(c+1)); lastSelected=r+','+(c+1); updateCellHighlights(); updateSelInfo(); }
   }
   if(e.key==='Enter'&&selected.size===1){
-    const[r,c]=[...selected][0].split(',').map(Number);
+    const p=Array.from(selected)[0].split(','); const r=+p[0],c=+p[1];
     cellEdit(r,c);
   }
   // +/- quick adjust
