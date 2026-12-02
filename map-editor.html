@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>PD Diesel Map Editor</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#050B29;--panel:#080f38;--panel2:#0d1540;--border:#1a2560;
+  --accent:#00aaff;--green:#00e87a;--amber:#ffaa00;--red:#ff3344;
+  --purple:#cc88ff;--dim:#2a3570;--text:#c8d4ff;--text2:#6070a0;
+  --cell-low:#0a1a40;--cell-mid:#0a2a50;--cell-high:#1a1020;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Courier New',monospace;overflow:hidden;}
+#app{display:flex;flex-direction:column;height:100vh;}
+
+/* TOP BAR */
+#topbar{
+  display:flex;align-items:center;gap:10px;padding:7px 16px;
+  background:var(--panel);border-bottom:2px solid var(--border);flex-shrink:0;
+}
+#topbar h1{font-size:12px;color:var(--accent);letter-spacing:4px;text-transform:uppercase;white-space:nowrap;}
+button,select{
+  background:var(--panel2);border:1px solid var(--border);color:var(--text);
+  padding:4px 10px;font-family:inherit;font-size:10px;border-radius:3px;cursor:pointer;
+}
+button:hover{border-color:var(--accent);}
+#btn-load{border-color:var(--accent);color:var(--accent);}
+#btn-save{border-color:var(--green);color:var(--green);}
+#btn-save:disabled{border-color:var(--dim);color:var(--dim);cursor:default;}
+#file-inp{display:none;}
+#file-name{font-size:9px;color:var(--text2);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.spacer{flex:1;}
+#ecu-info{font-size:9px;color:var(--text2);}
+#ecu-info b{color:var(--accent);}
+
+/* MAIN */
+#main{display:flex;flex:1;min-height:0;}
+
+/* LEFT NAV */
+#nav{width:170px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;}
+#nav h2{font-size:8px;color:var(--text2);letter-spacing:2px;padding:10px 12px 6px;border-bottom:1px solid var(--border);}
+.nav-group{padding:6px 0;}
+.nav-group-title{font-size:7px;color:var(--text2);letter-spacing:1px;padding:2px 12px;text-transform:uppercase;}
+.nav-btn{
+  display:block;width:100%;text-align:left;padding:5px 12px;
+  font-family:inherit;font-size:9px;background:none;border:none;
+  color:var(--text2);cursor:pointer;border-left:2px solid transparent;
+}
+.nav-btn:hover{color:var(--text);background:rgba(0,170,255,0.05);}
+.nav-btn.active{color:var(--accent);border-left-color:var(--accent);background:rgba(0,170,255,0.08);}
+.nav-btn .tag{float:right;font-size:7px;color:var(--dim);}
+
+#nav-footer{margin-top:auto;padding:8px 12px;border-top:1px solid var(--border);}
+#undo-stack-info{font-size:8px;color:var(--dim);}
+
+/* CENTRE */
+#centre{flex:1;display:flex;flex-direction:column;min-width:0;}
+
+/* MAP HEADER */
+#map-header{
+  padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:14px;flex-shrink:0;
+}
+#map-title{font-size:12px;color:var(--accent);font-weight:bold;}
+#map-desc{font-size:9px;color:var(--text2);flex:1;}
+.map-tools{display:flex;gap:6px;}
+.map-tools button{font-size:9px;padding:3px 8px;}
+#btn-smooth{border-color:var(--purple);color:var(--purple);}
+#btn-undo{border-color:var(--amber);color:var(--amber);}
+#btn-reset-map{border-color:var(--red);color:var(--red);}
+
+/* EDIT BAR */
+#edit-bar{
+  display:flex;align-items:center;gap:8px;padding:5px 14px;
+  background:var(--panel2);border-bottom:1px solid var(--border);font-size:9px;flex-shrink:0;
+}
+#sel-info{color:var(--accent);min-width:160px;}
+.edit-group{display:flex;gap:4px;align-items:center;}
+.edit-group span{color:var(--text2);}
+#adj-val{width:50px;background:var(--panel);border:1px solid var(--border);color:var(--text);padding:2px 4px;font-family:inherit;font-size:9px;border-radius:2px;}
+.edit-group button{padding:2px 7px;}
+#btn-step-dn{border-color:var(--red);color:var(--red);}
+#btn-step-up{border-color:var(--green);color:var(--green);}
+#btn-pct-dn{border-color:var(--amber);color:var(--amber);}
+#btn-pct-up{border-color:var(--amber);color:var(--amber);}
+#btn-set{border-color:var(--accent);color:var(--accent);}
+#set-val{width:55px;background:var(--panel);border:1px solid var(--border);color:var(--text);padding:2px 4px;font-family:inherit;font-size:9px;border-radius:2px;}
+
+/* TABLE WRAP */
+#table-wrap{flex:1;overflow:auto;padding:14px;}
+#map-table-container{display:inline-block;min-width:100%;}
+
+/* AXIS LABELS */
+.axis-y-label{
+  font-size:8px;color:var(--text2);text-align:right;padding:0 6px;
+  line-height:22px;white-space:nowrap;
+}
+.axis-x-label{
+  font-size:8px;color:var(--text2);text-align:center;padding:3px 2px 0;
+  min-width:52px;
+}
+.axis-corner{font-size:7px;color:var(--dim);padding:2px 6px 2px 0;text-align:right;}
+
+/* CELLS */
+.map-cell{
+  width:52px;height:22px;line-height:22px;text-align:center;
+  font-size:9px;cursor:pointer;border:1px solid transparent;
+  transition:background 0.05s;user-select:none;
+}
+.map-cell:hover{border-color:var(--accent) !important;z-index:2;position:relative;}
+.map-cell.selected{border-color:#fff !important;z-index:3;position:relative;font-weight:bold;}
+.map-cell.modified{font-weight:bold;}
+table.map-tbl{border-collapse:collapse;}
+table.map-tbl td{padding:0;}
+
+/* INLINE EDIT */
+.cell-input{
+  width:100%;height:100%;text-align:center;background:var(--panel2);
+  border:1px solid var(--accent);color:#fff;font-family:inherit;
+  font-size:9px;outline:none;
+}
+
+/* RIGHT PANEL */
+#right{width:220px;background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;}
+#right h2{font-size:8px;color:var(--text2);letter-spacing:2px;padding:10px 12px 6px;border-bottom:1px solid var(--border);}
+.info-block{padding:10px 12px;border-bottom:1px solid var(--border);}
+.info-block h3{font-size:9px;color:var(--accent);margin-bottom:6px;}
+.info-block p{font-size:8px;color:var(--text2);line-height:1.5;}
+.info-block p b{color:var(--text);}
+.stat-row{display:flex;justify-content:space-between;font-size:8px;padding:2px 0;}
+.stat-row span:first-child{color:var(--text2);}
+.stat-row span:last-child{color:var(--text);}
+.tip-box{background:rgba(0,170,255,0.06);border-left:2px solid var(--accent);padding:6px 8px;margin-top:6px;font-size:8px;color:var(--text2);line-height:1.5;}
+.tip-box b{color:var(--accent);}
+
+/* LOAD SCREEN */
+#load-screen{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:16px;
+  background:var(--bg);z-index:100;
+}
+#load-screen h2{font-size:14px;color:var(--accent);letter-spacing:4px;}
+#load-screen p{font-size:10px;color:var(--text2);text-align:center;max-width:380px;line-height:1.6;}
+#load-screen button{font-size:11px;padding:8px 24px;border-color:var(--accent);color:var(--accent);}
+#drop-zone{
+  border:2px dashed var(--border);border-radius:8px;padding:30px 50px;
+  text-align:center;font-size:9px;color:var(--text2);transition:border-color 0.2s;
+}
+#drop-zone.over{border-color:var(--accent);color:var(--accent);}
+
+/* STATUS BAR */
+#statusbar{
+  padding:3px 14px;background:var(--panel);border-top:1px solid var(--border);
+  font-size:8px;color:var(--text2);display:flex;gap:16px;flex-shrink:0;
+}
+#statusbar b{color:var(--text);}
+#mod-count{color:var(--amber);}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- LOAD SCREEN -->
+<div id="load-screen">
+  <h2>PD DIESEL MAP EDITOR</h2>
+  <div id="drop-zone" id="dz">
+    Drop your .bin file here<br><br>
+    <span style="font-size:8px;color:var(--dim)">EDC15P · EDC16U · 512KB or 1MB</span>
+  </div>
+  <p>or</p>
+  <button onclick="document.getElementById('file-inp').click()">📂 Open .bin file</button>
+  <p style="font-size:8px;">No file? <a href="#" onclick="loadDemo();return false;" style="color:var(--accent)">Load demo data</a> to explore the editor</p>
+</div>
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <h1>Map Editor</h1>
+  <button id="btn-load" onclick="document.getElementById('file-inp').click()">📂 Open .bin</button>
+  <input type="file" id="file-inp" accept=".bin,.ori,.original,.mod" onchange="openFile(this)">
+  <span id="file-name">No file loaded</span>
+  <div class="spacer"></div>
+  <span id="ecu-info">—</span>
+  <button id="btn-save" disabled onclick="saveFile()">💾 Save .bin</button>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- NAV -->
+  <div id="nav">
+    <h2>MAPS</h2>
+    <div class="nav-group">
+      <div class="nav-group-title">Fuel</div>
+      <button class="nav-btn active" onclick="showMap('iq')" id="nb-iq">Injection Qty (IQ) <span class="tag">mg/stk</span></button>
+      <button class="nav-btn" onclick="showMap('smoke')" id="nb-smoke">Smoke Limiter <span class="tag">mg/stk</span></button>
+      <button class="nav-btn" onclick="showMap('tq')" id="nb-tq">Torque Limiter <span class="tag">Nm</span></button>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title">Air / Boost</div>
+      <button class="nav-btn" onclick="showMap('boost')" id="nb-boost">Boost Target <span class="tag">mbar</span></button>
+      <button class="nav-btn" onclick="showMap('maf')" id="nb-maf">MAF Target <span class="tag">mg/stk</span></button>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title">Limits</div>
+      <button class="nav-btn" onclick="showMap('rpm')" id="nb-rpm">RPM Limiter <span class="tag">RPM</span></button>
+      <button class="nav-btn" onclick="showMap('egr')" id="nb-egr">EGR Map <span class="tag">mg/s</span></button>
+    </div>
+    <div id="nav-footer">
+      <div id="undo-stack-info">Undo: 0 steps</div>
+    </div>
+  </div>
+
+  <!-- CENTRE -->
+  <div id="centre">
+    <div id="map-header">
+      <span id="map-title">Injection Quantity</span>
+      <span id="map-desc">Main fuel map — X: RPM · Y: Pedal demand · Z: mg/stk</span>
+      <div class="map-tools">
+        <button id="btn-smooth" onclick="smoothMap()">≋ Smooth</button>
+        <button id="btn-undo" onclick="undoLast()">↩ Undo</button>
+        <button id="btn-reset-map" onclick="resetMap()">↺ Reset map</button>
+      </div>
+    </div>
+    <div id="edit-bar">
+      <span id="sel-info">No cell selected</span>
+      <div class="edit-group">
+        <span>Step:</span>
+        <input id="adj-val" type="number" value="1" min="0.1" step="0.1">
+        <button id="btn-step-dn" onclick="stepCells(-1)">− Step</button>
+        <button id="btn-step-up" onclick="stepCells(+1)">+ Step</button>
+      </div>
+      <div class="edit-group">
+        <button id="btn-pct-dn" onclick="pctCells(-1)">−1%</button>
+        <button id="btn-pct-up" onclick="pctCells(+1)">+1%</button>
+        <button id="btn-pct-dn5" onclick="pctCells(-5)" style="border-color:var(--amber);color:var(--amber);">−5%</button>
+        <button id="btn-pct-up5" onclick="pctCells(+5)" style="border-color:var(--amber);color:var(--amber);">+5%</button>
+      </div>
+      <div class="edit-group">
+        <input id="set-val" type="number" placeholder="value">
+        <button id="btn-set" onclick="setCells()">Set</button>
+      </div>
+    </div>
+    <div id="table-wrap">
+      <div id="map-table-container"></div>
+    </div>
+    <div id="statusbar">
+      Map: <b id="sb-map">—</b> &nbsp;|&nbsp;
+      Cells: <b id="sb-cells">—</b> &nbsp;|&nbsp;
+      Selected: <b id="sb-sel">none</b> &nbsp;|&nbsp;
+      Modified: <b id="mod-count">0</b> cells
+    </div>
+  </div>
+
+  <!-- RIGHT INFO -->
+  <div id="right">
+    <h2>GUIDE</h2>
+    <div class="info-block" id="map-guide">
+      <h3>Injection Quantity</h3>
+      <p>This is the <b>main fuel map</b>. It tells the ECU how many milligrams of fuel to inject per engine stroke at each RPM and pedal position.</p>
+      <div class="tip-box">
+        <b>Raising this map</b> gives more power — but only if the smoke limiter and torque limiter are raised first, otherwise they will clamp the value down before it reaches the injectors.
+      </div>
+      <div class="tip-box" style="border-color:var(--amber);background:rgba(255,170,0,0.05);margin-top:6px;">
+        <b>Safe range (BKD/ASZ Stage 1):</b> raise mid-range (1800–3000 RPM) by 10–18%. Don't raise high-RPM cells above smoke limiter values.
+      </div>
+    </div>
+    <div class="info-block">
+      <h3>Selection stats</h3>
+      <div class="stat-row"><span>Selected cells</span><span id="st-count">0</span></div>
+      <div class="stat-row"><span>Min value</span><span id="st-min">—</span></div>
+      <div class="stat-row"><span>Max value</span><span id="st-max">—</span></div>
+      <div class="stat-row"><span>Average</span><span id="st-avg">—</span></div>
+      <div class="stat-row"><span>Stock min</span><span id="st-smin">—</span></div>
+      <div class="stat-row"><span>Stock max</span><span id="st-smax">—</span></div>
+    </div>
+    <div class="info-block">
+      <h3>Colour scale</h3>
+      <p style="font-size:8px;color:var(--text2);">Cells are heat-mapped relative to the map's min/max. Blue = low, green = mid, amber = high, red = at/near limit.</p>
+    </div>
+  </div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// ═══════════════════════════════════════════
+//  MAP DEFINITIONS
+//  Each map: offset into bin, rows, cols, axis labels, scale factor, unit, description
+//  For demo mode these are ignored and synthetic data is used
+// ═══════════════════════════════════════════
+const MAP_DEFS = {
+  iq: {
+    name:'Injection Quantity', unit:'mg/stk', scale:0.01, bytes:2, signed:false,
+    rows:8, cols:12,
+    xAxis:[800,1200,1600,2000,2400,2800,3200,3600,4000,4400,4800,5200],
+    xLabel:'RPM',
+    yAxis:[0,15,25,40,55,70,85,100],
+    yLabel:'Pedal %',
+    desc:'Main fuel map — X: RPM · Y: Pedal demand · Z: mg/stk',
+    guide:`<h3>Injection Quantity (IQ)</h3>
+    <p>The <b>main fuel map</b>. Each cell = mg of fuel per stroke at that RPM + pedal position.</p>
+    <div class="tip-box"><b>How to tune:</b> raise the mid-range cells (1600–3000 RPM, 70–100% pedal) first. These are the cells that make real-world power. High-RPM cells rarely matter on a PD diesel — the turbo runs out of breath there anyway.</div>
+    <div class="tip-box" style="border-color:var(--amber);background:rgba(255,170,0,0.05);margin-top:6px;"><b>Remember:</b> this map is clamped by the smoke limiter. If smoke limiter = 55 and IQ = 70, the ECU delivers 55. Always raise smoke limiter first.</div>`,
+    // EDC16U31 BKD offsets (approximate — real offsets vary by SW)
+    offEDC16:0x0D800, offEDC15:0x08400,
+    minSafe:0, maxSafe:85,
+  },
+  smoke:{
+    name:'Smoke Limiter', unit:'mg/stk', scale:0.01, bytes:2, signed:false,
+    rows:8, cols:12,
+    xAxis:[800,1200,1600,2000,2400,2800,3200,3600,4000,4400,4800,5200],
+    xLabel:'RPM',
+    yAxis:[0,15,25,40,55,70,85,100],
+    yLabel:'Pedal %',
+    desc:'Smoke limiter — clamps IQ map — X: RPM · Y: Pedal · Z: mg/stk',
+    guide:`<h3>Smoke Limiter</h3>
+    <p>Acts as a <b>ceiling on the IQ map</b>. The ECU picks whichever is lower: IQ map or smoke limiter.</p>
+    <div class="tip-box"><b>Tune this first.</b> If the smoke limiter is below your target IQ values, raising the IQ map does nothing. Raise smoke limiter to ~5–10% above your IQ targets.</div>
+    <div class="tip-box" style="border-color:var(--red);background:rgba(255,51,68,0.05);margin-top:6px;"><b>Don't go too high.</b> The smoke limiter exists to stop the engine running rich enough to produce visible black smoke. Excess fuel = unburnt diesel out the exhaust, high EGT, fouled DPF.</div>`,
+    offEDC16:0x0E200, offEDC15:0x08E00,
+    minSafe:0, maxSafe:90,
+  },
+  tq:{
+    name:'Torque Limiter', unit:'Nm', scale:0.1, bytes:2, signed:false,
+    rows:4, cols:8,
+    xAxis:[800,1600,2400,3200,4000,4800,5600,6400],
+    xLabel:'RPM',
+    yAxis:[0,30,70,100],
+    yLabel:'Pedal %',
+    desc:'Torque limiter — protects gearbox — raise before tuning IQ/smoke',
+    guide:`<h3>Torque Limiter</h3>
+    <p>A hard <b>ceiling on calculated torque</b>. Even if fuel and boost are raised, the ECU will not let torque exceed this map.</p>
+    <div class="tip-box"><b>Raise this first</b> (before IQ or smoke). Stock BKD = ~340 Nm limit. Stage 1 target: 380–400 Nm. Stage 2: up to 440 Nm but DSG/02Q gearbox starts to suffer above 420.</div>
+    <div class="tip-box" style="border-color:var(--red);background:rgba(255,51,68,0.05);margin-top:6px;"><b>Gearbox limit:</b> 6-speed manual (02Q) is usually safe to ~420 Nm. DSG (DQ250) is safe to ~380 Nm stock. Going higher risks diff and halfshafts.</div>`,
+    offEDC16:0x0F400, offEDC15:0x09200,
+    minSafe:0, maxSafe:600,
+  },
+  boost:{
+    name:'Boost Target', unit:'mbar', scale:1, bytes:2, signed:false,
+    rows:8, cols:12,
+    xAxis:[800,1200,1600,2000,2400,2800,3200,3600,4000,4400,4800,5200],
+    xLabel:'RPM',
+    yAxis:[0,15,25,40,55,70,85,100],
+    yLabel:'Pedal %',
+    desc:'VNT boost target — X: RPM · Y: Pedal · Z: mbar absolute',
+    guide:`<h3>Boost Target</h3>
+    <p>Tells the VNT turbo what <b>absolute pressure</b> to target. 1013 mbar = atmospheric (no boost). 2000 mbar = ~1 bar boost above atmospheric.</p>
+    <div class="tip-box"><b>How to read it:</b> boost pressure in mbar − 1013 = gauge boost. So 2200 mbar = 1187 mbar gauge = ~1.19 bar on a boost gauge.</div>
+    <div class="tip-box" style="border-color:var(--amber);background:rgba(255,170,0,0.05);margin-top:6px;"><b>Stage 1 target:</b> raise peak boost from ~2050 to ~2200–2300 mbar in the mid-range. GTB1749V (BKD) can handle up to ~2500 mbar but EGT climbs fast above 2300.</div>`,
+    offEDC16:0x10200, offEDC15:0x09C00,
+    minSafe:900, maxSafe:2800,
+  },
+  maf:{
+    name:'MAF/EGR Target', unit:'mg/s', scale:0.1, bytes:2, signed:false,
+    rows:6, cols:10,
+    xAxis:[800,1200,1600,2000,2400,2800,3200,3600,4000,4400],
+    xLabel:'RPM',
+    yAxis:[0,20,40,60,80,100],
+    yLabel:'Load %',
+    desc:'MAF target — also controls EGR on EDC16 — X: RPM · Y: Load · Z: mg/s',
+    guide:`<h3>MAF / EGR Target</h3>
+    <p>On EDC16, this map controls the <b>EGR valve position</b> indirectly by targeting a MAF (mass airflow) value. High value = EGR closed.</p>
+    <div class="tip-box"><b>EGR delete:</b> set all cells to maximum (785 on EDC16) to keep EGR permanently closed. This is what ECUForge does when you tick EGR delete.</div>
+    <div class="tip-box" style="border-color:var(--green);background:rgba(0,232,122,0.05);margin-top:6px;"><b>Why delete EGR?</b> EGR recirculates exhaust gas back into intake — it lowers combustion temps (reduces NOx) but also adds carbon and soot into the intake. Deleting it on a tuned car is common practice.</div>`,
+    offEDC16:0x11000, offEDC15:0x0A400,
+    minSafe:0, maxSafe:800,
+  },
+  rpm:{
+    name:'RPM Limiter', unit:'RPM', scale:1, bytes:2, signed:false,
+    rows:1, cols:4,
+    xAxis:['Soft cut','Hard cut','Overrun','Cold start'],
+    xLabel:'Limit type',
+    yAxis:['RPM'],
+    yLabel:'',
+    desc:'RPM limiters — soft cut, hard cut, overrun, cold start',
+    guide:`<h3>RPM Limiter</h3>
+    <p>Four RPM limit values. <b>Soft cut</b> = fuel reduction starts. <b>Hard cut</b> = full fuel cut. Overrun limiter controls rev hang during gearchange.</p>
+    <div class="tip-box"><b>Stage 1:</b> raise soft cut by 100–200 RPM. BKD stock = 4700/4800. Raising to 4900/5000 gives a slightly wider powerband but gains are minimal — PD diesels make power low, not high.</div>
+    <div class="tip-box" style="border-color:var(--red);background:rgba(255,51,68,0.05);margin-top:6px;"><b>Don't go crazy.</b> PD diesel valvetrain isn't designed for extended high RPM. The GTB1749V also becomes a restriction above ~4500 RPM — more revs just means less torque and more heat.</div>`,
+    offEDC16:0x059338, offEDC15:0x059338,
+    minSafe:3000, maxSafe:5500,
+  },
+  egr:{
+    name:'EGR Map', unit:'mg/s', scale:0.1, bytes:2, signed:false,
+    rows:6, cols:10,
+    xAxis:[800,1200,1600,2000,2400,2800,3200,3600,4000,4400],
+    xLabel:'RPM',
+    yAxis:[0,20,40,60,80,100],
+    yLabel:'Load %',
+    desc:'EGR flow map — set all to max to delete EGR — X: RPM · Y: Load',
+    guide:`<h3>EGR Map</h3>
+    <p>Controls how much exhaust gas is recirculated back into the intake. Lower = more EGR. Higher = EGR closed.</p>
+    <div class="tip-box"><b>To delete EGR:</b> select all cells (Ctrl+A), set value to 785, hit Set. All cells max = EGR valve fully closed = EGR off. You'll still get DTC P0401/P0402 unless you also suppress the fault codes.</div>`,
+    offEDC16:0x11800, offEDC15:0x0AC00,
+    minSafe:0, maxSafe:800,
+  },
+};
+
+// Demo data generators (realistic-ish stock values)
+const DEMO_DATA = {
+  iq:   { gen:(r,c,rows,cols)=> Math.round((5+r*8+(c*0.6))*(r<1?0.3:1)*100)/100 },
+  smoke:{ gen:(r,c,rows,cols)=> Math.round((6+r*8.5+(c*0.5))*(r<1?0.3:1)*100)/100 },
+  tq:   { gen:(r,c,rows,cols)=> Math.round((180+r*35+c*4)*10)/10 },
+  boost:{ gen:(r,c,rows,cols)=> Math.round(1013+r*120+c*50) },
+  maf:  { gen:(r,c,rows,cols)=> Math.round((100+r*60+c*20)*10)/10 },
+  rpm:  { gen:(r,c,rows,cols)=> [4700,4800,4600,1200][c]||4700 },
+  egr:  { gen:(r,c,rows,cols)=> Math.round((300-r*30-c*20)*10)/10 },
+};
+
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+let binData = null;         // Uint8Array of original file
+let modData = null;         // Uint8Array being edited
+let fileName = '';
+let currentMapKey = 'iq';
+let mapValues = {};         // mapKey -> 2D array of current float values
+let stockValues = {};       // mapKey -> 2D array of original float values
+let selected = new Set();   // Set of "r,c" strings
+let undoStack = [];         // [{mapKey, r, c, oldVal, newVal}[]]
+let modifiedCells = {};     // mapKey -> Set of "r,c"
+let isDemoMode = false;
+
+// ═══════════════════════════════════════════
+//  FILE I/O
+// ═══════════════════════════════════════════
+function openFile(inp){
+  const f=inp.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    binData=new Uint8Array(ev.target.result);
+    modData=new Uint8Array(binData);
+    fileName=f.name;
+    isDemoMode=false;
+    initEditor();
+  };
+  r.readAsArrayBuffer(f);
+}
+
+function loadDemo(){
+  isDemoMode=true;
+  binData=null; modData=null;
+  fileName='DEMO_BKD_stock.bin';
+  document.getElementById('file-name').textContent=fileName+' (demo)';
+  initEditor();
+}
+
+function initEditor(){
+  document.getElementById('load-screen').style.display='none';
+  document.getElementById('file-name').textContent=fileName;
+  document.getElementById('btn-save').disabled=isDemoMode;
+  undoStack=[]; modifiedCells={}; mapValues={}; stockValues={};
+
+  // Detect ECU type
+  let ecuStr='Unknown ECU';
+  if(binData){
+    const sz=binData.length;
+    ecuStr=sz>=1048576?'EDC16 (1MB)':sz>=524288?'EDC15P (512KB)':'Unknown';
+    const sw=readSW(binData);
+    document.getElementById('ecu-info').innerHTML=`<b>${ecuStr}</b> · SW: <b>${sw}</b>`;
+  } else {
+    document.getElementById('ecu-info').innerHTML=`<b>Demo mode</b> · BKD stock`;
+  }
+
+  // Load all maps
+  for(const key of Object.keys(MAP_DEFS)) loadMapData(key);
+
+  showMap(currentMapKey);
+}
+
+function loadMapData(key){
+  const def=MAP_DEFS[key];
+  const data=[];
+  for(let r=0;r<def.rows;r++){
+    data.push([]);
+    for(let c=0;c<def.cols;c++){
+      let v;
+      if(isDemoMode || !binData){
+        v=DEMO_DATA[key].gen(r,c,def.rows,def.cols);
+      } else {
+        const isEDC16=binData.length>=1048576;
+        const off=(isEDC16?def.offEDC16:def.offEDC15)+(r*def.cols+c)*def.bytes;
+        if(off+def.bytes<=binData.length){
+          const raw=def.bytes===2?(binData[off]<<8|binData[off+1]):binData[off];
+          v=Math.round(raw*def.scale*100)/100;
+        } else {
+          v=DEMO_DATA[key].gen(r,c,def.rows,def.cols);
+        }
+      }
+      data[r].push(v);
+    }
+  }
+  mapValues[key]=data.map(r=>[...r]);
+  stockValues[key]=data.map(r=>[...r]);
+  modifiedCells[key]=new Set();
+}
+
+function readSW(data){
+  const CHUNK=65536;
+  for(let s=0;s<Math.min(data.length,524288);s+=CHUNK){
+    let asc='';
+    for(let i=s;i<Math.min(s+CHUNK,data.length);i++){
+      const c=data[i]; asc+=(c>=32&&c<=126)?String.fromCharCode(c):' ';
+    }
+    const m=asc.match(/\b(1037\d{6})\b/);
+    if(m) return m[1];
+  }
+  return 'Unknown';
+}
+
+function saveFile(){
+  if(!modData||isDemoMode) return;
+  // Write all modified maps back to modData
+  for(const key of Object.keys(MAP_DEFS)){
+    const def=MAP_DEFS[key];
+    if(!modifiedCells[key]||modifiedCells[key].size===0) continue;
+    const isEDC16=modData.length>=1048576;
+    for(const rc of modifiedCells[key]){
+      const [r,c]=rc.split(',').map(Number);
+      const val=mapValues[key][r][c];
+      const raw=Math.round(val/def.scale);
+      const off=(isEDC16?def.offEDC16:def.offEDC15)+(r*def.cols+c)*def.bytes;
+      if(off+def.bytes<=modData.length){
+        if(def.bytes===2){ modData[off]=(raw>>8)&0xFF; modData[off+1]=raw&0xFF; }
+        else { modData[off]=raw&0xFF; }
+      }
+    }
+  }
+  const blob=new Blob([modData],{type:'application/octet-stream'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=fileName.replace(/\.(bin|ori|original)$/i,'.mod.bin');
+  a.click();
+}
+
+// ═══════════════════════════════════════════
+//  MAP RENDERING
+// ═══════════════════════════════════════════
+const MAP_GUIDES = {
+  iq:`<h3>Injection Quantity (IQ)</h3><p>The <b>main fuel map</b>. Each cell = mg of fuel per stroke at that RPM + pedal position.</p><div class="tip-box"><b>How to tune:</b> raise mid-range cells (1600–3000 RPM, 70–100% pedal) by 10–18%. These produce real-world power. High-RPM cells matter less — PD turbo runs out of breath there.</div><div class="tip-box" style="border-color:var(--amber);background:rgba(255,170,0,0.05);margin-top:6px;"><b>Remember:</b> this map is clamped by the smoke limiter. If smoke limiter = 55 and IQ = 70, ECU delivers 55. Raise smoke limiter first.</div>`,
+  smoke:`<h3>Smoke Limiter</h3><p>Acts as a <b>ceiling on the IQ map</b>. ECU picks whichever is lower: IQ map or smoke limiter.</p><div class="tip-box"><b>Tune this first.</b> Raise smoke limiter to ~5–10% above your target IQ values. If smoke limiter is below IQ, raising IQ does nothing at all.</div><div class="tip-box" style="border-color:var(--red);background:rgba(255,51,68,0.05);margin-top:6px;"><b>Don't go too high.</b> Smoke limiter exists to prevent visible black smoke. Excess unburnt fuel = high EGT + fouled DPF/turbo.</div>`,
+  tq:`<h3>Torque Limiter</h3><p>Hard <b>ceiling on calculated torque</b>. Even with more fuel and boost, ECU won't exceed this.</p><div class="tip-box"><b>Raise this first</b> before touching IQ or smoke. Stock BKD ≈ 340 Nm. Stage 1 target: 380–400 Nm. Stage 2: up to 440 Nm but gearbox suffers above 420.</div><div class="tip-box" style="border-color:var(--red);background:rgba(255,51,68,0.05);margin-top:6px;"><b>Gearbox limits:</b> 02Q 6-speed manual ~420 Nm safe. DQ250 DSG stock ~380 Nm — goes higher but torque spikes on gear changes kill it.</div>`,
+  boost:`<h3>Boost Target</h3><p>Tells the VNT turbo what <b>absolute pressure</b> to target. 1013 mbar = no boost. 2000 mbar ≈ 1 bar boost.</p><div class="tip-box"><b>Reading it:</b> value − 1013 = gauge boost in mbar. So 2200 mbar = 1187 mbar gauge = ~1.19 bar on a boost gauge.</div><div class="tip-box" style="border-color:var(--amber);background:rgba(255,170,0,0.05);margin-top:6px;"><b>Stage 1 target:</b> raise peak from ~2050 to ~2200–2300 mbar. GTB1749V handles up to ~2500 mbar but EGT climbs fast. Always log EGT before pushing boost further.</div>`,
+  maf:`<h3>MAF / EGR Target</h3><p>On EDC16, controls <b>EGR valve position</b> by targeting a MAF value. High = EGR closed. Low = EGR open.</p><div class="tip-box"><b>EGR delete:</b> select all cells (Ctrl+A), set value to 785, click Set. All cells at max = EGR permanently closed.</div><div class="tip-box" style="border-color:var(--green);background:rgba(0,232,122,0.05);margin-top:6px;"><b>Why delete EGR:</b> EGR adds carbon soot into intake reducing power and lifespan. On a tuned engine running more fuel it's standard practice to delete it. You'll need DTC suppression too (P0401/P0402).</div>`,
+  rpm:`<h3>RPM Limiter</h3><p>Soft cut, hard cut, overrun and cold start RPM limits.</p><div class="tip-box"><b>Stage 1:</b> raise soft + hard cut by 100–200 RPM. BKD stock ≈ 4700/4800. Wider powerband but gains are small — PD makes power low, not high.</div><div class="tip-box" style="border-color:var(--red);background:rgba(255,51,68,0.05);margin-top:6px;"><b>Don't go too far.</b> GTB1749V is a restriction above ~4500 RPM. More revs = less torque + more heat. The GTB wants a bigger CHRA for real high-RPM power (Stage 2 territory).</div>`,
+  egr:`<h3>EGR Map</h3><p>Controls EGR flow. Set all to max to permanently close EGR valve.</p><div class="tip-box"><b>Delete EGR:</b> Ctrl+A → Set → 785. Done. The EGR pipe can then be blanked or bypassed physically. Remember to suppress P0401/P0402/P0405 DTCs.</div>`,
+};
+
+function showMap(key){
+  currentMapKey=key;
+  selected.clear();
+  // Update nav
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('nb-'+key)?.classList.add('active');
+  // Update header
+  const def=MAP_DEFS[key];
+  document.getElementById('map-title').textContent=def.name;
+  document.getElementById('map-desc').textContent=def.desc;
+  // Update guide
+  document.getElementById('map-guide').innerHTML=MAP_GUIDES[key]||'';
+  // Render table
+  renderTable(key);
+  updateSelInfo();
+  updateStatusBar();
+}
+
+function renderTable(key){
+  const def=MAP_DEFS[key];
+  const vals=mapValues[key];
+  const stock=stockValues[key];
+  const mods=modifiedCells[key];
+  if(!vals){ document.getElementById('map-table-container').innerHTML='<p style="color:var(--dim);padding:20px;">No data</p>'; return; }
+
+  // Find min/max for colour scaling
+  let mn=Infinity,mx=-Infinity;
+  for(const row of vals) for(const v of row){ if(v<mn)mn=v; if(v>mx)mx=v; }
+
+  let html='<table class="map-tbl" id="the-table"><tr><td class="axis-corner">'+def.yLabel+' \\ '+def.xLabel+'</td>';
+  for(const xl of def.xAxis) html+=`<td class="axis-x-label">${xl}</td>`;
+  html+='</tr>';
+
+  for(let r=0;r<def.rows;r++){
+    html+=`<tr><td class="axis-y-label">${def.yAxis[r]??r}</td>`;
+    for(let c=0;c<def.cols;c++){
+      const v=vals[r][c];
+      const ismod=mods.has(`${r},${c}`);
+      const pct=(mx>mn)?(v-mn)/(mx-mn):0;
+      const bg=heatColor(pct);
+      const fg=pct>0.5?'#fff':'#aaccff';
+      html+=`<td class="map-cell${ismod?' modified':''}" id="cell-${r}-${c}"
+        style="background:${bg};color:${fg};"
+        data-r="${r}" data-c="${c}" data-v="${v}"
+        onclick="cellClick(event,${r},${c})"
+        ondblclick="cellEdit(${r},${c})"
+        title="[${def.xAxis[c]}, ${def.yAxis[r]??r}] = ${v} ${def.unit}${ismod?' (modified from '+stock[r][c]+')':''}"
+        >${v}</td>`;
+    }
+    html+='</tr>';
+  }
+  html+='</table>';
+  document.getElementById('map-table-container').innerHTML=html;
+  document.getElementById('sb-map').textContent=def.name;
+  document.getElementById('sb-cells').textContent=def.rows+'×'+def.cols+' = '+(def.rows*def.cols);
+}
+
+function heatColor(t){
+  // blue → cyan → green → amber → red
+  if(t<0.25){ const f=t/0.25; return `rgb(${lerp(10,0,f)},${lerp(30,120,f)},${lerp(80,180,f)})` }
+  if(t<0.5){  const f=(t-0.25)/0.25; return `rgb(${lerp(0,0,f)},${lerp(120,180,f)},${lerp(180,80,f)})` }
+  if(t<0.75){ const f=(t-0.5)/0.25;  return `rgb(${lerp(0,180,f)},${lerp(180,140,f)},${lerp(80,0,f)})` }
+  const f=(t-0.75)/0.25; return `rgb(${lerp(180,220,f)},${lerp(140,40,f)},${lerp(0,0,f)})`;
+}
+function lerp(a,b,t){ return Math.round(a+(b-a)*t); }
+
+// ═══════════════════════════════════════════
+//  CELL SELECTION
+// ═══════════════════════════════════════════
+let lastSelected=null;
+
+function cellClick(e,r,c){
+  const key=`${r},${c}`;
+  if(e.shiftKey && lastSelected){
+    // Range select
+    const [lr,lc]=lastSelected.split(',').map(Number);
+    const rMin=Math.min(r,lr),rMax=Math.max(r,lr);
+    const cMin=Math.min(c,lc),cMax=Math.max(c,lc);
+    if(!e.ctrlKey&&!e.metaKey) selected.clear();
+    for(let rr=rMin;rr<=rMax;rr++) for(let cc=cMin;cc<=cMax;cc++) selected.add(`${rr},${cc}`);
+  } else if(e.ctrlKey||e.metaKey){
+    if(selected.has(key)) selected.delete(key); else selected.add(key);
+  } else {
+    selected.clear(); selected.add(key);
+  }
+  lastSelected=key;
+  updateCellHighlights();
+  updateSelInfo();
+}
+
+function updateCellHighlights(){
+  document.querySelectorAll('.map-cell').forEach(el=>{
+    const r=el.dataset.r,c=el.dataset.c;
+    el.classList.toggle('selected', selected.has(`${r},${c}`));
+  });
+}
+
+function updateSelInfo(){
+  const n=selected.size;
+  if(n===0){ document.getElementById('sel-info').textContent='No cell selected'; clearStats(); return; }
+  const def=MAP_DEFS[currentMapKey];
+  const vals=selected.size===1
+    ? [mapValues[currentMapKey][...selected][0].split(',').map(Number).reduce((a,k,i)=>i===0?a:mapValues[currentMapKey][a][k],mapValues[currentMapKey])]
+    : [...selected].map(rc=>{ const[r,c]=rc.split(',').map(Number); return mapValues[currentMapKey][r][c]; });
+  const nums=[...selected].map(rc=>{ const[r,c]=rc.split(',').map(Number); return mapValues[currentMapKey][r][c]; });
+  const mn=Math.min(...nums),mx=Math.max(...nums),avg=nums.reduce((a,b)=>a+b,0)/nums.length;
+  if(n===1){
+    const[r,c]=[...selected][0].split(',').map(Number);
+    document.getElementById('sel-info').textContent=`[${def.xAxis[c]}, ${def.yAxis[r]??r}] = ${mapValues[currentMapKey][r][c]} ${def.unit}`;
+  } else {
+    document.getElementById('sel-info').textContent=`${n} cells selected`;
+  }
+  document.getElementById('sb-sel').textContent=n===1?[...selected][0]:`${n} cells`;
+  document.getElementById('st-count').textContent=n;
+  document.getElementById('st-min').textContent=mn;
+  document.getElementById('st-max').textContent=mx;
+  document.getElementById('st-avg').textContent=avg.toFixed(2);
+  const snums=[...selected].map(rc=>{ const[r,c]=rc.split(',').map(Number); return stockValues[currentMapKey][r][c]; });
+  document.getElementById('st-smin').textContent=Math.min(...snums);
+  document.getElementById('st-smax').textContent=Math.max(...snums);
+}
+
+function clearStats(){
+  ['st-count','st-min','st-max','st-avg','st-smin','st-smax'].forEach(id=>document.getElementById(id).textContent='—');
+  document.getElementById('sb-sel').textContent='none';
+}
+
+// ═══════════════════════════════════════════
+//  CELL EDITING
+// ═══════════════════════════════════════════
+function cellEdit(r,c){
+  const el=document.getElementById(`cell-${r}-${c}`);
+  if(!el) return;
+  const cur=mapValues[currentMapKey][r][c];
+  el.innerHTML=`<input class="cell-input" id="ci" type="number" value="${cur}" step="0.01">`;
+  const inp=document.getElementById('ci');
+  inp.focus(); inp.select();
+  inp.onblur=()=>commitEdit(r,c,inp.value);
+  inp.onkeydown=e=>{
+    if(e.key==='Enter'){ inp.blur(); }
+    if(e.key==='Escape'){ renderTable(currentMapKey); updateCellHighlights(); }
+    if(e.key==='Tab'){
+      e.preventDefault(); inp.blur();
+      const def=MAP_DEFS[currentMapKey];
+      const nc=e.shiftKey?(c>0?c-1:c):(c<def.cols-1?c+1:c);
+      cellEdit(r,nc);
+    }
+  };
+}
+
+function commitEdit(r,c,rawVal){
+  const def=MAP_DEFS[currentMapKey];
+  let v=parseFloat(rawVal);
+  if(isNaN(v)) v=mapValues[currentMapKey][r][c];
+  v=Math.max(def.minSafe, Math.min(def.maxSafe, Math.round(v*100)/100));
+  pushUndo(currentMapKey,[[r,c,mapValues[currentMapKey][r][c],v]]);
+  mapValues[currentMapKey][r][c]=v;
+  modifiedCells[currentMapKey].add(`${r},${c}`);
+  renderTable(currentMapKey); updateCellHighlights(); updateSelInfo(); updateStatusBar();
+}
+
+// ═══════════════════════════════════════════
+//  BULK EDIT
+// ═══════════════════════════════════════════
+function getStep(){ return parseFloat(document.getElementById('adj-val').value)||1; }
+
+function stepCells(dir){
+  if(selected.size===0) return;
+  const step=getStep()*dir;
+  const def=MAP_DEFS[currentMapKey];
+  const changes=[];
+  for(const rc of selected){
+    const[r,c]=rc.split(',').map(Number);
+    const ov=mapValues[currentMapKey][r][c];
+    const nv=Math.max(def.minSafe,Math.min(def.maxSafe,Math.round((ov+step)*100)/100));
+    changes.push([r,c,ov,nv]);
+  }
+  applyChanges(changes);
+}
+
+function pctCells(pct){
+  if(selected.size===0) return;
+  const def=MAP_DEFS[currentMapKey];
+  const changes=[];
+  for(const rc of selected){
+    const[r,c]=rc.split(',').map(Number);
+    const ov=mapValues[currentMapKey][r][c];
+    const nv=Math.max(def.minSafe,Math.min(def.maxSafe,Math.round(ov*(1+pct/100)*100)/100));
+    changes.push([r,c,ov,nv]);
+  }
+  applyChanges(changes);
+}
+
+function setCells(){
+  if(selected.size===0) return;
+  const v=parseFloat(document.getElementById('set-val').value);
+  if(isNaN(v)) return;
+  const def=MAP_DEFS[currentMapKey];
+  const sv=Math.max(def.minSafe,Math.min(def.maxSafe,Math.round(v*100)/100));
+  const changes=[];
+  for(const rc of selected){
+    const[r,c]=rc.split(',').map(Number);
+    changes.push([r,c,mapValues[currentMapKey][r][c],sv]);
+  }
+  applyChanges(changes);
+}
+
+function applyChanges(changes){
+  pushUndo(currentMapKey,changes);
+  for(const[r,c,ov,nv] of changes){
+    mapValues[currentMapKey][r][c]=nv;
+    if(nv!==stockValues[currentMapKey][r][c]) modifiedCells[currentMapKey].add(`${r},${c}`);
+    else modifiedCells[currentMapKey].delete(`${r},${c}`);
+  }
+  renderTable(currentMapKey); updateCellHighlights(); updateSelInfo(); updateStatusBar();
+}
+
+// ═══════════════════════════════════════════
+//  SMOOTH / RESET
+// ═══════════════════════════════════════════
+function smoothMap(){
+  const def=MAP_DEFS[currentMapKey];
+  const vals=mapValues[currentMapKey];
+  const changes=[];
+  const toSmooth=selected.size>0?selected:new Set(vals.flatMap((row,r)=>row.map((_,c)=>`${r},${c}`)));
+  for(const rc of toSmooth){
+    const[r,c]=rc.split(',').map(Number);
+    let sum=0,cnt=0;
+    for(const[dr,dc] of [[-1,0],[1,0],[0,-1],[0,1],[0,0],[0,0]]){ // centre weighted
+      const nr=r+dr,nc=c+dc;
+      if(nr>=0&&nr<def.rows&&nc>=0&&nc<def.cols){ sum+=vals[nr][nc]; cnt++; }
+    }
+    const nv=Math.round(sum/cnt*100)/100;
+    changes.push([r,c,vals[r][c],nv]);
+  }
+  applyChanges(changes);
+}
+
+function resetMap(){
+  if(!confirm('Reset this map to stock values? This cannot be undone.')) return;
+  const def=MAP_DEFS[currentMapKey];
+  const changes=[];
+  for(let r=0;r<def.rows;r++) for(let c=0;c<def.cols;c++){
+    changes.push([r,c,mapValues[currentMapKey][r][c],stockValues[currentMapKey][r][c]]);
+  }
+  applyChanges(changes);
+  modifiedCells[currentMapKey].clear();
+}
+
+// ═══════════════════════════════════════════
+//  UNDO
+// ═══════════════════════════════════════════
+function pushUndo(key,changes){
+  undoStack.push({key,changes});
+  if(undoStack.length>50) undoStack.shift();
+  document.getElementById('undo-stack-info').textContent=`Undo: ${undoStack.length} steps`;
+}
+
+function undoLast(){
+  if(!undoStack.length) return;
+  const {key,changes}=undoStack.pop();
+  for(const[r,c,ov,nv] of changes){
+    mapValues[key][r][c]=ov;
+    if(ov!==stockValues[key][r][c]) modifiedCells[key].add(`${r},${c}`);
+    else modifiedCells[key].delete(`${r},${c}`);
+  }
+  document.getElementById('undo-stack-info').textContent=`Undo: ${undoStack.length} steps`;
+  if(key===currentMapKey){ renderTable(key); updateCellHighlights(); updateSelInfo(); }
+  updateStatusBar();
+}
+
+// ═══════════════════════════════════════════
+//  STATUS
+// ═══════════════════════════════════════════
+function updateStatusBar(){
+  let total=0;
+  for(const s of Object.values(modifiedCells)) total+=s.size;
+  document.getElementById('mod-count').textContent=total;
+  document.getElementById('btn-save').disabled=isDemoMode||total===0;
+}
+
+// ═══════════════════════════════════════════
+//  KEYBOARD SHORTCUTS
+// ═══════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT') return;
+  if((e.ctrlKey||e.metaKey)&&e.key==='a'){
+    e.preventDefault();
+    const def=MAP_DEFS[currentMapKey];
+    selected.clear();
+    for(let r=0;r<def.rows;r++) for(let c=0;c<def.cols;c++) selected.add(`${r},${c}`);
+    updateCellHighlights(); updateSelInfo();
+  }
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'){ e.preventDefault(); undoLast(); }
+  if(e.key==='ArrowUp'&&selected.size===1){
+    e.preventDefault();
+    const[r,c]=[...selected][0].split(',').map(Number);
+    if(r>0){ selected.clear(); selected.add(`${r-1},${c}`); lastSelected=`${r-1},${c}`; updateCellHighlights(); updateSelInfo(); }
+  }
+  if(e.key==='ArrowDown'&&selected.size===1){
+    e.preventDefault();
+    const[r,c]=[...selected][0].split(',').map(Number);
+    const def=MAP_DEFS[currentMapKey];
+    if(r<def.rows-1){ selected.clear(); selected.add(`${r+1},${c}`); lastSelected=`${r+1},${c}`; updateCellHighlights(); updateSelInfo(); }
+  }
+  if(e.key==='ArrowLeft'&&selected.size===1){
+    e.preventDefault();
+    const[r,c]=[...selected][0].split(',').map(Number);
+    if(c>0){ selected.clear(); selected.add(`${r},${c-1}`); lastSelected=`${r},${c-1}`; updateCellHighlights(); updateSelInfo(); }
+  }
+  if(e.key==='ArrowRight'&&selected.size===1){
+    e.preventDefault();
+    const[r,c]=[...selected][0].split(',').map(Number);
+    const def=MAP_DEFS[currentMapKey];
+    if(c<def.cols-1){ selected.clear(); selected.add(`${r},${c+1}`); lastSelected=`${r},${c+1}`; updateCellHighlights(); updateSelInfo(); }
+  }
+  if(e.key==='Enter'&&selected.size===1){
+    const[r,c]=[...selected][0].split(',').map(Number);
+    cellEdit(r,c);
+  }
+  // +/- quick adjust
+  if(e.key==='+'||e.key==='='){ e.preventDefault(); stepCells(+1); }
+  if(e.key==='-'){ e.preventDefault(); stepCells(-1); }
+});
+
+// ═══════════════════════════════════════════
+//  DRAG & DROP
+// ═══════════════════════════════════════════
+const dz=document.getElementById('load-screen');
+dz.addEventListener('dragover',e=>{ e.preventDefault(); document.getElementById('drop-zone')?.classList.add('over'); });
+dz.addEventListener('dragleave',()=>document.getElementById('drop-zone')?.classList.remove('over'));
+dz.addEventListener('drop',e=>{
+  e.preventDefault();
+  document.getElementById('drop-zone')?.classList.remove('over');
+  const f=e.dataTransfer.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=ev=>{ binData=new Uint8Array(ev.target.result); modData=new Uint8Array(binData); fileName=f.name; isDemoMode=false; initEditor(); };
+  r.readAsArrayBuffer(f);
+});
+// Also allow drop anywhere on the app after loaded
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{
+  e.preventDefault();
+  if(!document.getElementById('load-screen').style.display||document.getElementById('load-screen').style.display==='none'){
+    const f=e.dataTransfer.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=ev=>{ binData=new Uint8Array(ev.target.result); modData=new Uint8Array(binData); fileName=f.name; isDemoMode=false; initEditor(); };
+    r.readAsArrayBuffer(f);
+  }
+});
+</script>
+</body>
+</html>
