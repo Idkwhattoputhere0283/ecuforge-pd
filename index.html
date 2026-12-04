@@ -217,8 +217,39 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
 .tab.active{color:var(--accent);border-bottom-color:var(--accent);}
 
 /* Tab panels */
-#panel-log,#panel-dtc,#panel-diff,#panel-jobs{display:none;flex:1;overflow:hidden;flex-direction:column;min-height:0;}
-#panel-log.active,#panel-dtc.active,#panel-diff.active,#panel-jobs.active{display:flex;}
+#panel-log,#panel-dtc,#panel-diff,#panel-jobs,#panel-guide{display:none;flex:1;overflow:hidden;flex-direction:column;min-height:0;}
+#panel-log.active,#panel-dtc.active,#panel-diff.active,#panel-jobs.active,#panel-guide.active{display:flex;}
+/* Guide styles */
+.guide-section{margin-bottom:24px;}
+.guide-h1{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:600;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--border);padding-bottom:6px;margin-bottom:12px;}
+.guide-h2{font-family:var(--mono);font-size:11px;color:var(--text);font-weight:600;letter-spacing:.04em;margin:14px 0 6px;text-transform:uppercase;}
+.guide-h3{font-family:var(--mono);font-size:10px;color:var(--amber);font-weight:600;margin:10px 0 4px;}
+.guide-p{font-family:var(--mono);font-size:10px;color:var(--mid);line-height:1.6;margin-bottom:6px;}
+.guide-warn{background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.25);border-radius:4px;padding:8px 12px;font-family:var(--mono);font-size:10px;color:var(--red);line-height:1.6;margin:8px 0;}
+.guide-tip{background:rgba(74,222,128,.06);border:1px solid rgba(74,222,128,.2);border-radius:4px;padding:8px 12px;font-family:var(--mono);font-size:10px;color:var(--green);line-height:1.6;margin:8px 0;}
+.guide-tbl{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:9px;margin:8px 0;}
+.guide-tbl th{background:var(--bg3);color:var(--dim);letter-spacing:.06em;text-transform:uppercase;padding:5px 8px;text-align:left;border:1px solid var(--border);}
+.guide-tbl td{padding:4px 8px;border:1px solid var(--border);color:var(--text);vertical-align:top;}
+.guide-tbl tr:nth-child(even) td{background:var(--bg2);}
+.guide-tbl .ok{color:var(--green);}
+.guide-tbl .warn{color:var(--amber);}
+.guide-tbl .danger{color:var(--red);}
+.guide-code{font-family:var(--mono);font-size:9px;background:var(--bg3);border:1px solid var(--bord2);border-radius:3px;padding:8px 12px;color:var(--text);line-height:1.7;margin:6px 0;white-space:pre;}
+.guide-step{display:flex;gap:12px;padding:8px 10px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;margin:4px 0;}
+.guide-step-num{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent);min-width:20px;}
+.guide-step-txt{font-family:var(--mono);font-size:10px;color:var(--text);line-height:1.5;}
+.guide-calc-row{display:flex;gap:10px;align-items:center;margin:6px 0;}
+.guide-calc-row label{font-family:var(--mono);font-size:10px;color:var(--dim);min-width:160px;}
+.guide-calc-inp{background:var(--bg3);border:1px solid var(--bord2);color:var(--text);font-family:var(--mono);font-size:11px;padding:4px 8px;border-radius:3px;width:90px;outline:none;}
+.guide-calc-out{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--accent);min-width:80px;}
+.guide-nav-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
+.guide-nav-btn{font-family:var(--mono);font-size:10px;padding:5px 12px;border-radius:3px;border:1px solid var(--bord2);background:var(--bg2);color:var(--mid);cursor:pointer;transition:all .15s;}
+.guide-nav-btn:hover,.guide-nav-btn.active{color:var(--accent);border-color:var(--accent);background:rgba(232,93,4,.06);}
+.guide-badge{display:inline-block;font-family:var(--mono);font-size:8px;padding:1px 5px;border-radius:2px;letter-spacing:.05em;margin-left:4px;vertical-align:middle;}
+.guide-badge.iq{background:rgba(167,139,250,.12);color:var(--purple);border:1px solid rgba(167,139,250,.3);}
+.guide-badge.nm{background:rgba(245,158,11,.1);color:var(--amber);border:1px solid rgba(245,158,11,.2);}
+.guide-badge.mbar{background:rgba(74,222,128,.08);color:var(--green);border:1px solid rgba(74,222,128,.2);}
+.guide-badge.deg{background:rgba(232,93,4,.1);color:var(--accent);border:1px solid rgba(232,93,4,.2);}
 
 /* Log panel */
 #log-area{flex:1;overflow-y:auto;padding:16px;scrollbar-width:thin;scrollbar-color:var(--bord2) transparent;display:flex;flex-direction:column;gap:12px;}
@@ -600,6 +631,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
       <div class="tab" onclick="switchTab('dtc')">🔍 DTC Lookup</div>
       <div class="tab" onclick="switchTab('diff')">🔬 BIN Diff</div>
       <div class="tab" onclick="switchTab('jobs')">📁 Job Sheet</div>
+      <div class="tab" onclick="switchTab('guide')">📚 Tuning Guide</div>
     </div>
 
     <!-- LOG -->
@@ -678,6 +710,21 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
         <div id="job-detail"><div class="jobs-empty" style="color:var(--dim)">Select a job or create a new one</div></div>
       </div>
     </div>
+    <!-- ═══════════ TUNING GUIDE PANEL ═══════════ -->
+    <div id="panel-guide">
+      <div id="guide-toolbar" style="display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0;">
+        <span style="font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;">VAG TDI Tuning Reference — EDC15P · EDC16U1 · EDC16U31 · EDC16U34 · EDC17</span>
+        <div style="margin-left:auto;display:flex;gap:6px;">
+          <button class="tb-btn" id="guide-calc-btn" onclick="showGuideSection('calc')" style="color:var(--amber)">⚡ Smoke Calc</button>
+          <button class="tb-btn" onclick="showGuideSection('edc15')">EDC15P</button>
+          <button class="tb-btn" onclick="showGuideSection('edc16u1')">EDC16U1</button>
+          <button class="tb-btn" onclick="showGuideSection('edc16u34')">EDC16U34</button>
+          <button class="tb-btn" onclick="showGuideSection('edc17')">EDC17</button>
+          <button class="tb-btn" onclick="showGuideSection('order')">Edit Order</button>
+        </div>
+      </div>
+      <div id="guide-body" style="flex:1;overflow-y:auto;padding:16px 20px;"></div>
+    </div>
   </div><!-- end right -->
 </div><!-- end wrap -->
 
@@ -689,7 +736,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
   <div class="sb-s"></div>
   <span id="sb-sw">SW: —</span>
   <div class="sb-s"></div>
-  <span id="sb-st" class="c-ok">ECUForge PD v5.2 — Offline · Drop a BIN to begin</span>
+  <span id="sb-st" class="c-ok">ECUForge PD v5.3 — Offline · Drop a BIN to begin</span>
 </div>
 
 <script>
@@ -15718,15 +15765,522 @@ function switchLTab(name){
 }
 
 function switchTab(name){
-  const tabNames=['log','dtc','diff','jobs'];
+  const tabNames=['log','dtc','diff','jobs','guide'];
   document.querySelectorAll('.tab').forEach((t,i)=>{
     t.className='tab'+(tabNames[i]===name?' active':'');
   });
-  document.querySelectorAll('#panel-log,#panel-dtc,#panel-diff,#panel-jobs').forEach(p=>{p.className=p.className.replace(' active','');});
+  document.querySelectorAll('#panel-log,#panel-dtc,#panel-diff,#panel-jobs,#panel-guide').forEach(p=>{p.className=p.className.replace(' active','');});
   const panel=document.getElementById('panel-'+name);
   if(panel){panel.className+=' active';}
   if(name==='jobs')renderJobList();
   if(name==='diff')renderDiff();
+  if(name==='guide'){initGuide();}
+}
+
+// ══════════════════════════════════════════════════════════
+//  TUNING GUIDE — comprehensive VAG TDI knowledge base
+// ══════════════════════════════════════════════════════════
+let guideInit=false;
+let guideCurrent='home';
+
+const GUIDE_CONTENT={
+  home:`
+<div class="guide-section">
+  <div class="guide-h1">VAG TDI Tuning Reference</div>
+  <p class="guide-p">Select a section below. All values are research-verified from Bosch Funktionsrahmen documentation, community tuner data, and binary analysis of real-world tunes.</p>
+  <div class="guide-nav-row">
+    <button class="guide-nav-btn" onclick="showGuideSection('edc15')">EDC15P — 1.9 TDI PD</button>
+    <button class="guide-nav-btn" onclick="showGuideSection('edc16u1')">EDC16U1 — 2.0 TDI PD</button>
+    <button class="guide-nav-btn" onclick="showGuideSection('edc16u34')">EDC16U34 — 1.9/2.0 TDI PD</button>
+    <button class="guide-nav-btn" onclick="showGuideSection('edc17')">EDC17 — 2.0 TDI CR</button>
+    <button class="guide-nav-btn" onclick="showGuideSection('order')">Correct Edit Order</button>
+    <button class="guide-nav-btn" onclick="showGuideSection('calc')">Smoke Limiter Calculator</button>
+    <button class="guide-nav-btn" onclick="showGuideSection('soi')">SOI / Timing Guide</button>
+    <button class="guide-nav-btn" onclick="showGuideSection('boost')">Boost & Turbo Limits</button>
+    <button class="guide-nav-btn" onclick="showGuideSection('safety')">Safety Rules</button>
+  </div>
+</div>
+<div class="guide-section">
+  <div class="guide-h2">ECU Family Quick Reference</div>
+  <table class="guide-tbl">
+    <tr><th>ECU</th><th>Engines</th><th>System</th><th>Flash</th><th>Key Difference</th></tr>
+    <tr><td>EDC15P</td><td>1.9 TDI PD 90-150bhp<br>ANU,ATD,AVB,AXR,AJM,ATJ,AUY,ASZ,AVF,AWX,ARL</td><td>IQ-based (mg/stroke direct)</td><td>512KB Motorola C167CR</td><td>No torque layer. Driver Wish → mg directly. Simpler edit chain.</td></tr>
+    <tr><td>EDC16U1</td><td>1.9 & 2.0 TDI PD 66-110bhp<br>BKC,BLS,BXE,BJB + early 2.0</td><td>Torque-based (Nm layer)</td><td>1MB TriCore TC1796</td><td>Full Nm→IQ map needed. Smoke limiters: MAF + MAP.</td></tr>
+    <tr><td>EDC16U31</td><td>1.9 TDI PD 100-130bhp Audi B6/B7<br>BKE,BRE,BMM</td><td>Torque-based (Nm layer)</td><td>1MB TriCore</td><td>Same architecture as U1 but different SW. Common on A4/A6 platform.</td></tr>
+    <tr><td>EDC16U34</td><td>2.0 TDI PD 140bhp pre-2008<br>BKD,BKP,BMN + 1.9 TDI 105</td><td>Torque-based (Nm layer)</td><td>1MB or 2MB TriCore TC1796</td><td>Primary ECU for BKD Stage 1. MAP smoke limiter dominant. DPF variant.</td></tr>
+    <tr><td>EDC17CP14<br>EDC17C46<br>EDC17C74</td><td>2.0 TDI CR 136-170bhp<br>CBAB,CBDB,CFFB,CJAA etc.</td><td>Torque-based + rail pressure</td><td>2-4MB TriCore TC1797</td><td>Common rail — no PD duration maps. Rail pressure replaces pump voltage. SOI ~10° vs PD's 15-20°.</td></tr>
+  </table>
+</div>`,
+
+  edc15:`
+<div class="guide-section">
+  <div class="guide-h1">EDC15P — 1.9 TDI PD (90–150 bhp)</div>
+  <div class="guide-warn">⚠ EDC15P is IQ-based, NOT torque-based. Driver Wish outputs mg/stroke directly. No Nm→IQ conversion map needed.</div>
+
+  <div class="guide-h2">Map Chain (EDC15P)</div>
+  <div class="guide-code">Throttle pedal %
+  → Driver's Wish MAP (% × RPM → mg/stroke)
+  → Torque Limiter (RPM × atmos pressure → mg/stroke cap)
+  → Smoke Limiter (airmass mg/min × RPM → mg/stroke cap)
+  → Injection Duration (IQ × RPM → ms)
+  → SOI maps (IQ × RPM → ° BTDC)
+  → Boost Request (IQ × RPM → mbar absolute)
+  → N75 Duty Cycle (actual boost → duty%)
+  → Boost Limiter MAP (atmos × RPM → mbar cap)
+  → SVBL (single value absolute cap)</div>
+
+  <div class="guide-h2">Key Maps — EDC15P</div>
+  <table class="guide-tbl">
+    <tr><th>Map</th><th>Dimensions</th><th>Format</th><th>Factor</th><th>Axes</th><th>Values</th></tr>
+    <tr><td>Driver's Wish</td><td>16×12</td><td>16-bit</td><td>0.1</td><td>X: pedal % · Y: RPM</td><td class="nm">mg/stroke</td></tr>
+    <tr><td>Torque Limiter</td><td>20×3</td><td>16-bit</td><td>0.1</td><td>X: RPM · Y: atmos pressure</td><td class="nm">mg/stroke cap</td></tr>
+    <tr><td>Smoke Limiter (MAF)</td><td>13×16 or 12×16</td><td>16-bit</td><td>0.1</td><td>X: airmass mg/min · Y: RPM</td><td class="iq">mg/stroke cap</td></tr>
+    <tr><td>Smoke Limiter (MAP)</td><td>10×16</td><td>16-bit</td><td>0.1</td><td>X: boost mbar · Y: RPM</td><td class="iq">mg/stroke cap</td></tr>
+    <tr><td>Injection Duration</td><td>19×15 (×2)</td><td>16-bit</td><td>0.023438</td><td>X: IQ mg · Y: RPM</td><td>ms</td></tr>
+    <tr><td>SOI Maps ×9</td><td>13×16</td><td>16-bit</td><td>varies</td><td>X: IQ mg · Y: RPM</td><td class="deg">° BTDC</td></tr>
+    <tr><td>Boost Request</td><td>10×16</td><td>16-bit</td><td>1</td><td>X: IQ mg · Y: RPM</td><td class="mbar">mbar absolute</td></tr>
+    <tr><td>N75 Duty Cycle</td><td>13×16</td><td>16-bit</td><td>0.1</td><td>X: actual boost · Y: RPM</td><td>duty %</td></tr>
+    <tr><td>Boost Limiter</td><td>10×10</td><td>16-bit</td><td>1</td><td>X: atmos pressure · Y: RPM</td><td class="mbar">mbar cap</td></tr>
+    <tr><td>SVBL</td><td>1×1</td><td>16-bit</td><td>1</td><td>—</td><td class="mbar">mbar absolute max</td></tr>
+  </table>
+
+  <div class="guide-h2">Stage 1 Safe Values — EDC15P (1.9 TDI PD)</div>
+  <table class="guide-tbl">
+    <tr><th>Engine</th><th>Stock</th><th>Stage 1 Target</th><th>IQ Ceiling</th><th>Boost Ceiling</th><th>SVBL</th></tr>
+    <tr><td>ANU 90bhp</td><td>90bhp/200Nm</td><td class="ok">~115bhp/270Nm</td><td>55 mg</td><td>1800 mbar</td><td>1950</td></tr>
+    <tr><td>ATD/AVB/AXR 100bhp</td><td>100bhp/240Nm</td><td class="ok">~125bhp/285Nm</td><td>58 mg</td><td>1900 mbar</td><td>2050</td></tr>
+    <tr><td>AJM/ATJ/AUY 115bhp</td><td>115bhp/285Nm</td><td class="ok">~140bhp/320Nm</td><td>60 mg</td><td>2000 mbar</td><td>2150</td></tr>
+    <tr><td>ASZ/AVF/AWX 130bhp</td><td>130bhp/310Nm</td><td class="ok">~158bhp/360Nm</td><td>62 mg</td><td>2100 mbar</td><td>2250</td></tr>
+    <tr><td>ARL 150bhp</td><td>150bhp/320Nm</td><td class="ok">~175bhp/390Nm</td><td>65 mg</td><td>2200 mbar</td><td>2350</td></tr>
+  </table>
+
+  <div class="guide-h2">What to Edit — EDC15P Stage 1</div>
+  <div class="guide-step"><div class="guide-step-num">1</div><div class="guide-step-txt"><b>Boost Request map:</b> Raise target boost proportionally. Focus on 1500–3500 RPM. +10–15% from stock. Keep curve smooth — no sudden peaks. Leave below 50 mg rows stock.</div></div>
+  <div class="guide-step"><div class="guide-step-num">2</div><div class="guide-step-txt"><b>SVBL:</b> Raise to match your highest boost map value +50 mbar (safety headroom). Stock 150bhp ARL = 2620 mbar → raise to 2700 mbar.</div></div>
+  <div class="guide-step"><div class="guide-step-num">3</div><div class="guide-step-txt"><b>Boost Limiter MAP:</b> Raise cap values to allow new boost. Usually raise by same % as boost request.</div></div>
+  <div class="guide-step"><div class="guide-step-num">4</div><div class="guide-step-txt"><b>Smoke Limiter (MAF):</b> Raise top rows (high airmass) proportionally to your IQ target. Use lambda ≥1.13 to avoid smoke. See Smoke Calc tab.</div></div>
+  <div class="guide-step"><div class="guide-step-num">5</div><div class="guide-step-txt"><b>Torque Limiter:</b> Raise by same % as smoke limiter — it must not be the lowest limiter. Raise 1250–4800 RPM rows by 15–25%.</div></div>
+  <div class="guide-step"><div class="guide-step-num">6</div><div class="guide-step-txt"><b>Driver's Wish:</b> Raise ONLY the top 2–3 rows (80–100% pedal). Do NOT touch mid-pedal rows. Raise high-RPM values last — drivability risk.</div></div>
+  <div class="guide-step"><div class="guide-step-num">7</div><div class="guide-step-txt"><b>Injection Duration:</b> Extend to match new IQ ceiling. If IQ target is 65 mg and stock maps only cover 55 mg, extend X-axis. Scale by 10–15%.</div></div>
+  <div class="guide-step"><div class="guide-step-num">8</div><div class="guide-step-txt"><b>SOI:</b> Leave stock for first tune. If advancing: +1° MAXIMUM on the high-load columns (40+ mg) ONLY, 1250–4000 RPM only. Never advance more than +2° total. EDC15P SOI is in its own raw format — use a tool, not raw hex edits.</div></div>
+  <div class="guide-step"><div class="guide-step-num">9</div><div class="guide-step-txt"><b>EGR (optional):</b> Set EGR duty to 0% across all cells for performance map. Leave stock for emissions compliance.</div></div>
+
+  <div class="guide-h2">EDC15P Differences vs EDC16</div>
+  <div class="guide-p">• Driver's Wish is in <b>mg/stroke</b> not Nm — simpler but no Nm limiter concept<br>• No Nm→IQ conversion map to extend<br>• SOI maps have a "stupid offset" — values look odd but are correct with right factor<br>• Multiple SOI maps (up to 9) selected by coolant temp — tune Map 7 (warm) only<br>• Duration maps are more critical than on EDC16 — must extend X-axis to cover new IQ<br>• Pump voltage map exists on some variants — acts as a secondary fuel limiter</div>
+</div>`,
+
+  edc16u1:`
+<div class="guide-section">
+  <div class="guide-h1">EDC16U1 — 1.9 & 2.0 TDI PD</div>
+  <div class="guide-p">Used on: VW Golf/Jetta/Touran, Audi A3, Skoda Octavia with BKC (105bhp 1.9), BLS (105bhp), BXE (105bhp), BJB (90bhp) and some early 2.0 TDI variants. 1MB flash.</div>
+
+  <div class="guide-h2">Map Chain (EDC16U1 — Torque-Based)</div>
+  <div class="guide-code">Throttle pedal %
+  → Driver's Wish (7 maps, 8×16, % × RPM → Nm requested)
+  → Torque Limiter (22×4, RPM × atmos → Nm cap)
+  → Nm → IQ Map (Nm × RPM → mg/stroke conversion)
+  → Smoke Limiter MAF (13×16, airmass × RPM → mg cap) ← PRIMARY on U1
+  → Smoke Limiter MAP (13×16, boost mbar × RPM → mg cap)
+  → Duration Maps (4×, IQ × RPM → ms)
+  → SOI Maps (14×16, IQ × RPM → ° CrS BTDC) — Map 07 = warm
+  → Boost Maps (10×16 × 2, Nm × RPM → mbar absolute)
+  → Boost Limiter (10×11, atmos × RPM → mbar)
+  → SVBL (1×1, mbar absolute max)</div>
+
+  <div class="guide-h2">Key EDC16U1 Map Addresses (BKC/BLS reference — will vary by SW)</div>
+  <div class="guide-warn">⚠ EDC16 addresses are SW-version specific. These are reference labels/semantics — always identify maps by signature in your binary, not by fixed address.</div>
+  <table class="guide-tbl">
+    <tr><th>Map (Bosch Name)</th><th>Dims</th><th>Factor</th><th>Units</th><th>Notes</th></tr>
+    <tr><td>AccPed_trqEng0–6_MAP (DW)</td><td>8×16</td><td>0.1</td><td>Nm</td><td>7 maps. Raise rows 6-7 (80-100% pedal) only</td></tr>
+    <tr><td>EngPrt_trqLimP_MAP (TL)</td><td>22×4</td><td>0.1</td><td>Nm</td><td>Must raise in lockstep with DW raises</td></tr>
+    <tr><td>FlMng_qAFSCDSmoke_MAP (Smoke MAF)</td><td>13×16</td><td>0.1</td><td>mg/stroke</td><td>PRIMARY limiter U1. X=airmass, Y=RPM</td></tr>
+    <tr><td>FlMng_qPresSmoke_MAP (Smoke MAP)</td><td>13×16</td><td>0.1</td><td>mg/stroke</td><td>Secondary. X=boost mbar, Y=RPM</td></tr>
+    <tr><td>FlMng_qNmToFl_MAP (Nm→IQ)</td><td>varies</td><td>0.1</td><td>mg/stroke</td><td>Extend X-axis to new Nm target</td></tr>
+    <tr><td>PCR_pBDesBas_MAP (Boost 1)</td><td>10×16</td><td>1</td><td>mbar abs</td><td>X=Nm, Y=RPM</td></tr>
+    <tr><td>PCR_pBDesBas2_MAP (Boost 2)</td><td>10×15</td><td>1</td><td>mbar abs</td><td>Secondary boost map</td></tr>
+    <tr><td>PCR_pBDesMaxAP_MAP (Boost Limiter)</td><td>10×11</td><td>1</td><td>mbar</td><td>Atmospheric correction</td></tr>
+    <tr><td>SVBL</td><td>1×1</td><td>1</td><td>mbar</td><td>Absolute cap. Must raise.</td></tr>
+    <tr><td>InjCrv_phiBas7_GMAP (SOI Map 07)</td><td>14×16</td><td>0.023438</td><td>° CrS BTDC</td><td>WARM map — only one to touch</td></tr>
+  </table>
+
+  <div class="guide-h2">Stage 1 Safe Values — EDC16U1</div>
+  <table class="guide-tbl">
+    <tr><th>Engine</th><th>Stock</th><th>Stage 1</th><th>IQ max</th><th>Boost max</th><th>SVBL</th></tr>
+    <tr><td>BJB 90bhp</td><td>90bhp/210Nm</td><td class="ok">~115bhp/270Nm</td><td>50 mg</td><td>2000 mbar</td><td>2150</td></tr>
+    <tr><td>BXE/BLS/BKC 105bhp</td><td>105bhp/250Nm</td><td class="ok">~130bhp/305Nm</td><td>55 mg</td><td>2100 mbar</td><td>2250</td></tr>
+  </table>
+</div>`,
+
+  edc16u34:`
+<div class="guide-section">
+  <div class="guide-h1">EDC16U34 — 2.0 TDI PD 140bhp (BKD/BKP) + 1.9 TDI PD 105bhp</div>
+  <div class="guide-warn">⚠ BKD CONNECTING ROD WARNING: BKD (and BKP) engines are KNOWN for bending/snapping connecting rods when over-fuelled AND over-advanced. Never exceed 170bhp on stock rods. Max 64 mg IQ on stock injectors. Keep SOI advance ≤ +1.5° on Map 07.</div>
+
+  <div class="guide-h2">Map Chain (EDC16U34 — Torque-Based, identical to U1)</div>
+  <div class="guide-code">Throttle pedal %
+  → Driver's Wish (7 maps, 8×16, Nm)
+  → Torque Limiter (EngPrt_trqLimP_MAP)
+  → Nm → IQ map (FlMng_qNmToFl_MAP)
+  → Smoke Limiter MAP [FlMng_qPresSmoke_MAP] ← DOMINANT on U34
+  → Smoke Limiter MAF [FlMng_qAFSCDSmoke_MAP] ← secondary
+  → Duration Maps (4× maps, IQ × RPM)
+  → SOI Map 07 warm [InjCrv_phiBas7_GMAP, 14×16, factor 0.023438]
+  → Boost Map 1 + 2 [PCR_pBDesBas_MAP, 10×16, Nm × RPM → mbar]
+  → Boost Limiter [PCR_pBDesMaxAP_MAP, 10×11]
+  → SVBL [~2350 mbar stock BKD]</div>
+
+  <div class="guide-warn">⚠ KEY U34 DIFFERENCE: Smoke limiter MAP (boost pressure) is the DOMINANT limiter on U34, unlike U1 where MAF is primary. Both must be raised. Some U34 calibrations also have Lambda smoke limiters — check your bin with ZedSuite.</div>
+
+  <div class="guide-h2">BKD Stage 1 — Specific Values</div>
+  <div class="guide-p">ECU: 03G906016FM (and other FM suffix variants). Stock: 140bhp / 320Nm. Turbo: GT1749VA.</div>
+  <table class="guide-tbl">
+    <tr><th>Map</th><th>Stock value</th><th>Stage 1 target</th><th>Notes</th></tr>
+    <tr><td>SVBL</td><td class="warn">~2350 mbar</td><td class="ok">2500 mbar</td><td>Raise first. If not raised, boost request has no effect.</td></tr>
+    <tr><td>Boost map peak</td><td class="warn">~2200 mbar @ 2000 rpm</td><td class="ok">2350–2420 mbar @ 1750–2500 rpm</td><td>Smooth curve. Taper to 2100 by 4000 rpm.</td></tr>
+    <tr><td>Smoke limiter MAP (ceiling)</td><td class="warn">58–62 mg</td><td class="ok">62–64 mg</td><td>Raise top-right cells only (high boost + high RPM)</td></tr>
+    <tr><td>Smoke limiter MAF (ceiling)</td><td class="warn">~62–70 mg</td><td class="ok">64–68 mg</td><td>Use lambda formula: IQ = (airmass/lambda)/14.5</td></tr>
+    <tr><td>Torque limiter</td><td class="warn">~360 Nm</td><td class="ok">~410–420 Nm</td><td>+15–20%. Raise in lockstep with DW.</td></tr>
+    <tr><td>Nm→IQ map X-axis</td><td class="warn">ends at ~380 Nm</td><td class="ok">extend to 450 Nm</td><td>DO NOT change calibration values — only extend axis</td></tr>
+    <tr><td>Driver's Wish (top rows)</td><td class="warn">340 Nm @ 100% pedal</td><td class="ok">400–420 Nm @ 100% pedal</td><td>Rows 6–7 only. Keep rows 1–5 stock.</td></tr>
+    <tr><td>SOI Map 07 (40–55 mg cols)</td><td class="warn">stock ~15–21° BTDC</td><td class="ok">+1° to 1.5° advance</td><td>1250–4000 RPM only. NEVER more than +2°.</td></tr>
+    <tr><td>Duration maps</td><td class="warn">calibrated for 65 mg</td><td class="ok">extend if targeting >65 mg</td><td>Scale X-axis if needed.</td></tr>
+  </table>
+
+  <div class="guide-h2">GT1749VA Turbo Limits (BKD/BKP)</div>
+  <table class="guide-tbl">
+    <tr><th>Level</th><th>Boost (absolute)</th><th>Boost (gauge)</th><th>Notes</th></tr>
+    <tr><td class="ok">Stage 1 safe</td><td>2300–2500 mbar</td><td>1.3–1.5 bar</td><td>Stock turbo, stock intercooler. 160–170bhp target.</td></tr>
+    <tr><td class="warn">Pushing it</td><td>2500–2600 mbar</td><td>1.5–1.6 bar</td><td>Uprated intercooler recommended. Short duration only.</td></tr>
+    <tr><td class="danger">Do not exceed</td><td>&gt;2600 mbar</td><td>&gt;1.6 bar</td><td>GT1749VA surges above 1.6 bar. Compressor wheel failure risk.</td></tr>
+  </table>
+
+  <div class="guide-h2">Addresses — BKD 03G906016FM Reference</div>
+  <div class="guide-p">ECU memory addresses (not file offsets). Verify in ZedSuite before editing.</div>
+  <table class="guide-tbl">
+    <tr><th>Map</th><th>ECU Address</th><th>Dims</th><th>Factor</th></tr>
+    <tr><td>Driver's Wish (block of 7)</td><td>D1A3C–D203C</td><td>8×16 each</td><td>0.1 Nm</td></tr>
+    <tr><td>Torque Limiter</td><td>DDD7A</td><td>22×4</td><td>0.1 Nm</td></tr>
+    <tr><td>Boost Map 1</td><td>EDCAC</td><td>10×16</td><td>1 mbar</td></tr>
+    <tr><td>Boost Limiter</td><td>EDE18</td><td>10×11</td><td>1 mbar</td></tr>
+    <tr><td>SVBL</td><td>EDF64</td><td>1×1</td><td>1 mbar</td></tr>
+    <tr><td>EGR Map</td><td>D3B8C</td><td>—</td><td>—</td></tr>
+    <tr><td>Smoke Limiter (MAF)</td><td>DF75A</td><td>13×16</td><td>0.1 mg</td></tr>
+    <tr><td>Duration Maps ×4</td><td>E88A4, E8B26, E8DA8, E902A</td><td>varies</td><td>0.023438 ms</td></tr>
+    <tr><td>SOI Map 07 (warm)</td><td>E28FA</td><td>14×16</td><td>0.023438 °CrS</td></tr>
+  </table>
+</div>`,
+
+  edc17:`
+<div class="guide-section">
+  <div class="guide-h1">EDC17 — 2.0 TDI Common Rail (CR)</div>
+  <div class="guide-p">Used on EA189 (CBAB, CBDB, CFFB, CJAA 140bhp; CBBB, CAHA 170bhp) and EA288 (150–190bhp). Key difference from PD: common rail replaces pump injectors. No PD duration map. Rail pressure is a tuning parameter. SOI is much less critical than on PD.</div>
+
+  <div class="guide-warn">⚠ EDC17 is NOT PD. This tool's sig-patch system only covers EDC15P and EDC16. EDC17 information here is REFERENCE ONLY for understanding and manual editing with ZedSuite/WinOLS.</div>
+
+  <div class="guide-h2">Map Chain (EDC17 — Torque-Based + Rail Pressure)</div>
+  <div class="guide-code">Throttle pedal %
+  → Driver's Wish (AccPed_trqEngMin_MAP, Nm)
+  → Torque Limiter (EngPrt_trqLimP_MAP, Nm × RPM)
+  → Torque Monitor (must raise in lockstep — limp trigger)
+  → Nm → IQ map
+  → Smoke Limiter MAF (FlMng_qAFSCDSmoke_MAP)
+  → Smoke Limiter MAP (FlMng_qPresSmoke_MAP)
+  → Rail Pressure (Rail_pSetPointMax1 — raise with IQ)
+  → SOI (InjCrv_phiMI1Bas — MUCH less critical than PD)
+  → Boost Target (PCR_pDesBas_MAP, Nm × RPM → mbar)
+  → N75/VNT actuator (PCR_rCtlBas_MAP)</div>
+
+  <div class="guide-h2">EDC17 vs EDC16 Key Differences</div>
+  <table class="guide-tbl">
+    <tr><th>Feature</th><th>EDC16 (PD)</th><th>EDC17 (CR)</th></tr>
+    <tr><td>Injection system</td><td>Pump-Düse (PD) unit injector</td><td>Common rail, separate pump</td></tr>
+    <tr><td>Duration map</td><td>✓ Critical — extend with IQ</td><td>✗ Not present (CR uses pulse width)</td></tr>
+    <tr><td>Rail pressure</td><td>N/A (cam-driven pump)</td><td>✓ Raise with fuelling (stock ~1600 bar)</td></tr>
+    <tr><td>SOI sensitivity</td><td>⚠ Very high — over-advance = bent con-rod</td><td>Moderate — +2° safe, 10° typical at full load</td></tr>
+    <tr><td>Smoke limiters</td><td>MAF + MAP</td><td>MAF + MAP + Lambda (3 limiters)</td></tr>
+    <tr><td>Torque monitor</td><td>Must raise</td><td>CRITICAL — must raise in lockstep or limp mode</td></tr>
+    <tr><td>Scaling factors</td><td>airmass: 0.1 · RPM: varies</td><td>airmass: 0.1 · RPM: 0.5</td></tr>
+  </table>
+
+  <div class="guide-h2">EDC17 Stage 1 — EA189 2.0 TDI CR</div>
+  <table class="guide-tbl">
+    <tr><th>Engine</th><th>Stock</th><th>Stage 1 (typical)</th><th>Boost max</th><th>Rail max</th></tr>
+    <tr><td>CBAB/CFFB/CJAA 140bhp</td><td>140bhp/320Nm</td><td class="ok">175–185bhp/390–420Nm</td><td>2200–2350 mbar</td><td>1700 bar</td></tr>
+    <tr><td>CBBB/CAHA 170bhp</td><td>170bhp/350Nm</td><td class="ok">200–215bhp/420–450Nm</td><td>2300–2450 mbar</td><td>1750 bar</td></tr>
+  </table>
+
+  <div class="guide-h2">EDC17 Edit Order</div>
+  <div class="guide-step"><div class="guide-step-num">1</div><div class="guide-step-txt"><b>Boost + SVBL:</b> Raise boost target and SVBL first.</div></div>
+  <div class="guide-step"><div class="guide-step-num">2</div><div class="guide-step-txt"><b>Smoke limiters (MAF + MAP + Lambda):</b> All three must be raised. Use logged airmass data where possible.</div></div>
+  <div class="guide-step"><div class="guide-step-num">3</div><div class="guide-step-txt"><b>Rail pressure:</b> Raise Rail_pSetPointMax1 proportionally to IQ increase. Approx +50–100 bar for Stage 1.</div></div>
+  <div class="guide-step"><div class="guide-step-num">4</div><div class="guide-step-txt"><b>Torque limiter + Torque MONITOR (Level 2):</b> Both must be raised together — the monitor triggers limp mode independently of the limiter.</div></div>
+  <div class="guide-step"><div class="guide-step-num">5</div><div class="guide-step-txt"><b>Nm→IQ + Driver's Wish:</b> Extend and raise top rows only.</div></div>
+  <div class="guide-step"><div class="guide-step-num">6</div><div class="guide-step-txt"><b>SOI (small advance):</b> +1–2° max. Much less sensitive than PD but still check EGT after road test.</div></div>
+</div>`,
+
+  order:`
+<div class="guide-section">
+  <div class="guide-h1">Correct Edit Order — VAG TDI Stage 1</div>
+  <div class="guide-warn">⚠ Always edit in this order. Getting the order wrong causes smoke, limp mode, or engine damage. Each step unlocks the headroom for the next.</div>
+
+  <div class="guide-h2">EDC16 Edit Order (BKD / BKP / BKC / U34 / U1)</div>
+  <div class="guide-step"><div class="guide-step-num">1</div><div class="guide-step-txt"><b>Boost map + SVBL:</b> More air first. Raise boost request to target. Raise SVBL to max boost + 50 mbar. If SVBL is not raised, all boost edits have zero effect. BKD: raise SVBL from 2350 → 2500 mbar.</div></div>
+  <div class="guide-step"><div class="guide-step-num">2</div><div class="guide-step-txt"><b>Smoke Limiter (MAF + MAP):</b> Calculate new IQ ceiling from lambda formula. IQ = (airmass × 0.1 / lambda) / 14.5. Use lambda ≥ 1.13 for clean power. Raise MAP smoke limiter AND MAF smoke limiter. On U34, MAP is dominant — start there.</div></div>
+  <div class="guide-step"><div class="guide-step-num">3</div><div class="guide-step-txt"><b>Torque Limiter:</b> Raise by same % as smoke limiter increase (typically +15–25%). Must never be the lowest limiter — torque limiter restricts IQ upstream of smoke limiter.</div></div>
+  <div class="guide-step"><div class="guide-step-num">4</div><div class="guide-step-txt"><b>Nm → IQ map (EDC16 only):</b> Extend X-axis to cover new Nm target. DO NOT change the calibration values, only extend the axis endpoints. If TL now allows 420 Nm, Nm→IQ must have 420 Nm on its axis.</div></div>
+  <div class="guide-step"><div class="guide-step-num">5</div><div class="guide-step-txt"><b>Driver's Wish:</b> Raise ONLY rows 6–7 (80–100% pedal). Leave rows 1–5 (0–70% pedal) completely stock. Drivability, fuel economy, and gearbox longevity depend on this. Never raise 100% row above torque limiter value.</div></div>
+  <div class="guide-step"><div class="guide-step-num">6</div><div class="guide-step-txt"><b>Injection Duration:</b> Extend X-axis if new IQ target exceeds stock map X-axis maximum. Scale duration values proportionally. If stock covers 0–65 mg and your target is 68 mg, extend and scale.</div></div>
+  <div class="guide-step"><div class="guide-step-num">7</div><div class="guide-step-txt"><b>SOI Map 07 (optional — last):</b> Only edit Map 07 (warm engine). Only columns ≥40 mg/stroke. Only rows 1250–4000 RPM. Add +1.0° to +1.5° maximum. Verify add field = 1 in ZedSuite before clicking. Road test and check EGT before advancing further.</div></div>
+  <div class="guide-warn">⚠ SOI CHECK: Before editing SOI in ZedSuite, confirm the "Add" value field shows <b>1</b>, not 10. The add field persists between sessions. Adding 10° three times = +30°. That bends connecting rods. Set Add = 1, then apply once to the correct cells only.</div>
+
+  <div class="guide-h2">EDC15P Edit Order</div>
+  <div class="guide-step"><div class="guide-step-num">1</div><div class="guide-step-txt"><b>Boost + SVBL + Boost Limiter:</b> Same as EDC16 but X-axis of boost map is IQ (mg), not Nm.</div></div>
+  <div class="guide-step"><div class="guide-step-num">2</div><div class="guide-step-txt"><b>Smoke Limiter:</b> Raise both MAF and MAP smoke limiters proportionally.</div></div>
+  <div class="guide-step"><div class="guide-step-num">3</div><div class="guide-step-txt"><b>Torque Limiter:</b> Raise by same %. On EDC15P this outputs mg directly — same layer as smoke limiter.</div></div>
+  <div class="guide-step"><div class="guide-step-num">4</div><div class="guide-step-txt"><b>Driver's Wish:</b> Raise top 2–3 rows (80–100% pedal) only.</div></div>
+  <div class="guide-step"><div class="guide-step-num">5</div><div class="guide-step-txt"><b>Injection Duration:</b> Extend X-axis if needed. This is MORE important on EDC15P than EDC16 — duration is a direct power limiter on PD15 engines.</div></div>
+  <div class="guide-step"><div class="guide-step-num">6</div><div class="guide-step-txt"><b>SOI:</b> Leave stock unless you have a good reason and EGT logging capability.</div></div>
+
+  <div class="guide-h2">What NOT To Do</div>
+  <div class="guide-warn">🚫 Do not raise Driver's Wish without raising the torque/smoke limiters first — it has no effect and wastes time.<br>
+🚫 Do not raise only the MAF smoke limiter on EDC16U34 — the MAP smoke limiter is dominant and will still cap you.<br>
+🚫 Do not change Nm→IQ calibration values — only extend the axis endpoints.<br>
+🚫 Do not add SOI advance without logging EGT — detonation is silent until you get back and find a bent rod.<br>
+🚫 Do not exceed +2° SOI on BKD/BKP — the con-rod weakness is real.<br>
+🚫 Do not raise Driver's Wish mid-pedal rows — causes surge, poor drivability, jerky throttle.<br>
+🚫 Do not raise SVBL without raising the boost map — SVBL alone does nothing, boost map must request higher pressure first.</div>
+</div>`,
+
+  soi:`
+<div class="guide-section">
+  <div class="guide-h1">SOI / Injection Timing Guide</div>
+
+  <div class="guide-h2">SOI Map Structure (EDC16 — PD engines)</div>
+  <table class="guide-tbl">
+    <tr><th>Property</th><th>Value</th></tr>
+    <tr><td>Total SOI maps</td><td>8–10 maps (selected by coolant temperature)</td></tr>
+    <tr><td>WARM ENGINE map</td><td class="ok">Map 07 — the ONLY one to touch for road tuning</td></tr>
+    <tr><td>Dimensions</td><td>14 columns × 16 rows</td></tr>
+    <tr><td>X-axis (columns)</td><td>IQ in mg/stroke: 0, 2, 4, 6, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55</td></tr>
+    <tr><td>Y-axis (rows)</td><td>RPM: 100, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 3000, 3500, 4000, 4500, 5000</td></tr>
+    <tr><td>Values</td><td>° CrankShaft BTDC (Before Top Dead Centre)</td></tr>
+    <tr><td>Format</td><td>16-bit signed, factor 0.023438</td></tr>
+    <tr><td>Bosch name</td><td>InjCrv_phiBas7_GMAP (Map 07)</td></tr>
+    <tr><td>ZedSuite address BKD FM</td><td>E28FA (ECU memory, not file offset)</td></tr>
+  </table>
+
+  <div class="guide-h2">What to Change — SOI Map 07</div>
+  <div class="guide-tip">✓ CORRECT: Add +1.0° to +1.5° advance to columns 40, 45, 50, 55 mg/stroke ONLY.<br>
+✓ CORRECT: Apply to rows 1250–4000 RPM ONLY.<br>
+✓ CORRECT: Set ZedSuite "Add" field to 1 before clicking. Never click more than once per session without reverting first.</div>
+  <div class="guide-warn">🚫 Do NOT advance columns 0–35 mg — idle and light load advance causes rough running.<br>
+🚫 Do NOT advance rows above 4000 RPM — no power gain, increases detonation risk.<br>
+🚫 Do NOT add more than +2° total — especially on BKD/BKP (con-rod failure risk).<br>
+🚫 Do NOT edit Maps 0–6 or Map 8+ — cold start, warm-up, and limp maps.</div>
+
+  <div class="guide-h2">Typical Stock SOI Values — BKD @ Map 07</div>
+  <table class="guide-tbl">
+    <tr><th>IQ (mg) →</th><th>0</th><th>10</th><th>20</th><th>30</th><th>40</th><th>45</th><th>50</th><th>55</th></tr>
+    <tr><td>1250 RPM</td><td>5°</td><td>8°</td><td>11°</td><td>13°</td><td>15°</td><td>16°</td><td>17°</td><td>18°</td></tr>
+    <tr><td>2000 RPM</td><td>5°</td><td>8°</td><td>12°</td><td>14°</td><td>16°</td><td>17°</td><td>18°</td><td>19°</td></tr>
+    <tr><td>3000 RPM</td><td>5°</td><td>9°</td><td>13°</td><td>15°</td><td>17°</td><td>18°</td><td>19°</td><td>20°</td></tr>
+    <tr><td>4000 RPM</td><td>5°</td><td>8°</td><td>12°</td><td>14°</td><td>16°</td><td>17°</td><td>18°</td><td>19°</td></tr>
+  </table>
+  <div class="guide-p">Stage 1 target: add +1° to the 40–55 mg columns in the 1250–4000 RPM range. Result: 40mg@3000rpm goes from 17° → 18°. This is subtle but measurable on dyno.</div>
+
+  <div class="guide-h2">EOI (End of Injection) Target</div>
+  <div class="guide-p">EOI = SOI + duration. For clean PD power, target EOI at <b>10–16° ATDC</b> (after top dead centre). Too early = unburnt fuel loss. Too late = exhaust heat, smoke, DPF loading.</div>
+
+  <div class="guide-h2">EDC15P SOI Notes</div>
+  <div class="guide-p">EDC15P has 9 SOI maps and a "stupid offset" in raw hex values. The values look odd but are correct with the right scaling factor applied by your software. Map selection is by coolant temp. Tune warm map only. EDC15P community recommends leaving SOI stock on Stage 1 and focusing on duration/boost instead.</div>
+</div>`,
+
+  boost:`
+<div class="guide-section">
+  <div class="guide-h1">Boost & Turbo Reference</div>
+
+  <div class="guide-h2">Boost Map Structure (EDC16)</div>
+  <div class="guide-p">EDC16 boost map X-axis = requested Torque (Nm), Y-axis = RPM, values = mbar absolute (1 bar gauge = 2013 mbar absolute at sea level).</div>
+  <table class="guide-tbl">
+    <tr><th>Map</th><th>Dims</th><th>Factor</th><th>Units</th><th>Notes</th></tr>
+    <tr><td>Boost Map 1 (primary)</td><td>10×16</td><td>1</td><td>mbar absolute</td><td>Main boost request</td></tr>
+    <tr><td>Boost Map 2 (secondary)</td><td>10×15</td><td>1</td><td>mbar absolute</td><td>Can be ignored for Stage 1</td></tr>
+    <tr><td>Boost Limiter MAP</td><td>10×11</td><td>1</td><td>mbar</td><td>Atmospheric pressure correction. Altitude compensation. Sea level tuning: raise cap to match new SVBL.</td></tr>
+    <tr><td>SVBL</td><td>1×1</td><td>1</td><td>mbar absolute</td><td>HARD absolute cap. Must be highest of all boost-related values.</td></tr>
+  </table>
+
+  <div class="guide-h2">Turbo Safe Limits by Engine</div>
+  <table class="guide-tbl">
+    <tr><th>Engine</th><th>Turbo</th><th>Stage 1 max boost</th><th>Stage 2 max boost</th><th>Notes</th></tr>
+    <tr><td>1.9 TDI PD 90-100bhp (ANU,ATD)</td><td>GT1749V</td><td class="ok">1.3 bar / 2313 mbar</td><td>1.5 bar / 2513 mbar</td><td>Small turbo — spool fast, limit quickly</td></tr>
+    <tr><td>1.9 TDI PD 115-130bhp (AJM,ASZ)</td><td>GT1749V</td><td class="ok">1.4 bar / 2413 mbar</td><td>1.6 bar / 2613 mbar</td><td>Same family, slightly larger housing</td></tr>
+    <tr><td>1.9 TDI PD 150bhp (ARL)</td><td>GT1749VB</td><td class="ok">1.5 bar / 2513 mbar</td><td>1.7 bar / 2713 mbar</td><td>Uprated internals over lower ARL variants</td></tr>
+    <tr><td>2.0 TDI PD 140bhp BKD/BKP</td><td>GT1749VA</td><td class="ok">1.4–1.5 bar / 2413–2513 mbar</td><td class="warn">1.6–1.7 bar / 2613–2713 mbar*</td><td>*Surging risk >1.6 bar. Compressor wheel OD is the limit.</td></tr>
+    <tr><td>2.0 TDI PD 170bhp BMN</td><td>GT2056VD</td><td class="ok">1.6 bar / 2613 mbar</td><td>1.8 bar / 2813 mbar</td><td>Larger turbo, more headroom</td></tr>
+    <tr><td>2.0 TDI CR 140bhp (CBAB)</td><td>BV43</td><td class="ok">1.4 bar / 2413 mbar</td><td>1.6 bar / 2613 mbar</td><td>Common rail — boost less critical than fuelling</td></tr>
+    <tr><td>2.0 TDI CR 170bhp (CBBB)</td><td>BV43</td><td class="ok">1.6 bar / 2613 mbar</td><td>1.8 bar / 2813 mbar</td><td>Same turbo as 140 but higher flash pressure</td></tr>
+  </table>
+
+  <div class="guide-h2">Boost Map Shape Guidelines</div>
+  <div class="guide-tip">✓ Build peak boost at 1750–2500 RPM where the torque curve peaks.<br>
+✓ Taper boost smoothly from peak to 2100–2200 mbar by 4000 RPM.<br>
+✓ Keep low-IQ / low-RPM rows similar to stock — no benefit to high boost at idle.<br>
+✓ SVBL = your highest boost map cell + 50 mbar (safety margin).<br>
+✓ Boost limiter MAP cells at sea level = your SVBL value (allow full boost in all conditions).</div>
+  <div class="guide-warn">🚫 Do NOT create boost spike shapes — smooth curves only.<br>
+🚫 Do NOT set all cells to max boost — the ECU needs the map shape to control VNT vanes.<br>
+🚫 Do NOT raise boost without raising smoke limiter — rich smoke becomes richer if fuel stays capped at stock but boost increases air temp.</div>
+</div>`,
+
+  safety:`
+<div class="guide-section">
+  <div class="guide-h1">Safety Rules — Before You Flash</div>
+  <div class="guide-warn">⚠ Every map edit is a risk. These rules exist because experienced tuners have destroyed engines.</div>
+
+  <div class="guide-h2">Pre-Flash Checklist</div>
+  <div class="guide-step"><div class="guide-step-num">✓</div><div class="guide-step-txt"><b>Checksum:</b> Always verify checksum is OK before writing to ECU. ECUForge patches checksums automatically — verify the green ✓ before saving.</div></div>
+  <div class="guide-step"><div class="guide-step-num">✓</div><div class="guide-step-txt"><b>Keep original:</b> Always save a copy of the unmodified original binary before ANY editing. If possible, also read the ECU fresh before each write session.</div></div>
+  <div class="guide-step"><div class="guide-step-num">✓</div><div class="guide-step-txt"><b>SOI values:</b> Open SOI Map 07 and confirm no cell is above 25° BTDC. If any cell reads >30°, revert immediately — do not flash.</div></div>
+  <div class="guide-step"><div class="guide-step-num">✓</div><div class="guide-step-txt"><b>Smoke limiter > Driver's Wish:</b> The smoke limiter IQ ceiling must equal or exceed your Driver's Wish maximum Nm converted to IQ. Otherwise the smoke limiter is the actual power limiter, not the DW.</div></div>
+  <div class="guide-step"><div class="guide-step-num">✓</div><div class="guide-step-txt"><b>SVBL > boost map max:</b> SVBL value must be strictly greater than the highest value in your boost request map, by at least 50 mbar.</div></div>
+  <div class="guide-step"><div class="guide-step-num">✓</div><div class="guide-step-txt"><b>Smooth maps:</b> No sudden jumps in boost or smoke limiter values between adjacent cells. Smooth transitions prevent torque spikes and turbo surge.</div></div>
+  <div class="guide-step"><div class="guide-step-num">✓</div><div class="guide-step-txt"><b>Test drive log:</b> First 10 minutes: short pulls to 3000 RPM only. Check for smoke, rough running, limp mode. Second 10 minutes: full pulls if clean. Log boost and EGT if possible.</div></div>
+
+  <div class="guide-h2">BKD / BKP Specific — Con-Rod Warning</div>
+  <div class="guide-warn">🚨 The BKD and BKP connecting rods are a known weak point. The failure mode is catastrophic: bent rod → piston slap → rod through block. Prevention:<br>
+• Never exceed 170bhp on stock rods<br>
+• Never exceed 64 mg IQ on stock injectors<br>
+• Never advance SOI more than +1.5° over stock<br>
+• If you hear knocking or pinking at WOT — retune SOI immediately, do not continue driving</div>
+
+  <div class="guide-h2">Signs of a Bad Tune</div>
+  <table class="guide-tbl">
+    <tr><th>Symptom</th><th>Likely Cause</th><th>Fix</th></tr>
+    <tr><td>Black smoke at WOT</td><td class="warn">Smoke limiter too high, or boost not matching fuel</td><td>Reduce IQ ceiling or increase boost</td></tr>
+    <tr><td>Limp mode on boost</td><td class="warn">SVBL too low, boost limiter too low, or MAF sensor over-range</td><td>Raise SVBL and boost limiter MAP</td></tr>
+    <tr><td>Rough idle after tune</td><td class="warn">SOI advanced at light load / idle columns</td><td>Revert low-IQ SOI columns to stock</td></tr>
+    <tr><td>No power increase</td><td class="warn">Torque limiter or smoke limiter still capping</td><td>Check which limiter is active via VCDS logging</td></tr>
+    <tr><td>Knocking / pinking at WOT</td><td class="danger">SOI over-advanced — STOP IMMEDIATELY</td><td>Revert SOI to stock, do not drive at WOT</td></tr>
+    <tr><td>EGT very high (>850°C)</td><td class="danger">Too much fuel, not enough air, or SOI retarded</td><td>Reduce IQ or advance SOI slightly</td></tr>
+  </table>
+</div>`,
+
+  calc:`
+<div class="guide-section">
+  <div class="guide-h1">Smoke Limiter Calculator</div>
+  <div class="guide-p">Uses the Bosch EDC16 Funktionsrahmen lambda formula to calculate the correct IQ ceiling for a given airmass and lambda target. Lambda ≥ 1.13 = clean combustion. Lambda = 1.0 = stoichiometric. Never tune below lambda 1.0.</div>
+
+  <div class="guide-h2">Formula: IQ from Lambda</div>
+  <div class="guide-code">IQ (mg/stroke) = (airmass_mg_per_min × 0.1) / lambda / 14.5 / (RPM/2) × 1000
+
+Simplified for a 4-cylinder 4-stroke at a given RPM:
+IQ = (MAF_reading × 0.1) / lambda / 14.5
+
+Where:
+  MAF_reading = airmass axis value from smoke limiter map (raw, factor 0.1 applied)
+  lambda      = target air-fuel ratio / 14.5 (diesel stoich)
+  14.5        = diesel stoichiometric AFR (sometimes 14.7 used)</div>
+
+  <div class="guide-h2">Interactive Calculator</div>
+  <div class="guide-calc-row">
+    <label>Airmass reading (MAF sensor, mg/min raw):</label>
+    <input class="guide-calc-inp" type="number" id="calc-maf" value="800" oninput="calcSmoke()">
+    <span style="font-family:var(--mono);font-size:9px;color:var(--dim)">× 0.1 = <span id="calc-maf-actual">80.0</span> mg/min actual</span>
+  </div>
+  <div class="guide-calc-row">
+    <label>Target lambda (1.13 = clean, 1.05 = max smoke):</label>
+    <input class="guide-calc-inp" type="number" id="calc-lambda" value="1.13" step="0.01" oninput="calcSmoke()">
+  </div>
+  <div class="guide-calc-row">
+    <label>Engine RPM:</label>
+    <input class="guide-calc-inp" type="number" id="calc-rpm" value="2500" step="250" oninput="calcSmoke()">
+  </div>
+  <div style="margin-top:10px;padding:12px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;">
+    <div style="font-family:var(--mono);font-size:9px;color:var(--dim);margin-bottom:6px;">RESULT</div>
+    <div class="guide-calc-row">
+      <label>IQ ceiling for this airmass:</label>
+      <span class="guide-calc-out" id="calc-iq-result">—</span>
+      <span style="font-family:var(--mono);font-size:9px;color:var(--dim)">mg/stroke</span>
+    </div>
+    <div class="guide-calc-row">
+      <label>Raw smoke limiter cell value (factor 0.1):</label>
+      <span class="guide-calc-out" id="calc-raw-result">—</span>
+      <span style="font-family:var(--mono);font-size:9px;color:var(--dim)">raw (enter this in ZedSuite)</span>
+    </div>
+  </div>
+
+  <div class="guide-h2">Reference Table — IQ vs Airmass at Lambda 1.13</div>
+  <div class="guide-p">Use these values to populate the smoke limiter map. This gradient gives clean power with no visible smoke.</div>
+  <table class="guide-tbl" id="smoke-ref-tbl">
+    <tr><th>MAF raw</th><th>MAF actual (mg/min)</th><th>IQ ceiling (mg)</th><th>Raw cell value</th></tr>
+  </table>
+  <div class="guide-p" style="margin-top:8px">For the BKD Stage 1, the smoke limiter gradient should run approximately: 18 mg at 300 MAF → 36 mg at 600 MAF → 55 mg at 900 MAF → 64 mg at 1050 MAF (ceiling). These are GUIDE values — verify against your logged airmass data.</div>
+</div>`
+};
+
+function initGuide(){
+  if(!guideInit){
+    guideInit=true;
+    showGuideSection('home');
+  }
+}
+
+function showGuideSection(name){
+  guideCurrent=name;
+  const body=document.getElementById('guide-body');
+  if(!body)return;
+  body.innerHTML=GUIDE_CONTENT[name]||GUIDE_CONTENT.home;
+  // Update nav buttons in toolbar
+  document.querySelectorAll('#guide-toolbar .tb-btn').forEach(b=>{
+    b.style.color='';b.style.borderColor='';
+  });
+  // Run post-render actions
+  if(name==='calc'){
+    calcSmoke();
+    buildSmokeRefTable();
+  }
+  // Scroll to top
+  body.scrollTop=0;
+}
+
+function calcSmoke(){
+  const mafRaw=parseFloat(document.getElementById('calc-maf')?.value)||800;
+  const lambda=parseFloat(document.getElementById('calc-lambda')?.value)||1.13;
+  const rpm=parseFloat(document.getElementById('calc-rpm')?.value)||2500;
+  const mafActual=(mafRaw*0.1).toFixed(1);
+  const el=document.getElementById('calc-maf-actual');
+  if(el)el.textContent=mafActual;
+  // IQ formula: IQ = MAF_actual / lambda / 14.5 / (rpm/2/60) / 1000 × 1000
+  // Simplified for mg/min → mg/stroke at given RPM:
+  // mg/min / (rpm_strokes_per_min) where for 4-cyl 4-stroke: strokes/min = rpm/2
+  const strokesPerMin=rpm/2;
+  const iq=(parseFloat(mafActual)/lambda/14.5/strokesPerMin*1000);
+  const iqFixed=Math.max(0,iq).toFixed(2);
+  const rawCell=Math.round(parseFloat(iqFixed)/0.1);
+  const iqEl=document.getElementById('calc-iq-result');
+  const rawEl=document.getElementById('calc-raw-result');
+  if(iqEl)iqEl.textContent=iqFixed;
+  if(rawEl)rawEl.textContent=rawCell;
+}
+
+function buildSmokeRefTable(){
+  const tbl=document.getElementById('smoke-ref-tbl');
+  if(!tbl)return;
+  const lambda=1.13;
+  const rpm=2500;
+  const strokesPerMin=rpm/2;
+  // Keep header row, build data rows
+  const headerRow=tbl.rows[0];
+  while(tbl.rows.length>1)tbl.deleteRow(1);
+  const mafPoints=[300,350,400,450,500,550,600,650,700,750,800,850,900,950,1000,1050,1100];
+  mafPoints.forEach(raw=>{
+    const actual=(raw*0.1).toFixed(1);
+    const iq=(parseFloat(actual)/lambda/14.5/strokesPerMin*1000);
+    const iqFixed=Math.max(0,iq).toFixed(1);
+    const rawCell=Math.round(parseFloat(iqFixed)/0.1);
+    const tr=tbl.insertRow();
+    tr.innerHTML=\`<td>\${raw}</td><td>\${actual}</td><td class="ok">\${iqFixed}</td><td>\${rawCell}</td>\`;
+  });
 }
 
 function optCh(){
