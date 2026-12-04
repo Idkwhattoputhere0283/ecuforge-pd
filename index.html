@@ -16279,7 +16279,7 @@ function buildSmokeRefTable(){
     const iqFixed=Math.max(0,iq).toFixed(1);
     const rawCell=Math.round(parseFloat(iqFixed)/0.1);
     const tr=tbl.insertRow();
-    tr.innerHTML=\`<td>\${raw}</td><td>\${actual}</td><td class="ok">\${iqFixed}</td><td>\${rawCell}</td>\`;
+    tr.innerHTML='<td>'+raw+'</td><td>'+actual+'</td><td class="ok">'+iqFixed+'</td><td>'+rawCell+'</td>';
   });
 }
 
