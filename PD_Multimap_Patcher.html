@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PD Multimap Patcher v1.6</title>
+<title>PD Multimap Patcher v1.7</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -146,7 +146,7 @@ select:focus{border-color:var(--blue)}
 <div class="hdr">
   <div class="hdr-icon">⚙</div>
   <div>
-    <div class="hdr-title">PD Multimap Patcher <span style="font-size:.6em;opacity:.5;font-weight:400">v1.6</span></div>
+    <div class="hdr-title">PD Multimap Patcher <span style="font-size:.6em;opacity:.5;font-weight:400">v1.7</span></div>
     <div class="hdr-sub">Client-side ECU binary patcher · nothing leaves your browser · 100% free</div>
   </div>
   <div class="hdr-badge">Free &amp; Open</div>
@@ -232,7 +232,7 @@ select:focus{border-color:var(--blue)}
         <div style="font-size:.7rem;color:var(--text3);margin-top:4px">Auto-filled from your base upload</div>
       </div>
       <div class="slot-card">
-        <div class="slot-num">Slot 2 · 0x60000</div>
+        <div class="slot-num" id="slot-num-2">Slot 2 · 0x60000</div>
         <div class="slot-name" style="margin-top:6px"><input type="text" placeholder="Name (optional)" id="sn15-2"></div>
         <div class="slot-file" style="margin-top:8px">
           <div class="slot-file-status" id="sf15-status-2">No file — will copy base cal</div>
@@ -240,7 +240,7 @@ select:focus{border-color:var(--blue)}
         </div>
       </div>
       <div class="slot-card">
-        <div class="slot-num">Slot 3 · 0x70000</div>
+        <div class="slot-num" id="slot-num-3">Slot 3 · 0x70000</div>
         <div class="slot-name" style="margin-top:6px"><input type="text" placeholder="Name (optional)" id="sn15-3"></div>
         <div class="slot-file" style="margin-top:8px">
           <div class="slot-file-status" id="sf15-status-3">No file — will copy base cal</div>
@@ -248,7 +248,7 @@ select:focus{border-color:var(--blue)}
         </div>
       </div>
       <div class="slot-card">
-        <div class="slot-num">Slot 4 · 0x40000</div>
+        <div class="slot-num" id="slot-num-4">Slot 4 · 0x40000</div>
         <div class="slot-name" style="margin-top:6px"><input type="text" placeholder="Name (optional)" id="sn15-4"></div>
         <div class="slot-file" style="margin-top:8px">
           <div class="slot-file-status" id="sf15-status-4">No file — will copy base cal</div>
@@ -487,14 +487,17 @@ const RAM = {
 };
 
 // DPP block sets: 1=stock, 2=tune A, 3=tune B, 4=tune C (not covered by checksum)
-const BLOCKS = {
-  1:[0x34,0x35,0x36], 2:[0x38,0x39,0x3A], 3:[0x3C,0x3D,0x3E], 4:[0x30,0x31,0x32]
-};
+// CPU base 0x80000; DPP seg N → CPU page N×0x4000 → file off N×0x4000-0x80000.
+// Standard layout: Slot1=0x50000, Slot2=0x60000, Slot3=0x70000, Slot4=0x40000
+const BLOCKS_STD     = { 1:[0x34,0x35,0x36], 2:[0x38,0x39,0x3A], 3:[0x3C,0x3D,0x3E], 4:[0x30,0x31,0x32] };
+// Compact layout:  Slot1=0x70000, Slot2=0x64000, Slot3=0x58000, Slot4=0x4C000
+const BLOCKS_COMPACT = { 1:[0x3C,0x3D,0x3E], 2:[0x39,0x3A,0x3B], 3:[0x36,0x37,0x38], 4:[0x33,0x34,0x35] };
 
-function buildC167Routine(triggerSig, modifierSig, nSlots) {
+function buildC167Routine(triggerSig, modifierSig, nSlots, blocks) {
   // triggerSig: RAM address of trigger signal byte (bit 0 = active)
   // modifierSig: RAM address of modifier byte, or null if no modifier
   // nSlots: 3 or 4
+  // blocks: DPP segment table (BLOCKS_STD or BLOCKS_COMPACT)
 
   // ── common prefix (identical regardless of slot count / method) ───────────
   // Layout up to 0x004C is shared; DPP section differs for 3 vs 4 slots.
@@ -564,13 +567,13 @@ function buildC167Routine(triggerSig, modifierSig, nSlots) {
     code.push(...cmpb_i(RL0, 3));
     code.push(...jmpr_(CC_EQ, 0x006E-0x0052));               // → block3
     // block1: 0x0052
-    code.push(...mov_m_i(DPP0,BLOCKS[1][0])); code.push(...mov_m_i(DPP1,BLOCKS[1][1])); code.push(...mov_m_i(DPP2,BLOCKS[1][2]));
+    code.push(...mov_m_i(DPP0,blocks[1][0])); code.push(...mov_m_i(DPP1,blocks[1][1])); code.push(...mov_m_i(DPP2,blocks[1][2]));
     code.push(...jmpr_(CC_UC, 0x007A-0x0060));               // → needle
     // block2: 0x0060
-    code.push(...mov_m_i(DPP0,BLOCKS[2][0])); code.push(...mov_m_i(DPP1,BLOCKS[2][1])); code.push(...mov_m_i(DPP2,BLOCKS[2][2]));
+    code.push(...mov_m_i(DPP0,blocks[2][0])); code.push(...mov_m_i(DPP1,blocks[2][1])); code.push(...mov_m_i(DPP2,blocks[2][2]));
     code.push(...jmpr_(CC_UC, 0x007A-0x006E));               // → needle
     // block3: 0x006E
-    code.push(...mov_m_i(DPP0,BLOCKS[3][0])); code.push(...mov_m_i(DPP1,BLOCKS[3][1])); code.push(...mov_m_i(DPP2,BLOCKS[3][2]));
+    code.push(...mov_m_i(DPP0,blocks[3][0])); code.push(...mov_m_i(DPP1,blocks[3][1])); code.push(...mov_m_i(DPP2,blocks[3][2]));
     // fall → needle: 0x007A
   } else {
     // 4-slot DPP dispatch: +18 bytes vs 3-slot
@@ -581,16 +584,16 @@ function buildC167Routine(triggerSig, modifierSig, nSlots) {
     code.push(...cmpb_i(RL0, 4));
     code.push(...jmpr_(CC_EQ, 0x0080-0x0056));               // → block4
     // block1: 0x0056
-    code.push(...mov_m_i(DPP0,BLOCKS[1][0])); code.push(...mov_m_i(DPP1,BLOCKS[1][1])); code.push(...mov_m_i(DPP2,BLOCKS[1][2]));
+    code.push(...mov_m_i(DPP0,blocks[1][0])); code.push(...mov_m_i(DPP1,blocks[1][1])); code.push(...mov_m_i(DPP2,blocks[1][2]));
     code.push(...jmpr_(CC_UC, 0x008C-0x0064));               // → needle
     // block2: 0x0064
-    code.push(...mov_m_i(DPP0,BLOCKS[2][0])); code.push(...mov_m_i(DPP1,BLOCKS[2][1])); code.push(...mov_m_i(DPP2,BLOCKS[2][2]));
+    code.push(...mov_m_i(DPP0,blocks[2][0])); code.push(...mov_m_i(DPP1,blocks[2][1])); code.push(...mov_m_i(DPP2,blocks[2][2]));
     code.push(...jmpr_(CC_UC, 0x008C-0x0072));               // → needle
     // block3: 0x0072
-    code.push(...mov_m_i(DPP0,BLOCKS[3][0])); code.push(...mov_m_i(DPP1,BLOCKS[3][1])); code.push(...mov_m_i(DPP2,BLOCKS[3][2]));
+    code.push(...mov_m_i(DPP0,blocks[3][0])); code.push(...mov_m_i(DPP1,blocks[3][1])); code.push(...mov_m_i(DPP2,blocks[3][2]));
     code.push(...jmpr_(CC_UC, 0x008C-0x0080));               // → needle
     // block4: 0x0080
-    code.push(...mov_m_i(DPP0,BLOCKS[4][0])); code.push(...mov_m_i(DPP1,BLOCKS[4][1])); code.push(...mov_m_i(DPP2,BLOCKS[4][2]));
+    code.push(...mov_m_i(DPP0,blocks[4][0])); code.push(...mov_m_i(DPP1,blocks[4][1])); code.push(...mov_m_i(DPP2,blocks[4][2]));
     // fall → needle: 0x008C
   }
 
@@ -620,7 +623,7 @@ function buildC167Routine(triggerSig, modifierSig, nSlots) {
   return { code, execDispOff: EXEC, retsOff: EXEC+4 };
 }
 
-function buildC167RoutineNoMod(triggerSig, nSlots) {
+function buildC167RoutineNoMod(triggerSig, nSlots, blocks) {
   // No modifier: rising-edge detection on trigger using prev_trig byte
   // Completely re-laid-out routine optimised for the no-modifier case.
   // Uses RAM.prev_trig (0xC821) for edge detection.
@@ -673,24 +676,24 @@ function buildC167RoutineNoMod(triggerSig, nSlots) {
     code.push(...jmpr_(CC_EQ, 0x0060-0x004E));
     code.push(...cmpb_i(RL0, 3));
     code.push(...jmpr_(CC_EQ, 0x006E-0x0052));
-    code.push(...mov_m_i(DPP0,BLOCKS[1][0])); code.push(...mov_m_i(DPP1,BLOCKS[1][1])); code.push(...mov_m_i(DPP2,BLOCKS[1][2]));
+    code.push(...mov_m_i(DPP0,blocks[1][0])); code.push(...mov_m_i(DPP1,blocks[1][1])); code.push(...mov_m_i(DPP2,blocks[1][2]));
     code.push(...jmpr_(CC_UC, 0x007A-0x0060));
-    code.push(...mov_m_i(DPP0,BLOCKS[2][0])); code.push(...mov_m_i(DPP1,BLOCKS[2][1])); code.push(...mov_m_i(DPP2,BLOCKS[2][2]));
+    code.push(...mov_m_i(DPP0,blocks[2][0])); code.push(...mov_m_i(DPP1,blocks[2][1])); code.push(...mov_m_i(DPP2,blocks[2][2]));
     code.push(...jmpr_(CC_UC, 0x007A-0x006E));
-    code.push(...mov_m_i(DPP0,BLOCKS[3][0])); code.push(...mov_m_i(DPP1,BLOCKS[3][1])); code.push(...mov_m_i(DPP2,BLOCKS[3][2]));
+    code.push(...mov_m_i(DPP0,blocks[3][0])); code.push(...mov_m_i(DPP1,blocks[3][1])); code.push(...mov_m_i(DPP2,blocks[3][2]));
   } else {
     code.push(...jmpr_(CC_EQ, 0x0064-0x004E));
     code.push(...cmpb_i(RL0, 3));
     code.push(...jmpr_(CC_EQ, 0x0072-0x0052));
     code.push(...cmpb_i(RL0, 4));
     code.push(...jmpr_(CC_EQ, 0x0080-0x0056));
-    code.push(...mov_m_i(DPP0,BLOCKS[1][0])); code.push(...mov_m_i(DPP1,BLOCKS[1][1])); code.push(...mov_m_i(DPP2,BLOCKS[1][2]));
+    code.push(...mov_m_i(DPP0,blocks[1][0])); code.push(...mov_m_i(DPP1,blocks[1][1])); code.push(...mov_m_i(DPP2,blocks[1][2]));
     code.push(...jmpr_(CC_UC, 0x008C-0x0064));
-    code.push(...mov_m_i(DPP0,BLOCKS[2][0])); code.push(...mov_m_i(DPP1,BLOCKS[2][1])); code.push(...mov_m_i(DPP2,BLOCKS[2][2]));
+    code.push(...mov_m_i(DPP0,blocks[2][0])); code.push(...mov_m_i(DPP1,blocks[2][1])); code.push(...mov_m_i(DPP2,blocks[2][2]));
     code.push(...jmpr_(CC_UC, 0x008C-0x0072));
-    code.push(...mov_m_i(DPP0,BLOCKS[3][0])); code.push(...mov_m_i(DPP1,BLOCKS[3][1])); code.push(...mov_m_i(DPP2,BLOCKS[3][2]));
+    code.push(...mov_m_i(DPP0,blocks[3][0])); code.push(...mov_m_i(DPP1,blocks[3][1])); code.push(...mov_m_i(DPP2,blocks[3][2]));
     code.push(...jmpr_(CC_UC, 0x008C-0x0080));
-    code.push(...mov_m_i(DPP0,BLOCKS[4][0])); code.push(...mov_m_i(DPP1,BLOCKS[4][1])); code.push(...mov_m_i(DPP2,BLOCKS[4][2]));
+    code.push(...mov_m_i(DPP0,blocks[4][0])); code.push(...mov_m_i(DPP1,blocks[4][1])); code.push(...mov_m_i(DPP2,blocks[4][2]));
   }
 
   const NEEDLE = nSlots === 3 ? 0x007A : 0x008C;
@@ -714,20 +717,21 @@ function buildC167RoutineNoMod(triggerSig, nSlots) {
   return { code, execDispOff: EXEC, retsOff: EXEC+4 };
 }
 
-function assembleC167(triggerName, modifierName, nSlots) {
+function assembleC167(triggerName, modifierName, nSlots, isCompact) {
   const trigMap = { cc_cancel: RAM.cc_can, brake_tap: RAM.bremse, clutch_dtap: RAM.kuppl };
   const modMap  = { clutch: RAM.kuppl, brake: RAM.bremse, none: null };
 
   const trigSig  = trigMap[triggerName] || RAM.cc_can;
   const modSig   = triggerName === 'clutch_dtap' ? null : (modMap[modifierName] || RAM.kuppl);
+  const blocks   = isCompact ? BLOCKS_COMPACT : BLOCKS_STD;
 
   try {
-    if (modSig === null) return buildC167RoutineNoMod(trigSig, nSlots);
-    return buildC167Routine(trigSig, modSig, nSlots);
+    if (modSig === null) return buildC167RoutineNoMod(trigSig, nSlots, blocks);
+    return buildC167Routine(trigSig, modSig, nSlots, blocks);
   } catch(e) {
     // fallback: use CC stalk with clutch
     logW('Custom method failed ('+e.message+'), falling back to CC stalk + clutch');
-    return buildC167Routine(RAM.cc_can, RAM.kuppl, nSlots);
+    return buildC167Routine(RAM.cc_can, RAM.kuppl, nSlots, blocks);
   }
 }
 
@@ -859,7 +863,7 @@ function patchEDC15P(origBuf, triggerName, modifierName, nSlots, slotFiles=[null
   logI('Displaced: '+Array.from(disp).map(x=>x.toString(16).padStart(2,'0').toUpperCase()).join(' '));
 
   // Assemble routine
-  const result = assembleC167(triggerName, modifierName, nSlots);
+  const result = assembleC167(triggerName, modifierName, nSlots, isCompact);
   const routine = new Uint8Array(result.code.length + 6); // +4 disp +2 rets
   routine.set(result.code);
   routine.set(disp, result.execDispOff);
@@ -870,18 +874,22 @@ function patchEDC15P(origBuf, triggerName, modifierName, nSlots, slotFiles=[null
   buf.set(routine, injectOff);
 
   // Fill extra slot blocks.
-  // Layout-aware: for Standard layout, base cal is at 0x50000 and extra slots go
-  // to 0x60000/0x70000. For Compact layout (e.g. 038906019AT), the ONLY real cal
-  // block is at 0x70000; 0x50000/0x60000 are C3 filler and become the slot targets.
-  // Copying C3 filler from 0x50000 over 0x70000 would destroy all map structures.
+  // Layout-aware slot targets and block sizes:
   //
-  // Standard DPP page layout:   Compact DPP page layout:
-  //   Slot 1: 0x50000 (base)      Slot 1: 0x70000 (base, all maps here)
-  //   Slot 2: 0x60000             Slot 2: 0x50000
-  //   Slot 3: 0x70000             Slot 3: 0x60000
-  //   Slot 4: 0x40000             Slot 4: 0x40000
-  const SLOT_BASES = isCompact ? [0x50000, 0x60000] : [0x60000, 0x70000];
-  if (nSlots === 4) SLOT_BASES.push(0x40000);
+  // Standard layout — base cal at 0x50000, block size = 0x4000 × 3 pages:
+  //   Slot 1: 0x50000 (base)   Slot 2: 0x60000   Slot 3: 0x70000   Slot 4: 0x40000
+  //
+  // Compact layout — base cal at 0x70000, ZedSuite SIGNED_BLOCK_SIZE = 0xC000.
+  //   ZedSuite detects blocks by scanning for V4.1 sig; blocks are spaced 0xC000 apart.
+  //   Slot 1: 0x70000 (base, V4.1 sig already at 0x70001, do not touch)
+  //   Slot 2: 0x64000 (copy 0xC000 bytes from 0x70000 + write V4.1 sig at 0x64001)
+  //   Slot 3: 0x58000 (copy 0xC000 bytes from 0x70000 + write V4.1 sig at 0x58001)
+  //   Slot 4: 0x4C000 (copy 0xC000 bytes from 0x70000 + write V4.1 sig at 0x4C001)
+  //
+  // DPP segments for each slot match the BLOCKS_COMPACT table in the C167 stub.
+  const COMPACT_BLOCK_SIZE = 0xC000;
+  const SLOT_BASES = isCompact ? [0x64000, 0x58000] : [0x60000, 0x70000];
+  if (nSlots === 4) SLOT_BASES.push(isCompact ? 0x4C000 : 0x40000);
   SLOT_BASES.forEach((base, si) => {
     const slotFile = slotFiles[si] ? new Uint8Array(slotFiles[si]) : null;
     if (slotFile && slotFile.length >= 0x59000) {
@@ -890,31 +898,36 @@ function patchEDC15P(origBuf, triggerName, modifierName, nSlots, slotFiles=[null
       const sfIsCompact = !V41_MAGIC.every((b,i) => sfBuf[0x50001+i] === b) &&
                           sfBuf.slice(0x50000,0x51000).every(b => b === 0xC3);
       const sfCalOff = sfIsCompact ? 0x70000 : 0x50000;
-      // Copy 3 × 16 KB pages from the slot file's cal block into this slot
-      for (let p=0;p<3;p++) {
-        const src = slotFile.slice(sfCalOff+p*0x4000, sfCalOff+0x4000+p*0x4000);
-        buf.set(src, base+p*0x4000);
+      if (isCompact) {
+        // Compact: copy entire 0xC000 cal block from slot file
+        const src = slotFile.slice(sfCalOff, sfCalOff + COMPACT_BLOCK_SIZE);
+        buf.set(src, base);
+      } else {
+        // Standard: copy 3 × 16 KB pages
+        for (let p=0;p<3;p++) {
+          const src = slotFile.slice(sfCalOff+p*0x4000, sfCalOff+0x4000+p*0x4000);
+          buf.set(src, base+p*0x4000);
+        }
       }
-      logOK(`Slot map at 0x${base.toString(16).toUpperCase()} — 3 × 16 KB pages written from uploaded tune (src cal @ 0x${sfCalOff.toString(16).toUpperCase()})`);
-      // Show first 32 bytes of each of the 3 cal pages as a code block
-      for (let p=0;p<3;p++) {
-        const pageAddr = base + p*0x4000;
-        logCode(`Page ${p+1}/3 @ 0x${pageAddr.toString(16).toUpperCase()} (first 32 bytes)`, buf.slice(pageAddr, pageAddr+32));
-      }
+      logOK(`Slot map at 0x${base.toString(16).toUpperCase()} — ${isCompact?'0xC000 bytes':'3×16KB'} written from uploaded tune (src cal @ 0x${sfCalOff.toString(16).toUpperCase()})`);
     } else {
       // Fall back: copy base cal block (layout-aware) into this slot
-      for (let p=0;p<3;p++) buf.copyWithin(base+p*0x4000, baseCalOff+p*0x4000, baseCalOff+0x4000+p*0x4000);
-      logOK(`Slot map at 0x${base.toString(16).toUpperCase()} — 3 × 16 KB pages copied from base cal @ 0x${baseCalOff.toString(16).toUpperCase()}`);
-      // Show first 32 bytes of each of the 3 cal pages as a code block
-      for (let p=0;p<3;p++) {
-        const pageAddr = base + p*0x4000;
-        logCode(`Page ${p+1}/3 @ 0x${pageAddr.toString(16).toUpperCase()} (first 32 bytes)`, buf.slice(pageAddr, pageAddr+32));
+      if (isCompact) {
+        buf.copyWithin(base, baseCalOff, baseCalOff + COMPACT_BLOCK_SIZE);
+      } else {
+        for (let p=0;p<3;p++) buf.copyWithin(base+p*0x4000, baseCalOff+p*0x4000, baseCalOff+0x4000+p*0x4000);
       }
+      logOK(`Slot map at 0x${base.toString(16).toUpperCase()} — ${isCompact?'0xC000 bytes':'3×16KB'} copied from base cal @ 0x${baseCalOff.toString(16).toUpperCase()}`);
     }
+    // For Compact layout: inject V4.1 signature at base+1 so ZedSuite's find_signatures()
+    // detects this block and includes its maps in the mappack scan.
+    if (isCompact) {
+      buf.set(new Uint8Array(V41_MAGIC), base + 1);
+      logOK(`V4.1 sig injected at 0x${(base+1).toString(16).toUpperCase()} — ZedSuite will detect this slot block`);
+    }
+    // Show first 32 bytes of block
+    logCode(`Block @ 0x${base.toString(16).toUpperCase()} (first 32 bytes)`, buf.slice(base, base+32));
   });
-  // V4.1 codeblock signature: for Compact layout, the base cal at 0x70000 is
-  // never touched by the slot copy above (slots go to 0x50000/0x60000), so the
-  // signature at 0x70001 is preserved intact — no restore needed.
 
   // Write CALLS hook: DA <seg> <nearLo> <nearHi>
   buf[hookOff]=0xDA; buf[hookOff+1]=injectSeg; buf[hookOff+2]=injectNear&0xFF; buf[hookOff+3]=(injectNear>>8)&0xFF;
@@ -1025,9 +1038,9 @@ function buildSlotsUI(ecuType, isCompact) {
     desc.textContent = 'Give each slot a name. Slot 1 = Block 1 (stock datablock). Slots 2–4 are the extra datablocks. Copy your tune data to the binary at the offsets shown after patching.';
     // Layout-aware DPP offsets:
     //   Standard: Slot1=0x50000, Slot2=0x60000, Slot3=0x70000, Slot4=0x40000
-    //   Compact:  Slot1=0x70000, Slot2=0x50000, Slot3=0x60000, Slot4=0x40000
+    //   Compact:  Slot1=0x70000, Slot2=0x64000, Slot3=0x58000, Slot4=0x4C000
     const DPP_OFF = isCompact
-      ? ['','0x70000','0x50000','0x60000','0x40000']
+      ? ['','0x70000','0x64000','0x58000','0x4C000']
       : ['','0x50000','0x60000','0x70000','0x40000'];
     const labels  = ['Stock / OEM','Tune A','Tune B','Tune C'];
     for (let i=1;i<=4;i++) {
@@ -1108,14 +1121,14 @@ async function handleOrig(file) {
     const V41_MAGIC = [0x67,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x56,0x34,0x2E,0x31];
     const hasSigAt = (off) => V41_MAGIC.every((b,i) => S.origBuf[off+i] === b);
     const fileIsCompact = !hasSigAt(0x50001) && S.origBuf.slice(0x50000,0x51000).every(b => b === 0xC3);
-    // Compact: Slot1=0x70000, Slot2=0x50000, Slot3=0x60000, Slot4=0x40000
+    // Compact: Slot1=0x70000, Slot2=0x64000, Slot3=0x58000, Slot4=0x4C000
     // Standard: Slot1=0x50000, Slot2=0x60000, Slot3=0x70000, Slot4=0x40000
     const slotAddrs = fileIsCompact
-      ? ['Base · 0x70000','0x50000','0x60000','0x40000']
+      ? ['Base · 0x70000','0x64000','0x58000','0x4C000']
       : ['Base · 0x50000','0x60000','0x70000','0x40000'];
-    [1,2,3,4].forEach((n, idx) => {
-      const el = document.querySelector(`#slots-grid-15p .slot-card:nth-child(${n}) .slot-num`);
-      if (el) el.textContent = `Slot ${n} · ${slotAddrs[idx]}`;
+    [2,3,4].forEach((n, idx) => {
+      const el = document.getElementById(`slot-num-${n}`);
+      if (el) el.textContent = `Slot ${n} · ${slotAddrs[idx+1]}`;
     });
     if (fileIsCompact) logOK('Compact layout detected — slot addresses updated (Slot 1 base = 0x70000)');
   }
