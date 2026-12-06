@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PD Multimap Patcher v1.7</title>
+<title>PD Multimap Patcher v1.8</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -146,7 +146,7 @@ select:focus{border-color:var(--blue)}
 <div class="hdr">
   <div class="hdr-icon">⚙</div>
   <div>
-    <div class="hdr-title">PD Multimap Patcher <span style="font-size:.6em;opacity:.5;font-weight:400">v1.7</span></div>
+    <div class="hdr-title">PD Multimap Patcher <span style="font-size:.6em;opacity:.5;font-weight:400">v1.8</span></div>
     <div class="hdr-sub">Client-side ECU binary patcher · nothing leaves your browser · 100% free</div>
   </div>
   <div class="hdr-badge">Free &amp; Open</div>
@@ -924,6 +924,39 @@ function patchEDC15P(origBuf, triggerName, modifierName, nSlots, slotFiles=[null
     if (isCompact) {
       buf.set(new Uint8Array(V41_MAGIC), base + 1);
       logOK(`V4.1 sig injected at 0x${(base+1).toString(16).toUpperCase()} — ZedSuite will detect this slot block`);
+
+      // FIX v1.8: Ensure unique codeblock ID for this slot block.
+      //
+      // ZedSuite's from_signatures() calls read_metadata_id(data, base) for each found block:
+      //   end_of_table = u16_le(data[base+0x1000])  — 0xC3C3 → None (filler block, skip)
+      //   id_offset    = u16_le(data[base+0x1002])  — relative offset within block to ID word
+      //   id           = u16_le(data[base+id_offset]) — must be in 1..=15
+      //
+      // If all blocks return the same ID, all_valid = false and ZedSuite falls back to
+      // STANDARD_DEFAULT_IDS (Standard-layout addresses) → maps not found (0/3).
+      //
+      // Fix: for each copied slot block, write a distinct ID value (3, 4, 5) at base+id_offset.
+      // The base block (0x70000) keeps its original ID (2). Slot copies get 3, 4, 5.
+      // We use si+3 so the first copy gets 3, second gets 4, third gets 5.
+      const idOffsetPtr = base + 0x1002;
+      const idRelOffset = (buf[idOffsetPtr] | (buf[idOffsetPtr+1] << 8));
+      if (idRelOffset > 0 && idRelOffset < COMPACT_BLOCK_SIZE - 1) {
+        const idAbsOffset = base + idRelOffset;
+        const newId = si + 3; // si=0→3, si=1→4, si=2→5 (all in 1..15 range)
+        buf[idAbsOffset]   = newId & 0xFF;
+        buf[idAbsOffset+1] = 0x00;
+        logOK(`Codeblock ID patched: slot index ${si+1} @ 0x${idAbsOffset.toString(16).toUpperCase()} → ${newId} (unique ID ensures all_valid=true in ZedSuite)`);
+      } else {
+        // id_offset invalid or zero — write synthetic metadata table so ZedSuite can read it
+        // Point id_offset to a synthetic location (0x1C4C matches base AT bin's pattern)
+        const synthIdOff = 0x1C4C;
+        buf[base + 0x1002] = synthIdOff & 0xFF;
+        buf[base + 0x1003] = (synthIdOff >> 8) & 0xFF;
+        const newId = si + 3;
+        buf[base + synthIdOff]   = newId & 0xFF;
+        buf[base + synthIdOff+1] = 0x00;
+        logOK(`Codeblock ID (synthetic): slot index ${si+1} → id_offset=0x1C4C, ID=${newId}`);
+      }
     }
     // Show first 32 bytes of block
     logCode(`Block @ 0x${base.toString(16).toUpperCase()} (first 32 bytes)`, buf.slice(base, base+32));
