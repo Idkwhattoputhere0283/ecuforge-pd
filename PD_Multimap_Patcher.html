@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PD Multimap Patcher v1.3</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#09090f;--bg2:#0f0f18;--bg3:#161620;--bg4:#1c1c28;
+  --border:#252535;--border2:#353548;
+  --text:#dde1f0;--text2:#8890a8;--text3:#525870;
+  --green:#22c55e;--green-dim:#0d2a18;--green-b:#166534;
+  --blue:#4f8eff;--blue-dim:#0a1428;--blue-b:#1e3a7a;
+  --amber:#f59e0b;--amber-dim:#1c1200;--amber-b:#78350f;
+  --purple:#a371f7;--purple-dim:#1a1030;--purple-b:#5a2f9e;
+  --red:#f85149;
+  --r:8px;--r2:5px;
+}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;max-width:800px;margin:0 auto;padding:24px 16px 60px}
+
+/* ── header ── */
+.hdr{display:flex;align-items:center;gap:14px;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--border)}
+.hdr-icon{width:42px;height:42px;background:var(--bg3);border:1px solid var(--border2);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0}
+.hdr-title{font-size:1.3rem;font-weight:700;color:#fff;letter-spacing:-.01em}
+.hdr-sub{font-size:.78rem;color:var(--text2);margin-top:2px}
+.hdr-badge{margin-left:auto;background:var(--green-dim);border:1px solid var(--green-b);border-radius:20px;padding:3px 10px;font-size:.7rem;font-weight:600;color:var(--green);white-space:nowrap;flex-shrink:0}
+
+/* ── tabs ── */
+.tab-bar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:24px}
+@media(max-width:560px){.tab-bar{grid-template-columns:1fr 1fr}}
+.tab{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:12px 10px;cursor:pointer;text-align:left;transition:all .2s;position:relative;overflow:hidden}
+.tab::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:transparent;transition:background .2s}
+.tab.active{border-color:var(--blue-b);background:var(--blue-dim)}
+.tab.active::after{background:var(--blue)}
+.tab.ok-tab:not(.active):hover{border-color:var(--border2);background:var(--bg3)}
+.tab.soon-tab{opacity:.5;cursor:not-allowed}
+.tab-ecu{font-size:.82rem;font-weight:700;color:#fff;margin-bottom:3px}
+.tab.soon-tab .tab-ecu{color:var(--text2)}
+.tab-cars{font-size:.68rem;color:var(--text3);line-height:1.4;margin-bottom:6px}
+.tab-status{display:inline-flex;align-items:center;gap:4px;font-size:.64rem;font-weight:700;padding:2px 6px;border-radius:3px}
+.tab-status.works{background:var(--green-dim);color:var(--green);border:1px solid var(--green-b)}
+.tab-status.soon{background:var(--amber-dim);color:var(--amber);border:1px solid var(--amber-b)}
+
+/* ── how it works banner ── */
+.how-banner{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:16px 20px;margin-bottom:20px}
+.how-title{font-size:.72rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px}
+.how-steps{display:flex;gap:0;counter-reset:step}
+@media(max-width:560px){.how-steps{flex-direction:column;gap:8px}}
+.how-step{flex:1;display:flex;align-items:flex-start;gap:10px;padding:0 12px 0 0;position:relative}
+.how-step:not(:last-child)::after{content:'→';position:absolute;right:-4px;top:3px;color:var(--text3);font-size:.8rem}
+@media(max-width:560px){.how-step::after{display:none}}
+.how-num{width:22px;height:22px;border-radius:50%;background:var(--bg4);border:1px solid var(--border2);font-size:.7rem;font-weight:700;color:var(--text2);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.how-txt strong{display:block;font-size:.78rem;color:var(--text);font-weight:600;margin-bottom:2px}
+.how-txt span{font-size:.7rem;color:var(--text3);line-height:1.4}
+
+/* ── card ── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:12px}
+.card-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.step-num{width:24px;height:24px;border-radius:50%;background:var(--bg4);border:1px solid var(--border2);font-size:.72rem;font-weight:700;color:var(--text2);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.step-label{font-size:.88rem;font-weight:600;color:var(--text)}
+.step-hint{font-size:.74rem;color:var(--text3);margin-bottom:14px;padding-left:34px;line-height:1.5}
+
+/* ── drop zone ── */
+.drop-zone{border:2px dashed var(--border2);border-radius:var(--r);padding:30px 20px;text-align:center;cursor:pointer;transition:all .2s;position:relative;background:var(--bg)}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--blue);background:var(--blue-dim)}
+.drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.drop-icon{font-size:1.8rem;margin-bottom:8px;line-height:1}
+.drop-primary{font-size:.9rem;font-weight:600;color:var(--text);display:block;margin-bottom:4px}
+.drop-secondary{font-size:.74rem;color:var(--text2)}
+
+/* ── ecu detection result ── */
+.ecu-result{margin-top:12px;padding:11px 14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r2);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ecu-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:4px;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;flex-shrink:0}
+.b-edc15p{background:var(--green-dim);border:1px solid var(--green-b);color:var(--green)}
+.b-vm{background:var(--purple-dim);border:1px solid var(--purple-b);color:var(--purple)}
+.b-bmw{background:var(--amber-dim);border:1px solid var(--amber-b);color:var(--amber)}
+.b-unk{background:var(--bg3);border:1px solid var(--border);color:var(--text2)}
+.ecu-desc-text{font-size:.8rem;color:var(--text2)}
+.pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.pill{background:var(--bg4);border:1px solid var(--border);border-radius:3px;padding:2px 7px;font-size:.7rem;color:var(--text3)}
+.pill span{color:var(--text);font-weight:500}
+.warn-box{background:var(--amber-dim);border:1px solid var(--amber-b);border-radius:var(--r2);padding:9px 12px;font-size:.78rem;color:var(--amber);margin-top:10px;line-height:1.5}
+.info-box{background:var(--blue-dim);border:1px solid var(--blue-b);border-radius:var(--r2);padding:9px 12px;font-size:.78rem;color:var(--blue);margin-top:10px;line-height:1.5}
+
+/* ── slots ── */
+.slots-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.slots-grid{grid-template-columns:1fr}}
+.slot-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--r2);padding:14px}
+.slot-num{font-size:.68rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.slot-name input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:6px 9px;font-size:.82rem;outline:none;transition:border-color .15s}
+.slot-name input:focus{border-color:var(--blue)}
+.slot-file{margin-top:9px}
+.slot-file-status{font-size:.7rem;color:var(--text3);margin-bottom:5px}
+.slot-file-status.loaded{color:var(--green)}
+.upload-btn-label{display:block;background:var(--bg3);border:1px dashed var(--border2);border-radius:4px;color:var(--text3);padding:6px 10px;cursor:pointer;font-size:.74rem;text-align:center;transition:all .2s}
+.upload-btn-label:hover{border-color:var(--blue);color:var(--blue)}
+.upload-btn-label input{display:none}
+
+/* ── options ── */
+.opt-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.opt-row label{color:var(--text2);font-size:.8rem;min-width:130px;flex-shrink:0}
+select{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;color:var(--text);padding:6px 10px;font-size:.82rem;outline:none;cursor:pointer;transition:border-color .15s}
+select:focus{border-color:var(--blue)}
+.opt-note{font-size:.72rem;color:var(--text3);line-height:1.5;padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:4px;margin-top:4px}
+
+/* ── diff helper ── */
+.diff-drop{border:2px dashed var(--purple-b);border-radius:var(--r);padding:20px;text-align:center;cursor:pointer;position:relative;margin-top:10px;transition:all .2s}
+.diff-drop:hover{border-color:var(--purple);background:var(--purple-dim)}
+.diff-drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+
+/* ── after-patch steps ── */
+.after-patch{background:var(--green-dim);border:1px solid var(--green-b);border-radius:var(--r);padding:16px 18px;margin-top:14px}
+.after-title{font-size:.72rem;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px}
+.after-steps{display:flex;flex-direction:column;gap:8px}
+.after-step{display:flex;gap:10px;align-items:flex-start}
+.after-n{width:20px;height:20px;border-radius:50%;background:#0d2a18;border:1px solid var(--green-b);font-size:.68rem;font-weight:700;color:var(--green);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.after-step p{font-size:.78rem;color:var(--text);line-height:1.5}
+.after-step p span{color:var(--text2)}
+
+/* ── buttons ── */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 20px;border-radius:6px;font-size:.84rem;font-weight:600;cursor:pointer;border:none;transition:all .2s;letter-spacing:.01em}
+.btn-primary{background:var(--green);color:#000}
+.btn-primary:hover:not(:disabled){background:#16a34a}
+.btn-primary:disabled{background:var(--bg4);color:var(--text3);cursor:not-allowed;border:1px solid var(--border)}
+.btn-dl{background:var(--blue);color:#fff}
+.btn-dl:hover{filter:brightness(1.15)}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+
+/* ── log ── */
+#log{background:#050508;border:1px solid var(--border);border-radius:var(--r2);padding:14px;font-family:'Cascadia Code','Consolas','Courier New',monospace;font-size:.74rem;line-height:1.7;max-height:260px;overflow-y:auto;white-space:pre-wrap;word-break:break-all}
+.lh{color:var(--blue);font-weight:700} .lk{color:var(--green)} .lw{color:var(--amber)} .le{color:var(--red)} .li{color:var(--text3)}
+.lcb{display:block;margin:3px 0 5px 20px;background:#0a0a10;border:1px solid var(--border2);border-radius:3px;padding:5px 8px;color:#7ec8e3;font-size:.7rem;line-height:1.6;white-space:pre}
+
+/* ── misc ── */
+.hidden{display:none}
+.soon-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:28px 20px;text-align:center;margin-bottom:12px}
+.soon-card h3{font-size:1rem;font-weight:700;color:var(--text);margin-bottom:8px}
+.soon-card p{font-size:.82rem;color:var(--text2);line-height:1.6;margin-bottom:12px}
+.soon-card .diff-title{font-size:.72rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;margin:16px 0 10px}
+</style>
+</head>
+<body>
+
+<!-- ── header ── -->
+<div class="hdr">
+  <div class="hdr-icon">⚙</div>
+  <div>
+    <div class="hdr-title">PD Multimap Patcher <span style="font-size:.6em;opacity:.5;font-weight:400">v1.3</span></div>
+    <div class="hdr-sub">Client-side ECU binary patcher · nothing leaves your browser · 100% free</div>
+  </div>
+  <div class="hdr-badge">Free &amp; Open</div>
+</div>
+
+<!-- ── ECU tabs ── -->
+<div class="tab-bar">
+  <button class="tab ok-tab active" id="tab-EDC15P" onclick="selectTab('EDC15P')">
+    <div class="tab-ecu">EDC15P</div>
+    <div class="tab-cars">Golf 4 · A3 8L · Octavia 1<br>1.9 TDI PD 100–130hp</div>
+    <div class="tab-status works">✓ Works</div>
+  </button>
+  <button class="tab soon-tab" id="tab-EDC15VM">
+    <div class="tab-ecu">EDC15VM</div>
+    <div class="tab-cars">Golf 3 · Passat B4<br>1.9 TDI VP37</div>
+    <div class="tab-status soon">Coming Soon</div>
+  </button>
+  <button class="tab soon-tab" id="tab-EDC15C">
+    <div class="tab-ecu">BMW EDC15C</div>
+    <div class="tab-cars">E46 · E39 · E53<br>M47 / M57 diesel</div>
+    <div class="tab-status soon">Coming Soon</div>
+  </button>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB CONTENT: EDC15P
+     ═══════════════════════════════════════════════════════════ -->
+<div id="tab-content-EDC15P" class="hidden">
+
+  <div class="how-banner">
+    <div class="how-title">How it works — EDC15P</div>
+    <div class="how-steps">
+      <div class="how-step">
+        <div class="how-num">1</div>
+        <div class="how-txt"><strong>Read ECU</strong><span>Use KESS / KTAG to read .bin from ECU</span></div>
+      </div>
+      <div class="how-step">
+        <div class="how-num">2</div>
+        <div class="how-txt"><strong>Upload files here</strong><span>Base file + a tune file for each slot you want</span></div>
+      </div>
+      <div class="how-step">
+        <div class="how-num">3</div>
+        <div class="how-txt"><strong>Flash it</strong><span>All slots built in — no EDC Suite needed</span></div>
+      </div>
+      <div class="how-step">
+        <div class="how-num">4</div>
+        <div class="how-txt"><strong>Done</strong><span>Stalk cycles your maps instantly</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="step-num">1</div>
+      <div class="step-label">Upload your base file</div>
+    </div>
+    <div class="step-hint">Any full read from this ECU — stock or tuned.</div>
+    <div class="drop-zone" id="drop-orig-15p" onclick="document.getElementById('file-orig').click()" style="cursor:pointer">
+      <input type="file" id="file-orig-15p" accept=".bin" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%">
+      <div class="drop-icon">📂</div>
+      <span class="drop-primary" id="orig-name-15p">Drop .bin here or click to browse</span>
+      <span class="drop-secondary" id="orig-sz-15p">512 KB EDC15P / EDC15P+ file</span>
+    </div>
+    <div id="ecu-info-15p" class="hidden" style="margin-top:10px">
+      <div class="ecu-result">
+        <span class="ecu-badge" id="ecu-badge-15p">—</span>
+        <span class="ecu-desc-text" id="ecu-desc-15p"></span>
+      </div>
+      <div class="pills" id="info-pills-15p"></div>
+      <div id="ecu-warn-15p" class="hidden"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="step-num">2</div>
+      <div class="step-label">Upload a tune file for each slot</div>
+    </div>
+    <div class="step-hint">Each slot gets its own .bin. Leave a slot empty and it'll be a copy of the base file. No EDC Suite needed — the cal data is copied directly into the right block.</div>
+    <div class="slots-grid" id="slots-grid-15p">
+      <div class="slot-card">
+        <div class="slot-num">Slot 1 · Base file</div>
+        <div style="font-size:.7rem;color:var(--text3);margin-top:4px">Auto-filled from your base upload</div>
+      </div>
+      <div class="slot-card">
+        <div class="slot-num">Slot 2 · 0x60000</div>
+        <div class="slot-name" style="margin-top:6px"><input type="text" placeholder="Name (optional)" id="sn15-2"></div>
+        <div class="slot-file" style="margin-top:8px">
+          <div class="slot-file-status" id="sf15-status-2">No file — will copy base cal</div>
+          <label class="upload-btn-label" style="margin-top:5px"><input type="file" id="sf15-2" accept=".bin"> 📂 Upload slot 2 .bin</label>
+        </div>
+      </div>
+      <div class="slot-card">
+        <div class="slot-num">Slot 3 · 0x70000</div>
+        <div class="slot-name" style="margin-top:6px"><input type="text" placeholder="Name (optional)" id="sn15-3"></div>
+        <div class="slot-file" style="margin-top:8px">
+          <div class="slot-file-status" id="sf15-status-3">No file — will copy base cal</div>
+          <label class="upload-btn-label" style="margin-top:5px"><input type="file" id="sf15-3" accept=".bin"> 📂 Upload slot 3 .bin</label>
+        </div>
+      </div>
+      <div class="slot-card">
+        <div class="slot-num">Slot 4 · 0x40000</div>
+        <div class="slot-name" style="margin-top:6px"><input type="text" placeholder="Name (optional)" id="sn15-4"></div>
+        <div class="slot-file" style="margin-top:8px">
+          <div class="slot-file-status" id="sf15-status-4">No file — will copy base cal</div>
+          <label class="upload-btn-label" style="margin-top:5px"><input type="file" id="sf15-4" accept=".bin"> 📂 Upload slot 4 .bin</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="step-num">3</div>
+      <div class="step-label">Switching Options</div>
+    </div>
+    <div class="step-hint">Choose what the driver does to cycle maps.</div>
+    <div class="opt-row">
+      <label>Number of slots</label>
+      <select id="opt-nslots-15p" onchange="document.getElementById('opt-nslots').value=this.value;updateNote()">
+        <option value="3">3 slots</option>
+        <option value="4" selected>4 slots</option>
+      </select>
+    </div>
+    <div class="opt-row">
+      <label>Trigger signal</label>
+      <select id="opt-trigger-15p" onchange="document.getElementById('opt-trigger').value=this.value;updateNote();syncModifierRow()">
+        <option value="cc_cancel">CC cancel stalk</option>
+        <option value="brake_tap">Brake tap</option>
+        <option value="clutch_dtap">Clutch double-tap (no modifier)</option>
+      </select>
+    </div>
+    <div class="opt-row" id="modifier-row-15p">
+      <label>Modifier hold</label>
+      <select id="opt-modifier-15p" onchange="document.getElementById('opt-modifier').value=this.value;updateNote()">
+        <option value="clutch">Hold clutch (default)</option>
+        <option value="brake">Hold brake</option>
+        <option value="none">None</option>
+      </select>
+    </div>
+    <div class="opt-note" id="opts-c167-note-15p"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="step-num">4</div>
+      <div class="step-label">Build &amp; Download</div>
+    </div>
+    <div class="step-hint">Hit the button — your patched binary will be ready instantly.</div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btn-patch-15p" disabled>⚡ Build Patched Binary</button>
+      <button class="btn btn-dl hidden" id="btn-dl-15p">⬇ Download .bin</button>
+    </div>
+    <div id="log-15p" style="background:#050508;border:1px solid var(--border);border-radius:var(--r2);padding:14px;font-family:'Cascadia Code','Consolas','Courier New',monospace;font-size:.74rem;line-height:1.7;max-height:260px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;color:var(--text3)">Ready — upload your base file above to get started.</div>
+
+    <div id="after-patch-15p" class="after-patch hidden">
+      <div class="after-title">✓ Done — what to do next</div>
+      <div class="after-steps">
+        <div class="after-step"><div class="after-n">1</div><p>Open KESS V2 / KTAG / MPPS and connect to the car</p></div>
+        <div class="after-step"><div class="after-n">2</div><p>Select <strong>Write</strong> and choose the patched <strong>_multimap.bin</strong> you just downloaded</p></div>
+        <div class="after-step"><div class="after-n">3</div><p>Key off → key on. <span>Use your trigger to cycle maps. RPM needle blips to confirm the active slot (1 blip = slot 1, 2 blips = slot 2, etc.)</span></p></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /tab-content-EDC15P -->
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB CONTENT: Coming Soon tabs
+     ═══════════════════════════════════════════════════════════ -->
+<div id="tab-content-EDC15VM" class="hidden">
+  <div class="soon-card">
+    <h3>EDC15VM — Coming Soon</h3>
+    <p>VAG 1.9 TDI VP37 distributor pump engines (Golf 3, Passat B4, Vento). Full patching support is in development.<br><br>In the meantime, if you have a known-patched binary you can use the diff helper below to extract the hook offsets.</p>
+    <div class="diff-title">Diff Helper</div>
+    <p style="font-size:.78rem;color:var(--text3);margin-bottom:10px">Upload your original + a known-patched binary to find the hook location.</p>
+  </div>
+</div>
+
+<div id="tab-content-EDC15C" class="hidden">
+  <div class="soon-card">
+    <h3>BMW EDC15C — Coming Soon</h3>
+    <p>BMW M47 / M57 diesel engines (E46 320d/330d, E39 530d, E53 X5 3.0d). Full patching support is in development.<br><br>In the meantime, if you have a known-patched binary you can use the diff helper below to extract the hook offsets.</p>
+    <div class="diff-title">Diff Helper</div>
+    <p style="font-size:.78rem;color:var(--text3);margin-bottom:10px">Upload your original + a known-patched binary to find the hook location.</p>
+  </div>
+</div>
+
+<!-- ══ Hidden shared master controls (EDC15P is now the only patching tab) ══ -->
+<div style="display:none" id="shared-controls">
+  <!-- File upload & ECU detection (master) -->
+  <div id="drop-orig">
+    <input type="file" id="file-orig" accept=".bin">
+    <span id="orig-name"></span>
+    <span id="orig-sz"></span>
+  </div>
+  <div id="ecu-info">
+    <span id="ecu-badge"></span>
+    <span id="ecu-desc"></span>
+    <div id="info-pills"></div>
+    <div id="ecu-warn"></div>
+  </div>
+  <!-- Slots (master, used by buildSlotsUI) -->
+  <div id="card-slots">
+    <div id="slots-desc"></div>
+    <div id="slots-grid"></div>
+  </div>
+  <!-- Options (master, synced from EDC15P mirrors) -->
+  <div id="card-opts">
+    <div id="opts-c167">
+      <select id="opt-nslots"><option value="3">3</option><option value="4" selected>4</option></select>
+      <select id="opt-trigger"><option value="cc_cancel" selected>cc_cancel</option><option value="brake_tap">brake_tap</option><option value="clutch_dtap">clutch_dtap</option></select>
+      <div id="modifier-row">
+        <select id="opt-modifier"><option value="clutch" selected>clutch</option><option value="brake">brake</option><option value="none">none</option></select>
+      </div>
+      <div id="opts-c167-note"></div>
+    </div>
+    <div id="opts-edc16"></div>
+  </div>
+  <!-- Diff helper (master) -->
+  <div id="card-diff">
+    <div id="drop-patched"><input type="file" id="file-patched" accept=".bin"><strong id="patched-name"></strong></div>
+    <div id="diff-results"></div>
+  </div>
+  <!-- Patch button & log (master) -->
+  <div id="patch-step"></div>
+  <button id="btn-patch" disabled>Build</button>
+  <button id="btn-dl" class="hidden">Download</button>
+  <div id="log"></div>
+</div>
+
+<script>
+"use strict";
+
+// ══ global state ══════════════════════════════════════════════════════════════
+const S = {
+  origBuf:   null,   // Uint8Array — original binary
+  ecuType:   null,   // 'EDC15P'|'EDC15VM'|'EDC15C'|null
+  slot15Bufs:[null,null,null],      // per-slot tune files for EDC15P slots 2/3/4
+  patchedBuf:null,
+};
+
+// ══ downloads capability ══════════════════════════════════════════════════════
+let _dlApi = null;
+(async()=>{ try{ if(window.claude) _dlApi = await window.claude.use('downloads'); }catch(e){} })();
+
+async function triggerDownload(buf, filename) {
+  if (_dlApi) { try{ await _dlApi.save({filename, data:buf}); return; }catch(e){} }
+  const url = URL.createObjectURL(new Blob([buf],{type:'application/octet-stream'}));
+  const a = document.createElement('a'); a.href=url; a.download=filename; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+
+// ══ logging ════════════════════════════════════════════════════════════════════
+const logEl = document.getElementById('log-15p');
+const logClear = () => logEl.innerHTML = '';
+const logLine = (msg,cls='li') => { const s=document.createElement('span'); s.className=cls; s.textContent=msg+'\n'; logEl.appendChild(s); logEl.scrollTop=logEl.scrollHeight; };
+const logH = m => logLine(m,'lh');
+const logOK= m => logLine('  ✓ '+m,'lk');
+const logW = m => logLine('  ⚠ '+m,'lw');
+const logE = m => logLine('  ✗ '+m,'le');
+const logI = m => logLine('    '+m,'li');
+// logCode: show a hex+ASCII dump of bytes[] with a label header
+const logCode = (label, bytes) => {
+  const pre = document.createElement('span');
+  pre.className = 'lcb';
+  const rows = [];
+  rows.push('  ' + label);
+  for (let r = 0; r < bytes.length; r += 16) {
+    const chunk = bytes.slice(r, r+16);
+    const off = '  +' + r.toString(16).padStart(4,'0') + '  ';
+    const hex = Array.from(chunk).map(b=>b.toString(16).padStart(2,'0').toUpperCase()).join(' ').padEnd(47,' ');
+    const asc = Array.from(chunk).map(b=>(b>=0x20&&b<0x7F)?String.fromCharCode(b):'.').join('');
+    rows.push(off + hex + '  ' + asc);
+  }
+  pre.textContent = rows.join('\n') + '\n';
+  logEl.appendChild(pre);
+  logEl.scrollTop = logEl.scrollHeight;
+};
+
+// ══ binary helpers ═════════════════════════════════════════════════════════════
+const u32be = (b,o) => ((b[o]<<24)|(b[o+1]<<16)|(b[o+2]<<8)|b[o+3])>>>0;
+const u32le = (b,o) => (b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24))>>>0;
+const w32be = (b,o,v) => { v>>>=0; b[o]=v>>>24; b[o+1]=(v>>16)&0xFF; b[o+2]=(v>>8)&0xFF; b[o+3]=v&0xFF; };
+const w32le = (b,o,v) => { v>>>=0; b[o]=v&0xFF; b[o+1]=(v>>8)&0xFF; b[o+2]=(v>>16)&0xFF; b[o+3]=v>>>24; };
+const hex   = (n,w=8) => '0x'+((n>>>0).toString(16).toUpperCase().padStart(w,'0'));
+
+// ══ ECU detection ══════════════════════════════════════════════════════════════
+function detectECU(buf) {
+  if (buf.length === 0x80000) {
+    // Try to distinguish BMW from VAG by scanning for BMW-specific strings
+    const head = new TextDecoder('utf-8',{fatal:false}).decode(buf.slice(0, 0x20000));
+    if (head.includes('DDE4') || head.includes('DDE5') || head.includes('DDE6')) return 'EDC15C';
+    return 'EDC15P';
+  }
+  if (buf.length === 0x40000) return 'EDC15VM';
+  return null;
+}
+
+// ══ ════════════════════════════════════════════════════════════════════════════
+//   C167 assembler primitives (EDC15P)
+// ══ ════════════════════════════════════════════════════════════════════════════
+const C = (...a) => [].concat(...a);
+const push_   = r  => [0xEC,0xF0+r];
+const pop_    = r  => [0xFC,0xF0+r];
+const jmpr_   = (c,b)  => [0x0D+(c<<4),(b/2)&0xFF];
+const jnb_    = (r,b,o) => [0x9A,0xF0+r,(o/2)&0xFF,b<<4];
+const movb_ra = (r,a)  => [0xF3,0xF0+r,a&0xFF,(a>>8)&0xFF];
+const movb_ar = (a,r)  => [0xF7,r,a&0xFF,(a>>8)&0xFF];
+const movb_ri = (r,v)  => (v>=0&&v<=15)?[0xE1,(v<<4)+r]:[0xE7,0xF0+r,v&0xFF,0];
+const movbz_ra= (r,a)  => [0xC2,0xF0+r,a&0xFF,(a>>8)&0xFF];
+const mov_m_i = (m,v)  => [0xE6,m,v&0xFF,(v>>8)&0xFF];
+const mov_w_i = (r,v)  => [0xE6,0xF0+r,v&0xFF,(v>>8)&0xFF];
+const mov_ra  = (r,a)  => [0xF2,0xF0+r,a&0xFF,(a>>8)&0xFF];
+const cmpb_i  = (r,v)  => { if(v>7)throw new Error('cmpb imm out of range '+v); return [0x49,(r<<4)+v]; };
+const addb_i  = (r,v)  => [0x09,(r<<4)+v];
+const subb_i  = (r,v)  => [0x29,(r<<4)+v];
+const add_m_i = (m,v)  => [0x06,m,v&0xFF,(v>>8)&0xFF];
+const mul_rr  = (d,s)  => [0x0B,(d<<4)+s];
+const rets_   = ()     => [0xDB,0x00];
+
+// Register / SFR constants
+const RL0=0,R0=0,R1=1,R4=4,R9=9;
+const DPP0=0x00,DPP1=0x01,DPP2=0x02,SP=0x08;
+const MDL_ADDR=0xFE08,RL0_SFR=0xF0;
+const CC_UC=0,CC_Z=2,CC_NZ=3,CC_EQ=2,CC_NE=3;
+
+// RAM addresses (EDC15P/P+ all variants)
+const RAM = {
+  kuppl:   0xC370, // clutch switch
+  bremse:  0xC364, // brake switch
+  cc_can:  0xC379, // CC cancel stalk
+  debounce:0xC76E,
+  delay_ctr:0xC76F,
+  map_sel: 0xC820,
+  prev_trig:0xC821, // our extra byte for double-tap detection
+  press_tmr:0xC822, // timer for second press window
+};
+
+// DPP block sets: 1=stock, 2=tune A, 3=tune B, 4=tune C (not covered by checksum)
+const BLOCKS = {
+  1:[0x34,0x35,0x36], 2:[0x38,0x39,0x3A], 3:[0x3C,0x3D,0x3E], 4:[0x30,0x31,0x32]
+};
+
+function buildC167Routine(triggerSig, modifierSig, nSlots) {
+  // triggerSig: RAM address of trigger signal byte (bit 0 = active)
+  // modifierSig: RAM address of modifier byte, or null if no modifier
+  // nSlots: 3 or 4
+
+  // ── common prefix (identical regardless of slot count / method) ───────────
+  // Layout up to 0x004C is shared; DPP section differs for 3 vs 4 slots.
+
+  let code = [];
+
+  // 0x0000: prologue
+  code.push(...push_(R4));                                    // 2
+  code.push(...push_(R9));                                    // 2
+
+  // 0x0004: check modifier (if any)
+  if (modifierSig !== null) {
+    code.push(...movb_ra(RL0, modifierSig));                  // 4
+    code.push(...jnb_(0,0, 0x0040-0x000C));                  // 4  → no_mod
+    // modifier held: check trigger
+    code.push(...movb_ra(RL0, triggerSig));                   // 4
+    code.push(...jnb_(0,0, 0x0038-0x0014));                  // 4  → set_deb
+    code.push(...movb_ra(RL0, RAM.debounce));                 // 4
+    code.push(...jnb_(0,0, 0x001E-0x001C));                  // 4  → do_switch
+    code.push(...jmpr_(CC_UC, 0x0038-0x001E));               // 2  → set_deb
+  } else {
+    // No modifier: check prev_trig for rising edge
+    code.push(...movb_ra(RL0, RAM.prev_trig));                // 4  — prev state
+    code.push(...jnb_(0,0, 0x003E-0x000C));                  // 4  jnb prev.0, check_new
+    // prev was 1; now read current
+    code.push(...movb_ra(RL0, triggerSig));                   // 4
+    code.push(...jnb_(0,0, 0x0040-0x0014));                  // 4  jnb curr.0, no_mod (falling)
+    // prev=1, curr=1 → still held, do nothing but update prev
+    code.push(...jmpr_(CC_UC, 0x0040-0x0018));               // 2  → no_mod
+    // prev=0 (we got here from check_new = jnb prev.0 target)
+    // 0x001A: (can't reach here via layout — using different address plan)
+    // Let me redo this for the no-modifier case with a simpler layout
+    throw new Error("no-modifier: use separate path");
+  }
+
+  // do_switch: 0x001E (only reached when modifier is active)
+  code.push(...movb_ra(RL0, RAM.map_sel));                   // 4
+  code.push(...cmpb_i(RL0, nSlots));                         // 2 — cmpb #nSlots
+  code.push(...jmpr_(CC_EQ, 0x002A-0x0026));                 // 2  → wrap
+  code.push(...addb_i(RL0, 1));                              // 2
+  code.push(...jmpr_(CC_UC, 0x002C-0x002A));                 // 2  → store_sel
+  // wrap: 0x002A
+  code.push(...movb_ri(RL0, 1));                             // 2
+  // store_sel: 0x002C
+  code.push(...movb_ar(RAM.map_sel, RL0_SFR));               // 4
+  code.push(...movb_ri(RL0, 0x50));                          // 4  — load delay counter
+  code.push(...movb_ar(RAM.delay_ctr, RL0_SFR));             // 4
+
+  // set_deb: 0x0038
+  code.push(...movb_ri(RL0, 1));                             // 2  — set debounce
+  code.push(...movb_ar(RAM.debounce, RL0_SFR));              // 4
+  code.push(...jmpr_(CC_UC, 0x0046-0x0040));                 // 2  → dpp_update
+
+  // no_mod: 0x0040
+  code.push(...movb_ri(RL0, 0));                             // 2  — clear debounce
+  code.push(...movb_ar(RAM.debounce, RL0_SFR));              // 4
+
+  // dpp_update: 0x0046
+  code.push(...movb_ra(RL0, RAM.map_sel));                   // 4
+  code.push(...cmpb_i(RL0, 2));                              // 2  — cmpb #2
+
+  // Now diverge based on nSlots
+  if (nSlots === 3) {
+    // 3-slot DPP dispatch (original layout)
+    // needle at 0x007A, displaced at 0x009C, exec at 0x00A0
+    code.push(...jmpr_(CC_EQ, 0x0060-0x004E));               // → block2
+    code.push(...cmpb_i(RL0, 3));
+    code.push(...jmpr_(CC_EQ, 0x006E-0x0052));               // → block3
+    // block1: 0x0052
+    code.push(...mov_m_i(DPP0,BLOCKS[1][0])); code.push(...mov_m_i(DPP1,BLOCKS[1][1])); code.push(...mov_m_i(DPP2,BLOCKS[1][2]));
+    code.push(...jmpr_(CC_UC, 0x007A-0x0060));               // → needle
+    // block2: 0x0060
+    code.push(...mov_m_i(DPP0,BLOCKS[2][0])); code.push(...mov_m_i(DPP1,BLOCKS[2][1])); code.push(...mov_m_i(DPP2,BLOCKS[2][2]));
+    code.push(...jmpr_(CC_UC, 0x007A-0x006E));               // → needle
+    // block3: 0x006E
+    code.push(...mov_m_i(DPP0,BLOCKS[3][0])); code.push(...mov_m_i(DPP1,BLOCKS[3][1])); code.push(...mov_m_i(DPP2,BLOCKS[3][2]));
+    // fall → needle: 0x007A
+  } else {
+    // 4-slot DPP dispatch: +18 bytes vs 3-slot
+    // needle at 0x008C, displaced at 0x00AE, exec at 0x00B2
+    code.push(...jmpr_(CC_EQ, 0x0064-0x004E));               // → block2
+    code.push(...cmpb_i(RL0, 3));
+    code.push(...jmpr_(CC_EQ, 0x0072-0x0052));               // → block3
+    code.push(...cmpb_i(RL0, 4));
+    code.push(...jmpr_(CC_EQ, 0x0080-0x0056));               // → block4
+    // block1: 0x0056
+    code.push(...mov_m_i(DPP0,BLOCKS[1][0])); code.push(...mov_m_i(DPP1,BLOCKS[1][1])); code.push(...mov_m_i(DPP2,BLOCKS[1][2]));
+    code.push(...jmpr_(CC_UC, 0x008C-0x0064));               // → needle
+    // block2: 0x0064
+    code.push(...mov_m_i(DPP0,BLOCKS[2][0])); code.push(...mov_m_i(DPP1,BLOCKS[2][1])); code.push(...mov_m_i(DPP2,BLOCKS[2][2]));
+    code.push(...jmpr_(CC_UC, 0x008C-0x0072));               // → needle
+    // block3: 0x0072
+    code.push(...mov_m_i(DPP0,BLOCKS[3][0])); code.push(...mov_m_i(DPP1,BLOCKS[3][1])); code.push(...mov_m_i(DPP2,BLOCKS[3][2]));
+    code.push(...jmpr_(CC_UC, 0x008C-0x0080));               // → needle
+    // block4: 0x0080
+    code.push(...mov_m_i(DPP0,BLOCKS[4][0])); code.push(...mov_m_i(DPP1,BLOCKS[4][1])); code.push(...mov_m_i(DPP2,BLOCKS[4][2]));
+    // fall → needle: 0x008C
+  }
+
+  // ── needle RPM animation (identical for both slot counts) ───────────────
+  const NEEDLE = nSlots === 3 ? 0x007A : 0x008C;
+  const DISP   = nSlots === 3 ? 0x009C : 0x00AE;
+  const EXEC   = nSlots === 3 ? 0x00A0 : 0x00B2;
+
+  code.push(...movb_ra(RL0, RAM.delay_ctr));                  // [4]
+  code.push(...jmpr_(CC_Z, DISP-(NEEDLE+6)));                 // [2] → displaced (delay=0)
+  code.push(...subb_i(RL0, 1));                               // [2]
+  code.push(...movb_ar(RAM.delay_ctr, RL0_SFR));              // [4]
+  code.push(...movbz_ra(R0, RAM.map_sel));                    // [4]
+  code.push(...mov_w_i(R1, 1000));                            // [4]
+  code.push(...mul_rr(R0, R1));                               // [2]
+  code.push(...mov_ra(R4, MDL_ADDR));                         // [4]
+  code.push(...pop_(R9));                                     // [2]
+  code.push(...add_m_i(SP, 2));                               // [4] skip pushed R4
+  code.push(...jmpr_(CC_UC, EXEC-DISP));                      // [2] → exec
+
+  // displaced: (pop both regs, then run displaced instr)
+  code.push(...pop_(R9));
+  code.push(...pop_(R4));
+  // exec_displaced: EXEC — 4 bytes of displaced instructions go here
+  // rets: EXEC+4
+
+  return { code, execDispOff: EXEC, retsOff: EXEC+4 };
+}
+
+function buildC167RoutineNoMod(triggerSig, nSlots) {
+  // No modifier: rising-edge detection on trigger using prev_trig byte
+  // Completely re-laid-out routine optimised for the no-modifier case.
+  // Uses RAM.prev_trig (0xC821) for edge detection.
+
+  let code = [];
+  code.push(...push_(R4));
+  code.push(...push_(R9));
+
+  // Read prev_trig, then read current trigger
+  code.push(...movb_ra(RL0, RAM.prev_trig));                  // prev in R0 [4]
+  // Store current → prev_trig immediately
+  // Need a temp; re-read after storing. Use debounce as "trigger happened" flag.
+  // debounce != 0 means "switch already happened this press, don't re-trigger"
+  code.push(...movb_ra(R1, triggerSig));                      // curr in R1 (R1 is R1 in byte mode RL1) [4]
+  // Update prev_trig = current
+  code.push(...movb_ar(RAM.prev_trig, 0xF1));                 // movb (prev_trig), RL1  [4]
+  // Check rising edge: prev==0 AND curr!=0
+  code.push(...jnb_(0, 0, 0x0024-0x0012));                    // jnb RL0.bit0, skip_check (prev==0 OK) [4] jump if prev==0
+  // prev was 1 (bit0 set) → not a rising edge, go to dpp_update
+  code.push(...jmpr_(CC_UC, 0x0046-0x0016));                  // → dpp_update [2]
+  // 0x0018: prev == 0; check curr
+  // jnb RL1.bit0, skip (curr==0, no press)
+  code.push(...jnb_(1, 0, 0x0046-0x001A));                    // jnb curr.0, dpp_update [4]
+  // Rising edge confirmed: 0x001E
+  code.push(...movb_ra(RL0, RAM.map_sel));
+  code.push(...cmpb_i(RL0, nSlots));
+  code.push(...jmpr_(CC_EQ, 0x002C-0x0028));                  // → wrap
+  code.push(...addb_i(RL0, 1));
+  code.push(...jmpr_(CC_UC, 0x002E-0x002C));                  // → store
+  // wrap: 0x002C
+  code.push(...movb_ri(RL0, 1));
+  // store: 0x002E
+  code.push(...movb_ar(RAM.map_sel, RL0_SFR));
+  code.push(...movb_ri(RL0, 0x50));
+  code.push(...movb_ar(RAM.delay_ctr, RL0_SFR));
+  // No debounce needed here — rising-edge detection handles re-trigger
+  code.push(...jmpr_(CC_UC, 0x0046-0x003E));                  // → dpp_update
+
+  // dpp_update: 0x0046 (must match offset!)
+  // Currently code.length after the above = ?
+  // Let me pad to 0x0046 if needed
+  while (code.length < 0x0046) { code.push(0x00); code.push(0xCC); } // NOP (C167: 0x00CC) pad
+  if (code.length > 0x0046) throw new Error('no-modifier routine layout overflow at '+code.length);
+
+  code.push(...movb_ra(RL0, RAM.map_sel));
+  code.push(...cmpb_i(RL0, 2));
+
+  // Then DPP section same as modifier version
+  if (nSlots === 3) {
+    code.push(...jmpr_(CC_EQ, 0x0060-0x004E));
+    code.push(...cmpb_i(RL0, 3));
+    code.push(...jmpr_(CC_EQ, 0x006E-0x0052));
+    code.push(...mov_m_i(DPP0,BLOCKS[1][0])); code.push(...mov_m_i(DPP1,BLOCKS[1][1])); code.push(...mov_m_i(DPP2,BLOCKS[1][2]));
+    code.push(...jmpr_(CC_UC, 0x007A-0x0060));
+    code.push(...mov_m_i(DPP0,BLOCKS[2][0])); code.push(...mov_m_i(DPP1,BLOCKS[2][1])); code.push(...mov_m_i(DPP2,BLOCKS[2][2]));
+    code.push(...jmpr_(CC_UC, 0x007A-0x006E));
+    code.push(...mov_m_i(DPP0,BLOCKS[3][0])); code.push(...mov_m_i(DPP1,BLOCKS[3][1])); code.push(...mov_m_i(DPP2,BLOCKS[3][2]));
+  } else {
+    code.push(...jmpr_(CC_EQ, 0x0064-0x004E));
+    code.push(...cmpb_i(RL0, 3));
+    code.push(...jmpr_(CC_EQ, 0x0072-0x0052));
+    code.push(...cmpb_i(RL0, 4));
+    code.push(...jmpr_(CC_EQ, 0x0080-0x0056));
+    code.push(...mov_m_i(DPP0,BLOCKS[1][0])); code.push(...mov_m_i(DPP1,BLOCKS[1][1])); code.push(...mov_m_i(DPP2,BLOCKS[1][2]));
+    code.push(...jmpr_(CC_UC, 0x008C-0x0064));
+    code.push(...mov_m_i(DPP0,BLOCKS[2][0])); code.push(...mov_m_i(DPP1,BLOCKS[2][1])); code.push(...mov_m_i(DPP2,BLOCKS[2][2]));
+    code.push(...jmpr_(CC_UC, 0x008C-0x0072));
+    code.push(...mov_m_i(DPP0,BLOCKS[3][0])); code.push(...mov_m_i(DPP1,BLOCKS[3][1])); code.push(...mov_m_i(DPP2,BLOCKS[3][2]));
+    code.push(...jmpr_(CC_UC, 0x008C-0x0080));
+    code.push(...mov_m_i(DPP0,BLOCKS[4][0])); code.push(...mov_m_i(DPP1,BLOCKS[4][1])); code.push(...mov_m_i(DPP2,BLOCKS[4][2]));
+  }
+
+  const NEEDLE = nSlots === 3 ? 0x007A : 0x008C;
+  const DISP   = nSlots === 3 ? 0x009C : 0x00AE;
+  const EXEC   = nSlots === 3 ? 0x00A0 : 0x00B2;
+
+  code.push(...movb_ra(RL0, RAM.delay_ctr));
+  code.push(...jmpr_(CC_Z, DISP-(NEEDLE+6)));
+  code.push(...subb_i(RL0, 1));
+  code.push(...movb_ar(RAM.delay_ctr, RL0_SFR));
+  code.push(...movbz_ra(R0, RAM.map_sel));
+  code.push(...mov_w_i(R1, 1000));
+  code.push(...mul_rr(R0, R1));
+  code.push(...mov_ra(R4, MDL_ADDR));
+  code.push(...pop_(R9));
+  code.push(...add_m_i(SP, 2));
+  code.push(...jmpr_(CC_UC, EXEC-DISP));
+  code.push(...pop_(R9));
+  code.push(...pop_(R4));
+
+  return { code, execDispOff: EXEC, retsOff: EXEC+4 };
+}
+
+function assembleC167(triggerName, modifierName, nSlots) {
+  const trigMap = { cc_cancel: RAM.cc_can, brake_tap: RAM.bremse, clutch_dtap: RAM.kuppl };
+  const modMap  = { clutch: RAM.kuppl, brake: RAM.bremse, none: null };
+
+  const trigSig  = trigMap[triggerName] || RAM.cc_can;
+  const modSig   = triggerName === 'clutch_dtap' ? null : (modMap[modifierName] || RAM.kuppl);
+
+  try {
+    if (modSig === null) return buildC167RoutineNoMod(trigSig, nSlots);
+    return buildC167Routine(trigSig, modSig, nSlots);
+  } catch(e) {
+    // fallback: use CC stalk with clutch
+    logW('Custom method failed ('+e.message+'), falling back to CC stalk + clutch');
+    return buildC167Routine(RAM.cc_can, RAM.kuppl, nSlots);
+  }
+}
+
+// ══ EDC15P checksum ════════════════════════════════════════════════════════════
+const CS_REGIONS = [[0x10000,0x14000,0],[0x58000,0x58B80,0x8631],[0x64000,0x70000,0x8631],[0x70000,0x7C000,0x8631]];
+
+function edc15p_fix_checksums(buf) {
+  for (const [s,e,seed] of CS_REGIONS) {
+    if (e > buf.length) continue;
+    let sum = 0;
+    for (let i = s; i < e-4; i += 2) sum = ((sum+(buf[i]|(buf[i+1]<<8)))>>>0);
+    sum = ((sum+seed)>>>0);
+    buf[e-4]=sum&0xFF; buf[e-3]=(sum>>8)&0xFF; buf[e-2]=(sum>>16)&0xFF; buf[e-1]=(sum>>24)&0xFF;
+  }
+}
+
+function edc15p_verify_checksums(buf) {
+  return CS_REGIONS.map(([s,e,seed]) => {
+    if (e > buf.length) return {s,e,ok:true,skipped:true};
+    let sum = 0;
+    for (let i = s; i < e-4; i += 2) sum = ((sum+(buf[i]|(buf[i+1]<<8)))>>>0);
+    sum = ((sum+seed)>>>0);
+    const stored = u32le(buf,e-4);
+    return {s,e,sum,stored,ok:sum===stored};
+  });
+}
+
+// ══ EDC15P patcher ═════════════════════════════════════════════════════════════
+// slotFiles: array of [file2, file3, file4] Uint8Array|null — if non-null, use that
+//            file's cal block (pages at 0x50000, 0x54000, 0x58000) instead of base.
+function patchEDC15P(origBuf, triggerName, modifierName, nSlots, slotFiles=[null,null,null]) {
+  const buf = new Uint8Array(origBuf);
+
+  // ── Pre-flight: validate base file has program code ────────────────────────
+  // Scan 0x10000–0x4FFFF (256 KB program code area). Cal-only reads leave this
+  // as 0xFF. If >60% is blank, the hook scan will fail and we can't patch.
+  {
+    let ffCount = 0;
+    for (let i = 0x10000; i < 0x50000; i++) if (buf[i] === 0xFF) ffCount++;
+    const ffPct = (ffCount / 0x40000) * 100;
+    if (ffPct > 60) throw new Error(
+      `Base file looks like a cal-only read (${ffPct.toFixed(0)}% of program code area 0x10000–0x4FFFF is blank). ` +
+      `A full chip/BDM read is required. Ask your tuner for the full binary, or reflash stock and do a boot-mode read.`
+    );
+    logOK(`Program code area: ${(100 - ffPct).toFixed(0)}% non-blank — full read confirmed`);
+  }
+
+  // ── Pre-flight: validate slot tune files ───────────────────────────────────
+  slotFiles.forEach((sf, si) => {
+    if (!sf) return;
+    const slotBuf = new Uint8Array(sf);
+    const slotNum = si + 2;
+    // Size check
+    if (slotBuf.length !== 0x80000) throw new Error(
+      `Slot ${slotNum} tune file is ${slotBuf.length} bytes — expected 512 KB (0x80000 bytes). ` +
+      `Make sure you're uploading a full EDC15P binary.`
+    );
+    // Cal block sanity: 0x50000–0x57FFF (32 KB). If >90% is 0xFF the cal block isn't there.
+    let calFF = 0;
+    for (let i = 0x50000; i < 0x58000; i++) if (slotBuf[i] === 0xFF) calFF++;
+    const calPct = (calFF / 0x8000) * 100;
+    if (calPct > 90) throw new Error(
+      `Slot ${slotNum} tune file has a blank cal block (${calPct.toFixed(0)}% of 0x50000–0x57FFF is 0xFF). ` +
+      `Check this is a valid EDC15P tune for the right car.`
+    );
+    logOK(`Slot ${slotNum} tune: ${slotBuf.length / 1024} KB, cal block ${(100-calPct).toFixed(0)}% populated`);
+  });
+  const HOOK_FIXED = 0x14784;
+
+  // Find inject space: scan program area first (ideal), then upper flash (0x6E000–0x7FFFF)
+  // Upper flash is executable on C167 (segment 0x0E/0x0F = CPU 0xExxxx/0xFxxxx).
+  // Most full EDC15P reads leave the top of flash (0x7Exxx–0x7Fxxx) sparsely populated.
+  const isFF = (off,len) => { for(let i=0;i<len;i++) if(buf[off+i]!==0xFF) return false; return true; };
+  const findFF = (start,end,minLen) => {
+    for (let i=start;i<end-minLen;i+=2) if (isFF(i,minLen)) return i;
+    return null;
+  };
+  let injectOff = null;
+  // 1. Try program area (0x10000–0x4FFFF) for 256-byte run
+  injectOff = findFF(0x10000, 0x50000, 256);
+  // 2. Try upper flash (0x6E000–0x7FFFF) for 256-byte run — common in dense full reads
+  if (!injectOff) injectOff = findFF(0x6E000, 0x80000, 256);
+  // 3. Report largest found gap so user knows the situation
+  if (!injectOff) {
+    let best=0, bestOff=0;
+    for (let i=0x10000;i<0x80000-2;i+=2){
+      let j=i; while(j<0x80000&&buf[j]===0xFF)j++;
+      if(j-i>best){best=j-i;bestOff=i;} i=j-2||i;
+    }
+    throw new Error(`No free flash (256 × 0xFF) found. Largest gap: ${best} bytes at ${hex(bestOff,5)}. ` +
+      `This bin is too densely packed — try a different base file.`);
+  }
+  logOK('Inject space at '+hex(injectOff,5)+' ('+
+    (injectOff>=0x6E000?'upper flash':'prog area')+')' );
+
+  // Find hook: scan 0x14000–0x18000 for any CALLS (DA xx) to flash segment (seg 0x08–0x0F)
+  // Fixed address 0x14784 is checked first; fallback scans for any CALLS to seg 9 (most common)
+  let hookOff = null;
+  if (buf[HOOK_FIXED]===0xDA && buf[HOOK_FIXED+1]>=0x08 && buf[HOOK_FIXED+1]<=0x0F) {
+    hookOff = HOOK_FIXED;
+  } else {
+    // Try seg 9 first (most common), then any flash segment
+    for (const wantSeg of [0x09, 0x08, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F]) {
+      for (let i=0x14000;i<0x18000-4;i+=2) {
+        if (buf[i]===0xDA && buf[i+1]===wantSeg) { hookOff = i; break; }
+      }
+      if (hookOff) break;
+    }
+  }
+  if (!hookOff) throw new Error('Hook point (CALLS opcode) not found in 0x14000–0x18000');
+  logOK('Hook at '+hex(hookOff,5));
+
+  // CPU address of inject space: file_offset + 0x80000
+  const injectCPU = (injectOff + 0x80000) >>> 0;
+  const injectSeg = (injectCPU >>> 16) & 0xFF;
+  const injectNear = injectCPU & 0xFFFF;
+
+  // Check if already patched
+  const alreadyPatched = (buf[hookOff]===0xDA &&
+    buf[hookOff+1]===injectSeg &&
+    buf[hookOff+2]===(injectNear&0xFF) &&
+    buf[hookOff+3]===((injectNear>>8)&0xFF));
+
+  // Save displaced instructions (4 bytes at hookOff)
+  const disp = buf.slice(hookOff, hookOff+4);
+  logI('Displaced: '+Array.from(disp).map(x=>x.toString(16).padStart(2,'0').toUpperCase()).join(' '));
+
+  // Assemble routine
+  const result = assembleC167(triggerName, modifierName, nSlots);
+  const routine = new Uint8Array(result.code.length + 6); // +4 disp +2 rets
+  routine.set(result.code);
+  routine.set(disp, result.execDispOff);
+  const r2 = rets_(); routine[result.retsOff]=r2[0]; routine[result.retsOff+1]=r2[1];
+  logOK('Routine: '+routine.length+' bytes ('+nSlots+'-slot, trigger='+triggerName+' mod='+modifierName+')');
+
+  if (injectOff+routine.length > buf.length) throw new Error('Routine too large for inject space');
+  buf.set(routine, injectOff);
+
+  // Fill extra slot blocks.
+  // If a slot file was uploaded, copy its cal pages (0x50000/0x54000/0x58000) into
+  // the target block. Otherwise fall back to copying from the base block (slot 1).
+  // Block 1 DPP pages: 0x50000, 0x54000, 0x58000 (each 16 KB)
+  // Block 2 DPP pages: 0x60000, 0x64000, 0x68000
+  // Block 3 DPP pages: 0x70000, 0x74000, 0x78000
+  // Block 4 DPP pages: 0x40000, 0x44000, 0x48000  (only when nSlots===4)
+  const SLOT_BASES = [0x60000, 0x70000];
+  if (nSlots === 4) SLOT_BASES.push(0x40000);
+  SLOT_BASES.forEach((base, si) => {
+    const slotFile = slotFiles[si] ? new Uint8Array(slotFiles[si]) : null;
+    if (slotFile && slotFile.length >= 0x59000) {
+      // Copy pages from the slot file's cal block (at 0x50000)
+      for (let p=0;p<3;p++) {
+        const src = slotFile.slice(0x50000+p*0x4000, 0x54000+p*0x4000);
+        buf.set(src, base+p*0x4000);
+      }
+      logOK(`Slot map at 0x${base.toString(16).toUpperCase()} — 3 × 16 KB pages written from uploaded tune`);
+      // Show first 32 bytes of each of the 3 cal pages as a code block
+      for (let p=0;p<3;p++) {
+        const pageAddr = base + p*0x4000;
+        logCode(`Page ${p+1}/3 @ 0x${pageAddr.toString(16).toUpperCase()} (first 32 bytes)`, buf.slice(pageAddr, pageAddr+32));
+      }
+    } else {
+      // Fall back: copy base cal block into this slot
+      for (let p=0;p<3;p++) buf.copyWithin(base+p*0x4000, 0x50000+p*0x4000, 0x54000+p*0x4000);
+      logOK(`Slot map at 0x${base.toString(16).toUpperCase()} — 3 × 16 KB pages copied from base cal`);
+      // Show first 32 bytes of each of the 3 cal pages as a code block
+      for (let p=0;p<3;p++) {
+        const pageAddr = base + p*0x4000;
+        logCode(`Page ${p+1}/3 @ 0x${pageAddr.toString(16).toUpperCase()} (first 32 bytes)`, buf.slice(pageAddr, pageAddr+32));
+      }
+    }
+  });
+
+  // Write CALLS hook: DA <seg> <nearLo> <nearHi>
+  buf[hookOff]=0xDA; buf[hookOff+1]=injectSeg; buf[hookOff+2]=injectNear&0xFF; buf[hookOff+3]=(injectNear>>8)&0xFF;
+  logOK('CALLS written at '+hex(hookOff,5)+': DA '+injectSeg.toString(16).toUpperCase().padStart(2,'0')+' '+injectNear.toString(16).padStart(4,'0').toUpperCase());
+
+  // Fix checksums
+  edc15p_fix_checksums(buf);
+  const cs = edc15p_verify_checksums(buf);
+  for (const r of cs) {
+    if (r.skipped) continue;
+    if (r.ok) logOK('CS '+hex(r.s,5)+'–'+hex(r.e,5)+' = '+hex(r.sum));
+    else { logE('CS FAIL '+hex(r.s,5)); throw new Error('Checksum verification failed'); }
+  }
+  return buf;
+}
+
+// ══ Diff helper (EDC15VM / BMW) ════════════════════════════════════════════════
+function runDiffHelper(origBuf, patchedBuf) {
+  const el = document.getElementById('diff-results');
+  el.classList.remove('hidden');
+  if (origBuf.length !== patchedBuf.length) {
+    el.innerHTML = '<span style="color:#f85149">Files are different sizes — cannot diff.</span>'; return;
+  }
+  const diffs = [];
+  let inRun = false, runStart = 0;
+  for (let i=0;i<origBuf.length;i++) {
+    if (origBuf[i] !== patchedBuf[i]) {
+      if (!inRun) { runStart=i; inRun=true; }
+    } else if (inRun) {
+      diffs.push({start:runStart, end:i, len:i-runStart});
+      inRun=false;
+    }
+  }
+  if (inRun) diffs.push({start:runStart, end:origBuf.length, len:origBuf.length-runStart});
+
+  let html = `<strong style="color:#c9d1d9">Found ${diffs.length} changed region(s):</strong><br><br>`;
+  let hookFound=null, injectFound=null;
+  for (const d of diffs) {
+    const bytes = patchedBuf.slice(d.start, Math.min(d.start+8, d.end));
+    const preview = Array.from(bytes).map(b=>b.toString(16).padStart(2,'0').toUpperCase()).join(' ');
+    let tag = '';
+    if (d.len >= 50 && d.len <= 512 && injectFound===null) {
+      // Check if region was 0xFF before (inject space)
+      let wasFF = true;
+      for (let i=d.start;i<d.end;i++) if (origBuf[i] !== 0xFF) { wasFF=false; break; }
+      if (wasFF) { tag = ' ← <strong style="color:#a371f7">likely INJECT space</strong>'; injectFound=d.start; }
+    }
+    if (d.len === 4 || d.len === 2) {
+      tag = ' ← <strong style="color:#e3b341">possible HOOK point</strong>';
+      if (!hookFound) hookFound = d.start;
+    }
+    html += `<span style="color:#8b949e">${hex(d.start)} – ${hex(d.end-1)} (${d.len} bytes): ${preview}…${tag}</span><br>`;
+  }
+  if (hookFound !== null || injectFound !== null) {
+    html += `<br><div style="background:#1a1a0d;border:1px solid #9e6a03;border-radius:4px;padding:8px">`;
+    if (hookFound)   html += `Hook offset guess: <strong style="color:#e3b341">${hex(hookFound)}</strong><br>`;
+    if (injectFound) html += `Inject offset guess: <strong style="color:#a371f7">${hex(injectFound)}</strong>`;
+    html += `</div>`;
+  }
+  el.innerHTML = html;
+}
+
+// ══ UI helpers ════════════════════════════════════════════════════════════════
+const $ = id => document.getElementById(id);
+
+function pill(label, val) {
+  const p=document.createElement('div'); p.className='pill';
+  p.innerHTML=`${label} <span>${val}</span>`; return p;
+}
+
+function wireDropZone(dropEl, inputEl, cb) {
+  dropEl.addEventListener('dragover', e=>{e.preventDefault();dropEl.classList.add('drag-over');});
+  dropEl.addEventListener('dragleave', ()=>dropEl.classList.remove('drag-over'));
+  dropEl.addEventListener('drop', e=>{e.preventDefault();dropEl.classList.remove('drag-over'); if(e.dataTransfer.files[0]) { inputEl.files=e.dataTransfer.files; cb(e.dataTransfer.files[0]); }});
+  inputEl.addEventListener('change', ()=>{ if(inputEl.files[0]) cb(inputEl.files[0]); });
+}
+
+function readFile(f) {
+  return new Promise((res,rej) => { const r=new FileReader(); r.onload=e=>res(new Uint8Array(e.target.result)); r.onerror=rej; r.readAsArrayBuffer(f); });
+}
+
+// ══ Trigger/modifier UI wiring ════════════════════════════════════════════════
+$('opt-trigger').addEventListener('change', () => {
+  const v = $('opt-trigger').value;
+  $('modifier-row').style.display = v === 'clutch_dtap' ? 'none' : '';
+  updateNote();
+});
+
+function updateNote() {
+  const trig = $('opt-trigger').value;
+  const mod  = $('opt-modifier').value;
+  const ns   = $('opt-nslots').value;
+  const labels = {
+    cc_cancel:'CC cancel stalk', brake_tap:'brake tap', clutch_dtap:'clutch double-tap'
+  };
+  const mods = { clutch:'while holding clutch', brake:'while holding brake', none:'' };
+  const note = `${ns} slots. Switch: ${labels[trig]} ${mods[mod]}. RPM needle blips 1000–${ns}000 RPM.${
+    parseInt(ns)===4?' Slot 4 at 0x40000 pre-filled with slot 1 data.':''
+  }`;
+  $('opts-c167-note').textContent = note;
+}
+$('opt-nslots').addEventListener('change', updateNote);
+$('opt-modifier').addEventListener('change', updateNote);
+
+// ══ Build slots UI ════════════════════════════════════════════════════════════
+function buildSlotsUI(ecuType) {
+  const grid  = $('slots-grid');
+  const desc  = $('slots-desc');
+  grid.innerHTML = '';
+
+  if (ecuType === 'EDC15P') {
+    desc.textContent = 'Give each slot a name. Slot 1 = Block 1 (stock datablock). Slots 2–4 are the extra datablocks. Copy your tune data to the binary at the offsets shown after patching.';
+    const DPP_OFF = ['','0x50000','0x60000','0x70000','0x40000'];
+    const labels  = ['Stock / OEM','Tune A','Tune B','Tune C'];
+    for (let i=1;i<=4;i++) {
+      const d=document.createElement('div'); d.className='slot-card';
+      d.innerHTML=`<div class="slot-num">Slot ${i} · Block ${i} · ${DPP_OFF[i]}</div>
+      <div class="slot-name"><input type="text" value="${labels[i-1]}" id="sn-${i}"></div>`;
+      grid.appendChild(d);
+    }
+    updateNote();
+
+  } else {
+    desc.textContent = 'This ECU is detected but offsets not yet researched. Use the diff helper below to find the hook location from a known-patched binary.';
+  }
+}
+
+// ══ Main file load ════════════════════════════════════════════════════════════
+async function handleOrig(file) {
+  logClear();
+  logH(`Loading ${file.name} (${(file.size/1024).toFixed(0)} KB)…`);
+  try { S.origBuf = await readFile(file); } catch(e) { logE(e.message); return; }
+  S.ecuType = detectECU(S.origBuf);
+  S.slot15Bufs = [null,null,null];
+  S.patchedBuf = null;
+  // Reset EDC15P slot file UI
+  [2,3,4].forEach(n => {
+    const st = document.getElementById(`sf15-status-${n}`);
+    const inp = document.getElementById(`sf15-${n}`);
+    if (st) { st.className='slot-file-status'; st.textContent='No file — will copy base cal'; }
+    if (inp) inp.value = '';
+  });
+  $('btn-dl-15p').classList.add('hidden');
+  $('after-patch-15p').classList.add('hidden');
+
+  $('orig-name-15p').textContent = file.name;
+  $('orig-sz-15p').textContent = ` (${(S.origBuf.length/1024).toFixed(0)} KB)`;
+  $('ecu-info-15p').classList.remove('hidden');
+  $('ecu-warn-15p').className = 'hidden';
+
+  const infos = {
+    EDC15P:   {cls:'b-edc15p', label:'EDC15P / EDC15P+',    desc:'VAG 1.4/1.9 TDI PD — C167CR — 512 KB',  can:true},
+    EDC15VM:  {cls:'b-vm',     label:'EDC15VM / VP37',       desc:'VAG 1.9 TDI VP37 — C167CR — 256 KB',   can:false},
+    EDC15C:   {cls:'b-bmw',    label:'BMW EDC15C',           desc:'BMW M47/M57 — C167CR — 512 KB',         can:false},
+  };
+  const info = S.ecuType ? infos[S.ecuType] : null;
+
+  const badge = $('ecu-badge-15p');
+  if (info) {
+    badge.textContent=info.label; badge.className='ecu-badge '+info.cls;
+    $('ecu-desc-15p').textContent=info.desc;
+  } else {
+    badge.textContent='Unknown'; badge.className='ecu-badge b-unk';
+    $('ecu-desc-15p').textContent='Unrecognised size ('+S.origBuf.length+' bytes)';
+    logE('Unrecognised file size. Expected 256 or 512 KB.');
+  }
+
+  const pills = $('info-pills-15p'); pills.innerHTML='';
+  pills.appendChild(pill('Size', (S.origBuf.length/1024).toFixed(0)+' KB'));
+  pills.appendChild(pill('File', file.name));
+
+  if (S.ecuType === 'EDC15P') {
+    // Try to identify engine variant
+    const sub = new TextDecoder('utf-8',{fatal:false}).decode(S.origBuf.slice(0,0x20000));
+    const eng = sub.match(/\b(ASZ|ATD|AXR|ARL|AMF|BAY|BHC|ATL|BNM)\b/i);
+    if (eng) pills.appendChild(pill('Engine', eng[0].toUpperCase()));
+  }
+
+  if (!info?.can) {
+    const w=$('ecu-warn-15p'); w.className='info-box';
+    w.textContent='Patching not yet implemented for this ECU.';
+  }
+
+  updatePatchBtn();
+  logOK('Detected: '+(info?.label||'unknown')+' — '+info?.desc);
+  if (!info?.can) logW('Patching not supported for this ECU yet.');
+
+  // auto-switch to the correct ECU tab
+  if (S.ecuType === 'EDC15P') selectTab('EDC15P');
+}
+
+// ══ Patch button state ════════════════════════════════════════════════════════
+function updatePatchBtn() {
+  const btn = $('btn-patch-15p');
+  btn.disabled = !(S.origBuf && S.ecuType === 'EDC15P');
+}
+
+// ══ Patch button ══════════════════════════════════════════════════════════════
+$('btn-patch-15p').addEventListener('click', async () => {
+  logClear();
+  logH('Building patched binary…');
+  const btn=$('btn-patch-15p');
+  btn.disabled=true; btn.textContent='⏳ Patching…';
+  $('btn-dl-15p').classList.add('hidden');
+
+  try {
+    if (S.ecuType !== 'EDC15P') throw new Error('No supported ECU loaded');
+    const result = patchEDC15P(
+      S.origBuf,
+      $('opt-trigger').value,
+      $('opt-modifier').value,
+      parseInt($('opt-nslots').value),
+      S.slot15Bufs
+    );
+    S.patchedBuf = result;
+    logH('Done ✓');
+    const dl = $('btn-dl-15p');
+    dl.classList.remove('hidden');
+    const baseName = $('orig-name-15p').textContent.replace(/\.bin$/i,'') || 'ecu';
+    dl.onclick = async () => { await triggerDownload(S.patchedBuf, baseName+'_multimap.bin'); };
+    $('after-patch-15p').classList.remove('hidden');
+  } catch(err) {
+    logE('Patch failed: '+err.message);
+    console.error(err);
+  }
+
+  btn.disabled=false; btn.textContent='⚡ Build Patched Binary';
+  updatePatchBtn();
+});
+
+// ══ Wire drop zones ═══════════════════════════════════════════════════════════
+wireDropZone($('drop-orig-15p'), $('file-orig-15p'), handleOrig);
+// also wire the hidden file input so clicks from onclick still work
+$('file-orig').addEventListener('change', ev => { if(ev.target.files[0]) handleOrig(ev.target.files[0]); });
+
+// Diff helper
+wireDropZone($('drop-patched'), $('file-patched'), async file => {
+  $('patched-name').textContent = file.name;
+  logH('Running diff: '+file.name);
+  try {
+    const pb = await readFile(file);
+    runDiffHelper(S.origBuf, pb);
+  } catch(e) { logE(e.message); }
+});
+
+// ══ Tab switching ══════════════════════════════════════════════════════════════
+let activeTab = 'EDC15P';
+
+function selectTab(ecuid) {
+  if (['EDC15VM','EDC15C'].includes(ecuid)) return; // coming soon — no click
+  activeTab = ecuid;
+  ['EDC15P','EDC15VM','EDC15C'].forEach(id => {
+    const btn = document.getElementById('tab-'+id);
+    const content = document.getElementById('tab-content-'+id);
+    if (!btn || !content) return;
+    btn.classList.toggle('active', id === ecuid);
+    content.classList.toggle('hidden', id !== ecuid);
+  });
+}
+
+// ══ Sync EDC15P mirror controls → real controls ════════════════════════════
+function syncNote15p() {
+  // copy from mirror selects to real selects (real selects are inside card-opts, may be hidden)
+  const ns15 = document.getElementById('opt-nslots-15p');
+  const tr15 = document.getElementById('opt-trigger-15p');
+  const mo15 = document.getElementById('opt-modifier-15p');
+  if (ns15) $('opt-nslots').value = ns15.value;
+  if (tr15) $('opt-trigger').value = tr15.value;
+  if (mo15) $('opt-modifier').value = mo15.value;
+  updateNote();
+  // also copy note text to EDC15P panel note
+  const note15 = document.getElementById('opts-c167-note-15p');
+  if (note15) note15.textContent = $('opts-c167-note').textContent;
+}
+function syncModifierRow() {
+  const tr15 = document.getElementById('opt-trigger-15p');
+  const mr15 = document.getElementById('modifier-row-15p');
+  if (tr15 && mr15) mr15.style.display = tr15.value==='clutch_dtap' ? 'none' : '';
+}
+
+// Wire mirror selects
+['opt-nslots-15p','opt-trigger-15p','opt-modifier-15p'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('change', syncNote15p);
+});
+
+// ══ EDC15P slot file inputs ═══════════════════════════════════════════════════
+// Slots 2/3/4 → state index 0/1/2 in S.slot15Bufs
+[2, 3, 4].forEach((slotNum, si) => {
+  const inp = document.getElementById(`sf15-${slotNum}`);
+  const st  = document.getElementById(`sf15-status-${slotNum}`);
+  if (!inp || !st) return;
+  inp.addEventListener('change', async ev => {
+    const f = ev.target.files[0];
+    if (!f) return;
+    st.className = 'slot-file-status';
+    st.textContent = 'Loading…';
+    try {
+      S.slot15Bufs[si] = await readFile(f);
+      st.className = 'slot-file-status loaded';
+      st.textContent = `✓ ${f.name} (${(S.slot15Bufs[si].length / 1024).toFixed(0)} KB)`;
+      logOK(`EDC15P slot ${slotNum} tune loaded: ${f.name}`);
+    } catch(e) {
+      S.slot15Bufs[si] = null;
+      st.className = 'slot-file-status';
+      st.textContent = 'Error reading file — will use base cal';
+      logE(`Slot ${slotNum}: ${e.message}`);
+    }
+  });
+});
+
+// Kick off note
+updateNote();
+syncNote15p();
+</script>
+</body>
+</html>
