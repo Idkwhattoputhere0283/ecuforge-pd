@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PD Multimap Patcher v1.8</title>
+<title>PD Multimap Patcher v1.9</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -146,7 +146,7 @@ select:focus{border-color:var(--blue)}
 <div class="hdr">
   <div class="hdr-icon">⚙</div>
   <div>
-    <div class="hdr-title">PD Multimap Patcher <span style="font-size:.6em;opacity:.5;font-weight:400">v1.8</span></div>
+    <div class="hdr-title">PD Multimap Patcher <span style="font-size:.6em;opacity:.5;font-weight:400">v1.9</span></div>
     <div class="hdr-sub">Client-side ECU binary patcher · nothing leaves your browser · 100% free</div>
   </div>
   <div class="hdr-badge">Free &amp; Open</div>
@@ -886,8 +886,16 @@ function patchEDC15P(origBuf, triggerName, modifierName, nSlots, slotFiles=[null
   //   Slot 3: 0x58000 (copy 0xC000 bytes from 0x70000 + write V4.1 sig at 0x58001)
   //   Slot 4: 0x4C000 (copy 0xC000 bytes from 0x70000 + write V4.1 sig at 0x4C001)
   //
+  // IMPORTANT (v1.9): The Compact layout's signed block (0xC000) covers only the
+  // 0x70000-0x7C000 region. Many maps (EGR, Driver wish, Start IQ, Torque limiter,
+  // MAP linearisation, Smoke limiter, etc.) live in the PRE-ZONE 0x6C000-0x70000,
+  // which is the 0x4000-byte region immediately before the signed block.
+  // ZedSuite's block_index() assigns pre-zone addresses to block2 (0x70000).
+  // For each copied block, we must also copy the pre-zone to base-0x4000..base.
+  //
   // DPP segments for each slot match the BLOCKS_COMPACT table in the C167 stub.
   const COMPACT_BLOCK_SIZE = 0xC000;
+  const COMPACT_PREZONE_SIZE = 0x4000; // bytes before signed block that contain real maps
   const SLOT_BASES = isCompact ? [0x64000, 0x58000] : [0x60000, 0x70000];
   if (nSlots === 4) SLOT_BASES.push(isCompact ? 0x4C000 : 0x40000);
   SLOT_BASES.forEach((base, si) => {
@@ -899,7 +907,10 @@ function patchEDC15P(origBuf, triggerName, modifierName, nSlots, slotFiles=[null
                           sfBuf.slice(0x50000,0x51000).every(b => b === 0xC3);
       const sfCalOff = sfIsCompact ? 0x70000 : 0x50000;
       if (isCompact) {
-        // Compact: copy entire 0xC000 cal block from slot file
+        // Compact: copy pre-zone (EGR etc.) then signed block from slot file
+        const sfPreZoneOff = sfCalOff - COMPACT_PREZONE_SIZE;
+        const srcPreZone = slotFile.slice(sfPreZoneOff, sfCalOff);
+        buf.set(srcPreZone, base - COMPACT_PREZONE_SIZE);
         const src = slotFile.slice(sfCalOff, sfCalOff + COMPACT_BLOCK_SIZE);
         buf.set(src, base);
       } else {
@@ -909,15 +920,22 @@ function patchEDC15P(origBuf, triggerName, modifierName, nSlots, slotFiles=[null
           buf.set(src, base+p*0x4000);
         }
       }
-      logOK(`Slot map at 0x${base.toString(16).toUpperCase()} — ${isCompact?'0xC000 bytes':'3×16KB'} written from uploaded tune (src cal @ 0x${sfCalOff.toString(16).toUpperCase()})`);
+      logOK(`Slot map at 0x${base.toString(16).toUpperCase()} — pre-zone+0xC000 written from uploaded tune (src cal @ 0x${sfCalOff.toString(16).toUpperCase()})`);
     } else {
-      // Fall back: copy base cal block (layout-aware) into this slot
+      // Fall back: copy base cal block (layout-aware) into this slot.
+      // For Compact: also copy the pre-zone (baseCalOff-0x4000..baseCalOff) to base-0x4000..base
+      // This region contains EGR, Driver wish, Start IQ and other maps that ZedSuite
+      // assigns to the block via block_index() — without it those families show 0/N.
       if (isCompact) {
+        const preZoneSrc = baseCalOff - COMPACT_PREZONE_SIZE;
+        const preZoneDst = base - COMPACT_PREZONE_SIZE;
+        buf.copyWithin(preZoneDst, preZoneSrc, baseCalOff);
         buf.copyWithin(base, baseCalOff, baseCalOff + COMPACT_BLOCK_SIZE);
+        logOK(`Slot map at 0x${base.toString(16).toUpperCase()} — pre-zone 0x${preZoneDst.toString(16).toUpperCase()}+signed 0xC000 copied from base cal @ 0x${baseCalOff.toString(16).toUpperCase()}`);
       } else {
         for (let p=0;p<3;p++) buf.copyWithin(base+p*0x4000, baseCalOff+p*0x4000, baseCalOff+0x4000+p*0x4000);
+        logOK(`Slot map at 0x${base.toString(16).toUpperCase()} — 3×16KB copied from base cal @ 0x${baseCalOff.toString(16).toUpperCase()}`);
       }
-      logOK(`Slot map at 0x${base.toString(16).toUpperCase()} — ${isCompact?'0xC000 bytes':'3×16KB'} copied from base cal @ 0x${baseCalOff.toString(16).toUpperCase()}`);
     }
     // For Compact layout: inject V4.1 signature at base+1 so ZedSuite's find_signatures()
     // detects this block and includes its maps in the mappack scan.
