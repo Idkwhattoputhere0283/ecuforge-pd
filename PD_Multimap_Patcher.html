@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PD Multimap Patcher v1.5</title>
+<title>PD Multimap Patcher v1.6</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -146,7 +146,7 @@ select:focus{border-color:var(--blue)}
 <div class="hdr">
   <div class="hdr-icon">⚙</div>
   <div>
-    <div class="hdr-title">PD Multimap Patcher <span style="font-size:.6em;opacity:.5;font-weight:400">v1.5</span></div>
+    <div class="hdr-title">PD Multimap Patcher <span style="font-size:.6em;opacity:.5;font-weight:400">v1.6</span></div>
     <div class="hdr-sub">Client-side ECU binary patcher · nothing leaves your browser · 100% free</div>
   </div>
   <div class="hdr-badge">Free &amp; Open</div>
@@ -755,6 +755,22 @@ function patchEDC15P(origBuf, triggerName, modifierName, nSlots, slotFiles=[null
     logOK(`Program code area: ${(100 - ffPct).toFixed(0)}% non-blank — full read confirmed`);
   }
 
+  // ── Detect EDC15P layout generation ───────────────────────────────────────
+  // Standard (2001+): V4.1 sig at 0x50001; base cal block at 0x50000.
+  // Compact (2002, e.g. 038906019AT): V4.1 sig ONLY at 0x70001; 0x50000–0x5FFFF is C3
+  //   filler; real cal block (all maps) is at 0x70000–0x7BFFF.
+  // Detection: check for V4.1 sig at 0x50001. If absent and 0x50000–0x50FFF is C3
+  //   filler, treat as Compact. Otherwise treat as Standard (safe fallback).
+  const V41_MAGIC = [0x67,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x56,0x34,0x2E,0x31];
+  const hasSigAt = (off) => V41_MAGIC.every((b,i) => buf[off+i] === b);
+  const isCompact = !hasSigAt(0x50001) && buf.slice(0x50000,0x51000).every(b => b === 0xC3);
+  const baseCalOff = isCompact ? 0x70000 : 0x50000;
+  if (isCompact) {
+    logOK('Layout: Compact (038906019AT-style) — base cal block at 0x70000, slots → 0x50000/0x60000');
+  } else {
+    logOK('Layout: Standard — base cal block at 0x50000, slots → 0x60000/0x70000');
+  }
+
   // ── Pre-flight: validate slot tune files ───────────────────────────────────
   slotFiles.forEach((sf, si) => {
     if (!sf) return;
@@ -765,12 +781,19 @@ function patchEDC15P(origBuf, triggerName, modifierName, nSlots, slotFiles=[null
       `Slot ${slotNum} tune file is ${slotBuf.length} bytes — expected 512 KB (0x80000 bytes). ` +
       `Make sure you're uploading a full EDC15P binary.`
     );
-    // Cal block sanity: 0x50000–0x57FFF (32 KB). If >90% is 0xFF the cal block isn't there.
+    // Cal block sanity: check at the layout-appropriate offset (32 KB window).
+    // If >90% is 0xFF the cal block isn't present.
+    const slotIsCompact = !hasSigAt.call(null, 0x50001) && (()=>{ // use same logic on slot file
+      const sv = new Uint8Array(slotBuf);
+      return !V41_MAGIC.every((b,i) => sv[0x50001+i] === b) && sv.slice(0x50000,0x51000).every(b => b === 0xC3);
+    })();
+    const slotCalOff = slotIsCompact ? 0x70000 : 0x50000;
     let calFF = 0;
-    for (let i = 0x50000; i < 0x58000; i++) if (slotBuf[i] === 0xFF) calFF++;
+    for (let i = slotCalOff; i < slotCalOff + 0x8000; i++) if (slotBuf[i] === 0xFF) calFF++;
     const calPct = (calFF / 0x8000) * 100;
     if (calPct > 90) throw new Error(
-      `Slot ${slotNum} tune file has a blank cal block (${calPct.toFixed(0)}% of 0x50000–0x57FFF is 0xFF). ` +
+      `Slot ${slotNum} tune file has a blank cal block (${calPct.toFixed(0)}% of ` +
+      `0x${slotCalOff.toString(16).toUpperCase()}–0x${(slotCalOff+0x7FFF).toString(16).toUpperCase()} is 0xFF). ` +
       `Check this is a valid EDC15P tune for the right car.`
     );
     logOK(`Slot ${slotNum} tune: ${slotBuf.length / 1024} KB, cal block ${(100-calPct).toFixed(0)}% populated`);
@@ -847,32 +870,41 @@ function patchEDC15P(origBuf, triggerName, modifierName, nSlots, slotFiles=[null
   buf.set(routine, injectOff);
 
   // Fill extra slot blocks.
-  // If a slot file was uploaded, copy its cal pages (0x50000/0x54000/0x58000) into
-  // the target block. Otherwise fall back to copying from the base block (slot 1).
-  // Block 1 DPP pages: 0x50000, 0x54000, 0x58000 (each 16 KB)
-  // Block 2 DPP pages: 0x60000, 0x64000, 0x68000
-  // Block 3 DPP pages: 0x70000, 0x74000, 0x78000
-  // Block 4 DPP pages: 0x40000, 0x44000, 0x48000  (only when nSlots===4)
-  const SLOT_BASES = [0x60000, 0x70000];
+  // Layout-aware: for Standard layout, base cal is at 0x50000 and extra slots go
+  // to 0x60000/0x70000. For Compact layout (e.g. 038906019AT), the ONLY real cal
+  // block is at 0x70000; 0x50000/0x60000 are C3 filler and become the slot targets.
+  // Copying C3 filler from 0x50000 over 0x70000 would destroy all map structures.
+  //
+  // Standard DPP page layout:   Compact DPP page layout:
+  //   Slot 1: 0x50000 (base)      Slot 1: 0x70000 (base, all maps here)
+  //   Slot 2: 0x60000             Slot 2: 0x50000
+  //   Slot 3: 0x70000             Slot 3: 0x60000
+  //   Slot 4: 0x40000             Slot 4: 0x40000
+  const SLOT_BASES = isCompact ? [0x50000, 0x60000] : [0x60000, 0x70000];
   if (nSlots === 4) SLOT_BASES.push(0x40000);
   SLOT_BASES.forEach((base, si) => {
     const slotFile = slotFiles[si] ? new Uint8Array(slotFiles[si]) : null;
     if (slotFile && slotFile.length >= 0x59000) {
-      // Copy pages from the slot file's cal block (at 0x50000)
+      // Determine the cal block offset in the slot file using the same layout detection
+      const sfBuf = slotFile;
+      const sfIsCompact = !V41_MAGIC.every((b,i) => sfBuf[0x50001+i] === b) &&
+                          sfBuf.slice(0x50000,0x51000).every(b => b === 0xC3);
+      const sfCalOff = sfIsCompact ? 0x70000 : 0x50000;
+      // Copy 3 × 16 KB pages from the slot file's cal block into this slot
       for (let p=0;p<3;p++) {
-        const src = slotFile.slice(0x50000+p*0x4000, 0x54000+p*0x4000);
+        const src = slotFile.slice(sfCalOff+p*0x4000, sfCalOff+0x4000+p*0x4000);
         buf.set(src, base+p*0x4000);
       }
-      logOK(`Slot map at 0x${base.toString(16).toUpperCase()} — 3 × 16 KB pages written from uploaded tune`);
+      logOK(`Slot map at 0x${base.toString(16).toUpperCase()} — 3 × 16 KB pages written from uploaded tune (src cal @ 0x${sfCalOff.toString(16).toUpperCase()})`);
       // Show first 32 bytes of each of the 3 cal pages as a code block
       for (let p=0;p<3;p++) {
         const pageAddr = base + p*0x4000;
         logCode(`Page ${p+1}/3 @ 0x${pageAddr.toString(16).toUpperCase()} (first 32 bytes)`, buf.slice(pageAddr, pageAddr+32));
       }
     } else {
-      // Fall back: copy base cal block into this slot
-      for (let p=0;p<3;p++) buf.copyWithin(base+p*0x4000, 0x50000+p*0x4000, 0x54000+p*0x4000);
-      logOK(`Slot map at 0x${base.toString(16).toUpperCase()} — 3 × 16 KB pages copied from base cal`);
+      // Fall back: copy base cal block (layout-aware) into this slot
+      for (let p=0;p<3;p++) buf.copyWithin(base+p*0x4000, baseCalOff+p*0x4000, baseCalOff+0x4000+p*0x4000);
+      logOK(`Slot map at 0x${base.toString(16).toUpperCase()} — 3 × 16 KB pages copied from base cal @ 0x${baseCalOff.toString(16).toUpperCase()}`);
       // Show first 32 bytes of each of the 3 cal pages as a code block
       for (let p=0;p<3;p++) {
         const pageAddr = base + p*0x4000;
@@ -880,15 +912,9 @@ function patchEDC15P(origBuf, triggerName, modifierName, nSlots, slotFiles=[null
       }
     }
   });
-
-  // ── Restore EDC15P V4.1 codeblock signature ────────────────────────────────
-  // The slot-copy above writes cal data from 0x50000 into 0x70000, overwriting
-  // the V4.1 codeblock signature at 0x70001 that ZedSuite uses to identify the
-  // ECU family. Without it ZedSuite reports "ECU not detected". Re-inject it.
-  // Signature: 0x67 FF FF FF FF FF FF 56 34 2E 31 (11 bytes at offset 0x70001)
-  const V41_SIG = new Uint8Array([0x67,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x56,0x34,0x2E,0x31]);
-  buf.set(V41_SIG, 0x70001);
-  logOK('V4.1 codeblock signature restored at 0x70001 (preserves ZedSuite ECU detection)');
+  // V4.1 codeblock signature: for Compact layout, the base cal at 0x70000 is
+  // never touched by the slot copy above (slots go to 0x50000/0x60000), so the
+  // signature at 0x70001 is preserved intact — no restore needed.
 
   // Write CALLS hook: DA <seg> <nearLo> <nearHi>
   buf[hookOff]=0xDA; buf[hookOff+1]=injectSeg; buf[hookOff+2]=injectNear&0xFF; buf[hookOff+3]=(injectNear>>8)&0xFF;
@@ -990,14 +1016,19 @@ $('opt-nslots').addEventListener('change', updateNote);
 $('opt-modifier').addEventListener('change', updateNote);
 
 // ══ Build slots UI ════════════════════════════════════════════════════════════
-function buildSlotsUI(ecuType) {
+function buildSlotsUI(ecuType, isCompact) {
   const grid  = $('slots-grid');
   const desc  = $('slots-desc');
   grid.innerHTML = '';
 
   if (ecuType === 'EDC15P') {
     desc.textContent = 'Give each slot a name. Slot 1 = Block 1 (stock datablock). Slots 2–4 are the extra datablocks. Copy your tune data to the binary at the offsets shown after patching.';
-    const DPP_OFF = ['','0x50000','0x60000','0x70000','0x40000'];
+    // Layout-aware DPP offsets:
+    //   Standard: Slot1=0x50000, Slot2=0x60000, Slot3=0x70000, Slot4=0x40000
+    //   Compact:  Slot1=0x70000, Slot2=0x50000, Slot3=0x60000, Slot4=0x40000
+    const DPP_OFF = isCompact
+      ? ['','0x70000','0x50000','0x60000','0x40000']
+      : ['','0x50000','0x60000','0x70000','0x40000'];
     const labels  = ['Stock / OEM','Tune A','Tune B','Tune C'];
     for (let i=1;i<=4;i++) {
       const d=document.createElement('div'); d.className='slot-card';
@@ -1071,6 +1102,23 @@ async function handleOrig(file) {
   updatePatchBtn();
   logOK('Detected: '+(info?.label||'unknown')+' — '+info?.desc);
   if (!info?.can) logW('Patching not supported for this ECU yet.');
+
+  // ── Update slot address labels to reflect layout ──────────────────────────
+  if (S.ecuType === 'EDC15P') {
+    const V41_MAGIC = [0x67,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x56,0x34,0x2E,0x31];
+    const hasSigAt = (off) => V41_MAGIC.every((b,i) => S.origBuf[off+i] === b);
+    const fileIsCompact = !hasSigAt(0x50001) && S.origBuf.slice(0x50000,0x51000).every(b => b === 0xC3);
+    // Compact: Slot1=0x70000, Slot2=0x50000, Slot3=0x60000, Slot4=0x40000
+    // Standard: Slot1=0x50000, Slot2=0x60000, Slot3=0x70000, Slot4=0x40000
+    const slotAddrs = fileIsCompact
+      ? ['Base · 0x70000','0x50000','0x60000','0x40000']
+      : ['Base · 0x50000','0x60000','0x70000','0x40000'];
+    [1,2,3,4].forEach((n, idx) => {
+      const el = document.querySelector(`#slots-grid-15p .slot-card:nth-child(${n}) .slot-num`);
+      if (el) el.textContent = `Slot ${n} · ${slotAddrs[idx]}`;
+    });
+    if (fileIsCompact) logOK('Compact layout detected — slot addresses updated (Slot 1 base = 0x70000)');
+  }
 
   // auto-switch to the correct ECU tab
   if (S.ecuType === 'EDC15P') selectTab('EDC15P');
