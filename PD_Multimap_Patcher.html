@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PD Multimap Patcher v1.3</title>
+<title>PD Multimap Patcher v1.4</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -146,7 +146,7 @@ select:focus{border-color:var(--blue)}
 <div class="hdr">
   <div class="hdr-icon">⚙</div>
   <div>
-    <div class="hdr-title">PD Multimap Patcher <span style="font-size:.6em;opacity:.5;font-weight:400">v1.3</span></div>
+    <div class="hdr-title">PD Multimap Patcher <span style="font-size:.6em;opacity:.5;font-weight:400">v1.4</span></div>
     <div class="hdr-sub">Client-side ECU binary patcher · nothing leaves your browser · 100% free</div>
   </div>
   <div class="hdr-badge">Free &amp; Open</div>
@@ -732,28 +732,8 @@ function assembleC167(triggerName, modifierName, nSlots) {
 }
 
 // ══ EDC15P checksum ════════════════════════════════════════════════════════════
-const CS_REGIONS = [[0x10000,0x14000,0],[0x58000,0x58B80,0x8631],[0x64000,0x70000,0x8631],[0x70000,0x7C000,0x8631]];
-
-function edc15p_fix_checksums(buf) {
-  for (const [s,e,seed] of CS_REGIONS) {
-    if (e > buf.length) continue;
-    let sum = 0;
-    for (let i = s; i < e-4; i += 2) sum = ((sum+(buf[i]|(buf[i+1]<<8)))>>>0);
-    sum = ((sum+seed)>>>0);
-    buf[e-4]=sum&0xFF; buf[e-3]=(sum>>8)&0xFF; buf[e-2]=(sum>>16)&0xFF; buf[e-1]=(sum>>24)&0xFF;
-  }
-}
-
-function edc15p_verify_checksums(buf) {
-  return CS_REGIONS.map(([s,e,seed]) => {
-    if (e > buf.length) return {s,e,ok:true,skipped:true};
-    let sum = 0;
-    for (let i = s; i < e-4; i += 2) sum = ((sum+(buf[i]|(buf[i+1]<<8)))>>>0);
-    sum = ((sum+seed)>>>0);
-    const stored = u32le(buf,e-4);
-    return {s,e,sum,stored,ok:sum===stored};
-  });
-}
+// Stub lands at 0x7F004 (upper flash) and hook at 0x14588 — both outside all
+// checksum regions. No CS patching required; the original CS bytes are preserved.
 
 // ══ EDC15P patcher ═════════════════════════════════════════════════════════════
 // slotFiles: array of [file2, file3, file4] Uint8Array|null — if non-null, use that
@@ -905,14 +885,10 @@ function patchEDC15P(origBuf, triggerName, modifierName, nSlots, slotFiles=[null
   buf[hookOff]=0xDA; buf[hookOff+1]=injectSeg; buf[hookOff+2]=injectNear&0xFF; buf[hookOff+3]=(injectNear>>8)&0xFF;
   logOK('CALLS written at '+hex(hookOff,5)+': DA '+injectSeg.toString(16).toUpperCase().padStart(2,'0')+' '+injectNear.toString(16).padStart(4,'0').toUpperCase());
 
-  // Fix checksums
-  edc15p_fix_checksums(buf);
-  const cs = edc15p_verify_checksums(buf);
-  for (const r of cs) {
-    if (r.skipped) continue;
-    if (r.ok) logOK('CS '+hex(r.s,5)+'–'+hex(r.e,5)+' = '+hex(r.sum));
-    else { logE('CS FAIL '+hex(r.s,5)); throw new Error('Checksum verification failed'); }
-  }
+  // Note: stub is at 0x7F004 (upper flash, outside all CS regions).
+  // Hook is at 0x14588 (also outside all CS regions).
+  // No checksum patching needed — do NOT corrupt the bin by writing bogus CS values.
+  logOK('Stub and hook outside all checksum regions — no CS update needed');
   return buf;
 }
 
