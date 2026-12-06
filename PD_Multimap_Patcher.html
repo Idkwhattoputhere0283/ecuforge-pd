@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PD Multimap Patcher v1.4</title>
+<title>PD Multimap Patcher v1.5</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -146,7 +146,7 @@ select:focus{border-color:var(--blue)}
 <div class="hdr">
   <div class="hdr-icon">⚙</div>
   <div>
-    <div class="hdr-title">PD Multimap Patcher <span style="font-size:.6em;opacity:.5;font-weight:400">v1.4</span></div>
+    <div class="hdr-title">PD Multimap Patcher <span style="font-size:.6em;opacity:.5;font-weight:400">v1.5</span></div>
     <div class="hdr-sub">Client-side ECU binary patcher · nothing leaves your browser · 100% free</div>
   </div>
   <div class="hdr-badge">Free &amp; Open</div>
@@ -880,6 +880,15 @@ function patchEDC15P(origBuf, triggerName, modifierName, nSlots, slotFiles=[null
       }
     }
   });
+
+  // ── Restore EDC15P V4.1 codeblock signature ────────────────────────────────
+  // The slot-copy above writes cal data from 0x50000 into 0x70000, overwriting
+  // the V4.1 codeblock signature at 0x70001 that ZedSuite uses to identify the
+  // ECU family. Without it ZedSuite reports "ECU not detected". Re-inject it.
+  // Signature: 0x67 FF FF FF FF FF FF 56 34 2E 31 (11 bytes at offset 0x70001)
+  const V41_SIG = new Uint8Array([0x67,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x56,0x34,0x2E,0x31]);
+  buf.set(V41_SIG, 0x70001);
+  logOK('V4.1 codeblock signature restored at 0x70001 (preserves ZedSuite ECU detection)');
 
   // Write CALLS hook: DA <seg> <nearLo> <nearHi>
   buf[hookOff]=0xDA; buf[hookOff+1]=injectSeg; buf[hookOff+2]=injectNear&0xFF; buf[hookOff+3]=(injectNear>>8)&0xFF;
